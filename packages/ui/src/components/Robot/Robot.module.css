@@ -410,3 +410,76 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .modePicker {
+  padding: 10px;
+}
+
+:global([data-pd-layout='phone']) .modeRow {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+:global([data-pd-layout='phone']) .modeTitle {
+  width: auto;
+  padding-left: 8px;
+}
+
+/* four choices in a narrow row: the names without their icons */
+:global([data-pd-layout='phone']) .modeChoices button {
+  font-size: 13px;
+}
+
+:global([data-pd-layout='phone']) .modeChoices button > * {
+  display: none;
+}
+
+/* zones one under the other, each a row with its rooms listed beneath */
+:global([data-pd-layout='phone']) .zones {
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+:global([data-pd-layout='phone']) .zone {
+  flex: none;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 14px;
+}
+
+:global([data-pd-layout='phone']) .zoneSummary {
+  flex-basis: 100%;
+  margin-top: 0;
+}
+
+:global([data-pd-layout='phone']) .zoneRooms {
+  flex: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: none !important;
+  grid-auto-rows: 44px;
+}
+
+:global([data-pd-layout='phone']) .rooms {
+  flex: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 48px;
+}
+
+:global([data-pd-layout='phone']) .actionsRow {
+  height: auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 58px;
+}
+
+:global([data-pd-layout='phone']) .actionsRow .action:first-child {
+  grid-column: 1 / -1;
+}
+
+:global([data-pd-layout='phone']) .batteryCard {
+  flex: none;
+  gap: 22px;
+}

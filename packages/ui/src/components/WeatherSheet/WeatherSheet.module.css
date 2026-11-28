@@ -191,3 +191,60 @@
   font-weight: 600;
   color: var(--pd-text-2);
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .panel {
+  padding: 22px 16px calc(24px + env(safe-area-inset-bottom, 0px) / var(--pd-scale, 1));
+  gap: 18px;
+}
+
+:global([data-pd-layout='phone']) .head {
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+:global([data-pd-layout='phone']) .temperature {
+  font-size: 60px;
+}
+
+:global([data-pd-layout='phone']) .stats {
+  margin-left: 0;
+  flex-basis: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+:global([data-pd-layout='phone']) .stat {
+  flex: none;
+}
+
+/* hours and days keep their columns and slide sideways */
+:global([data-pd-layout='phone']) .hours {
+  grid-template-columns: repeat(12, 50px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+:global([data-pd-layout='phone']) .daysSection {
+  flex: none;
+}
+
+:global([data-pd-layout='phone']) .days {
+  flex: none;
+  height: 330px;
+  grid-template-columns: repeat(15, 46px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* the close button keeps the top right corner */
+:global([data-pd-layout='phone']) .head {
+  position: relative;
+  padding-right: 54px;
+}
+
+:global([data-pd-layout='phone']) .head > button:last-child {
+  position: absolute;
+  top: 0;
+  right: 0;
+}

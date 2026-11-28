@@ -39,3 +39,30 @@
 .device button[aria-pressed] {
   border-radius: 24px;
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .page {
+  height: auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+:global([data-pd-layout='phone']) .column {
+  border-radius: 28px;
+}
+
+:global([data-pd-layout='phone']) .title {
+  font-size: 22px;
+}
+
+/* the pool card has no content to size it: give it room for the water */
+:global([data-pd-layout='phone']) .column > :nth-child(2):not(.device) {
+  flex: none;
+  height: 230px;
+}
+
+:global([data-pd-layout='phone']) .pump,
+:global([data-pd-layout='phone']) .device {
+  flex: none;
+  height: 132px;
+}

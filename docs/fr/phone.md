@@ -1,0 +1,48 @@
+# Paddock sur un téléphone
+
+L'adresse de la tablette murale fonctionne aussi sur un téléphone : `http://<votre-home-assistant>:8123/local/paddock.html`.
+Sur un écran étroit tenu à la verticale, Paddock affiche une mise en page faite pour une main ; il n'y a rien à configurer.
+
+## Ce qui change
+
+- **Cinq onglets en bas** : Accueil, Maison, Caméras, Loisirs, Énergie. Maison regroupe l'éclairage, les volets,
+  le ménage, l'extérieur et les automatisations derrière un sélecteur en haut ; Loisirs regroupe le cinéma, les jeux
+  et la musique. Un écran que vous n'avez pas configuré n'est pas proposé, exactement comme sur la tablette.
+- **Les pages défilent.** L'accueil montre, en une colonne, ce que la tablette répartit entre son panneau latéral et
+  son écran d'accueil : le résumé du jour, la météo, les températures, le chauffage, le portail, les raccourcis,
+  la musique et l'agenda.
+- **Les fenêtres montent du bas** (météo, agenda, historique des températures, éditeur d'automatisation, fiche film,
+  caméra) ; un appui au-dessus d'une fenêtre la ferme.
+- **Les curseurs ne répondent qu'aux glissés latéraux**, pour que le doigt puisse faire défiler la page de partout.
+  Une lumière s'allume toujours d'un appui sur sa tuile ; la réglette du chauffage demande un glissé latéral,
+  ou les boutons − et +.
+- **Ni écran de veille ni mode nuit** : le téléphone a les siens.
+
+Tournez le téléphone à l'horizontale et vous retrouvez la mise en page tablette, en plus petit. Pour forcer une mise
+en page, ajoutez `?layout=phone` ou `?layout=tablet` à l'adresse.
+
+## Se connecter
+
+La première fois, Paddock demande l'adresse de Home Assistant et un jeton d'accès longue durée
+(dans Home Assistant : votre profil → Sécurité → Jetons d'accès longue durée). Créez le jeton sur le téléphone
+lui-même, ou copiez-le depuis un ordinateur ; il n'est enregistré que sur le téléphone. Utilisez un compte
+non administrateur ([security.md](security.md)).
+
+## Sur l'écran d'accueil, comme une application
+
+- **iPhone (Safari)** : Partager → Sur l'écran d'accueil.
+- **Android (Chrome)** : menu → Ajouter à l'écran d'accueil, ou Installer l'application.
+
+Ouvert depuis son icône, Paddock prend tout l'écran, sans les barres du navigateur.
+
+## Hors de la maison
+
+Paddock est servi par votre Home Assistant : il est joignable partout où Home Assistant l'est. N'ouvrez pas
+Home Assistant à tout internet pour cela ; [security.md](security.md) décrit un réseau privé (Tailscale) grâce auquel
+la même adresse fonctionne à la maison et à l'extérieur. Donnez à Paddock l'adresse qui marche aux deux endroits
+quand il la demande.
+
+## Ce que ce n'est pas
+
+Une page web, pas une application native : pas de notifications, pas de widgets, pas de CarPlay. La sonnette ne
+sonne pas sur le téléphone quand Paddock est fermé.

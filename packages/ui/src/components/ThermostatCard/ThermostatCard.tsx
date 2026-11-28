@@ -133,8 +133,10 @@ interface RulerProps {
 
 /** Ticks every 0.5°, drag anywhere to set the temperature. */
 function Ruler({ from, to, min, max, target, current, off, format, onChange }: RulerProps) {
-  const { scale } = useStage()
+  const { scale, layout } = useStage()
   const rect = useRef<DOMRect | null>(null)
+  // On a phone the page scrolls: a touch on the ruler only counts once it has moved sideways.
+  const start = useRef<number | null>(null)
   const pos = (v: number) => `${Math.max(0, Math.min(100, ((v - from) / (to - from)) * 100))}%`
 
   function at(e: PointerEvent<HTMLDivElement>) {
@@ -166,15 +168,24 @@ function Ruler({ from, to, min, max, target, current, off, format, onChange }: R
         e.currentTarget.setPointerCapture?.(e.pointerId)
         rect.current = e.currentTarget.getBoundingClientRect()
         ripple(e.clientX, e.clientY, scale)
+        if (layout === 'phone') start.current = e.clientX
+        else at(e)
+      }}
+      onPointerMove={(e) => {
+        if (start.current !== null) {
+          if (Math.abs(e.clientX - start.current) < 8 * scale) return
+          start.current = null
+        }
         at(e)
       }}
-      onPointerMove={at}
       onPointerUp={() => {
         rect.current = null
+        start.current = null
         hideValueTooltip()
       }}
       onPointerCancel={() => {
         rect.current = null
+        start.current = null
         hideValueTooltip()
       }}
     >

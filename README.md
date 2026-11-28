@@ -1,7 +1,7 @@
 # Paddock
 
 **A wall-tablet interface for Home Assistant** — lights, shutters, heating, cameras, music, cinema, energy,
-schedules and modes — that also runs as a desktop app on Mac, Windows and Linux.
+schedules and modes — that also runs on a phone, and as a desktop app on Mac, Windows and Linux.
 
 [Lire en français](README.fr.md)
 
@@ -65,6 +65,7 @@ checks it. Other assistants read [AGENTS.md](AGENTS.md), which explains the repo
 | What each screen needs | [modules.md](docs/en/modules.md) | [modules.md](docs/fr/modules.md) |
 | Schedules and modes | [automations.md](docs/en/automations.md) | [automations.md](docs/fr/automations.md) |
 | Setting up the tablet | [tablet.md](docs/en/tablet.md) | [tablet.md](docs/fr/tablet.md) |
+| On a phone | [phone.md](docs/en/phone.md) | [phone.md](docs/fr/phone.md) |
 | Accounts, security, access from outside | [security.md](docs/en/security.md) | [security.md](docs/fr/security.md) |
 
 ## Desktop app (Mac, Windows, Linux)

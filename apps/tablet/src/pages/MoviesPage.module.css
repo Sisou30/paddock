@@ -55,3 +55,48 @@
   font-weight: 600;
   color: var(--pd-text-3);
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .page {
+  height: auto;
+  gap: 12px;
+}
+
+:global([data-pd-layout='phone']) .header {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+:global([data-pd-layout='phone']) .right {
+  gap: 8px;
+}
+
+:global([data-pd-layout='phone']) .right > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* the remote keeps its icon; its name is in the title of the button */
+:global([data-pd-layout='phone']) .remote {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  justify-content: center;
+  font-size: 0;
+  gap: 0;
+}
+
+:global([data-pd-layout='phone']) .grid {
+  flex: none;
+  overflow: visible;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 10px;
+  padding: 2px 0 8px;
+}
+
+:global([data-pd-layout='phone']) .header > :first-child,
+:global([data-pd-layout='phone']) .right > :first-child {
+  overflow-x: auto;
+  scrollbar-width: none;
+}

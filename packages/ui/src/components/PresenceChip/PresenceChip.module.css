@@ -62,3 +62,21 @@
 .labelHome {
   color: var(--pd-green-text);
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .chip {
+  height: 44px;
+  padding: 0 3px;
+  gap: 0;
+}
+
+:global([data-pd-layout='phone']) .avatar {
+  width: 38px;
+  height: 38px;
+  font-size: 14px;
+}
+
+:global([data-pd-layout='phone']) .label,
+:global([data-pd-layout='phone']) .labelHome {
+  display: none;
+}

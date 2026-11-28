@@ -42,3 +42,20 @@
   background: var(--pd-control-press);
   transform: scale(0.92);
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .header {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0 0 4px;
+}
+
+:global([data-pd-layout='phone']) .title {
+  font-size: 22px;
+}
+
+:global([data-pd-layout='phone']) .round {
+  width: 42px;
+  height: 42px;
+}

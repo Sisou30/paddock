@@ -97,3 +97,27 @@
 .filter:active {
   transform: scale(0.96);
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .page {
+  height: auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+:global([data-pd-layout='phone']) .column {
+  border-radius: 28px;
+}
+
+:global([data-pd-layout='phone']) .title {
+  font-size: 22px;
+}
+
+:global([data-pd-layout='phone']) .modes,
+:global([data-pd-layout='phone']) .schedules {
+  overflow: visible;
+}
+
+:global([data-pd-layout='phone']) .empty {
+  margin: 18px auto;
+}

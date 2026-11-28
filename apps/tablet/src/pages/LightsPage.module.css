@@ -17,3 +17,22 @@
   gap: 8px;
   min-height: 0;
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .page {
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+:global([data-pd-layout='phone']) .row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto;
+  grid-auto-rows: 146px;
+  gap: 10px;
+}
+
+:global([data-pd-layout='phone']) .row > :first-child {
+  grid-column: 1 / -1;
+}

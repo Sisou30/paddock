@@ -40,6 +40,7 @@ apps/tablet/                 the app
   src/widgets/*Widget.tsx    one store connected to one ui component
   src/pages/*Page.tsx        a screen: layout of widgets
   src/shell/                 sidebar, tabs (tabs.ts hides unconfigured screens), setup screen
+  src/phone/                 the phone layout: its shell (header, five tabs, selectors) and its home page
   src/i18n/fr.ts, en.ts      every text of the interface; fr.ts defines the keys
   src/desktop.ts             the only file that knows about the desktop shell
 apps/desktop/                Tauri shell (Rust): a window around the tablet build, two commands, no UI code
@@ -116,6 +117,11 @@ The step-by-step version is the skill `.claude/skills/paddock-develop/SKILL.md`.
   The wall tablet is slow: the water only moves by `transform` and `opacity`, each on its own element; the fire, whose
   outline has to change, is painted on a small canvas thirty times a second. A new background is driven by a prop
   of the tile (`heating`, `pumping`), never by an entity, and rests under `data-pd-still` and with reduced motion.
+- **Two layouts, one set of pages.** A narrow screen held upright gets the phone layout (`Stage` decides and sets
+  `data-pd-layout="phone"`; `?layout=phone` forces it). The pages, widgets and stores are the same: what differs is
+  written at the end of each CSS module, under the comment "Phone layout", as `:global([data-pd-layout='phone']) .x`.
+  On a phone the page scrolls, so anything dragged uses `touch-action: pan-y` and must not act on a mere touch;
+  every window becomes a sheet rising from the bottom (`Sheet`). Check a new tile or window at 393 px wide.
 - **Optional screens stay optional.** Code must work when an optional block of the configuration is absent.
 - **The integration** is the only Python that runs in Home Assistant. It reads YAML 1.1, where the keys `on`
   and `off` become booleans: `_named_keys` restores them. Keep that in mind for any new setting name.

@@ -218,3 +218,55 @@
 .delete:active {
   transform: scale(0.97);
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+/* full height: the title and the buttons stay, everything between them scrolls as one column */
+:global([data-pd-layout='phone']) .sheet {
+  height: calc(100% - 52px - env(safe-area-inset-top, 0px) / var(--pd-scale, 1)) !important;
+  padding: 18px 16px calc(14px + env(safe-area-inset-bottom, 0px) / var(--pd-scale, 1));
+  gap: 12px;
+  overflow: hidden;
+}
+
+:global([data-pd-layout='phone']) .header h2 {
+  font-size: 22px;
+}
+
+:global([data-pd-layout='phone']) .body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+:global([data-pd-layout='phone']) .settings,
+:global([data-pd-layout='phone']) .devices {
+  flex: none;
+  overflow: visible;
+}
+
+:global([data-pd-layout='phone']) .list {
+  flex: none;
+  overflow: visible;
+}
+
+:global([data-pd-layout='phone']) .footer {
+  gap: 8px;
+}
+
+:global([data-pd-layout='phone']) .delete {
+  padding: 0 14px;
+  height: 48px;
+}
+
+:global([data-pd-layout='phone']) .save {
+  height: 48px;
+  padding: 0 22px;
+  margin-left: auto;
+}
+
+:global([data-pd-layout='phone']) .count {
+  display: none;
+}

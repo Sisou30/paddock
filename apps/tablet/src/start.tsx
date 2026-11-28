@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { layoutFor } from '@paddock/ui'
 import { App } from './App'
 import { config } from './config'
 import { isDesktop, startDesktop } from './desktop'
@@ -20,7 +21,8 @@ export function start() {
   startConnection()
   startDesktop()
   // The screensaver protects a wall tablet that stays on; a computer has its own
-  if (!isDesktop) watchIdle(config.idleMinutes)
+  // and a phone is held in the hand, then locked
+  if (!isDesktop && layoutFor(window.innerWidth, window.innerHeight) !== 'phone') watchIdle(config.idleMinutes)
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />

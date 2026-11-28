@@ -1,0 +1,109 @@
+/* The phone stage is 393 px wide; its height follows the phone. Safe areas come from the real screen. */
+.root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: calc(env(safe-area-inset-top, 0px) / var(--pd-scale, 1));
+}
+
+.header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px 10px 20px;
+}
+
+.titles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.date {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pd-text-2);
+  white-space: nowrap;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pd-accent);
+}
+
+.dot[data-status='live'] {
+  background: var(--pd-green);
+}
+
+.dot[data-status='error'] {
+  background: var(--pd-coral);
+}
+
+.title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.theme {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--pd-surface);
+  display: grid;
+  place-items: center;
+}
+
+.theme:active {
+  transform: scale(0.92);
+}
+
+.sections {
+  flex: none;
+  padding: 0 16px 10px;
+}
+
+/* five names side by side: smaller type than on the tablet */
+.sections button {
+  font-size: 13px;
+  padding: 0 2px;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  /* room for the tab bar, which floats over the end of the page */
+  padding: 2px 16px calc(96px + env(safe-area-inset-bottom, 0px) / var(--pd-scale, 1));
+}
+
+.scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.page {
+  animation: pd-in 0.32s var(--pd-ease-out) both;
+}
+
+.bar {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px) / var(--pd-scale, 1));
+}

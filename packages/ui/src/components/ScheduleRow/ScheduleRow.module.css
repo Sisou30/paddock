@@ -112,3 +112,28 @@
   transform: translateX(var(--knob-x));
   transition: transform 0.2s var(--pd-ease-out);
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+/* name, what it does, then when: three lines beside the icon */
+:global([data-pd-layout='phone']) .main {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: center;
+  padding: 12px 6px 12px 12px;
+}
+
+:global([data-pd-layout='phone']) .iconCircle {
+  grid-row: 1 / span 2;
+}
+
+:global([data-pd-layout='phone']) .when {
+  grid-column: 2;
+  font-size: 13px;
+  color: var(--pd-accent-text);
+}
+
+:global([data-pd-layout='phone']) .paused .when {
+  color: var(--pd-text-3);
+}

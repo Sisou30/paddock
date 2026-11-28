@@ -255,3 +255,50 @@
   font-weight: 700;
   transform-origin: 100% 50%;
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .card {
+  border-radius: 28px;
+  padding: 16px 18px 18px;
+  gap: 14px;
+}
+
+:global([data-pd-layout='phone']) .now {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+}
+
+:global([data-pd-layout='phone']) .art {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+:global([data-pd-layout='phone']) .title {
+  font-size: 26px;
+}
+
+:global([data-pd-layout='phone']) .artist {
+  font-size: 17px;
+}
+
+:global([data-pd-layout='phone']) .seek,
+:global([data-pd-layout='phone']) .volArea {
+  touch-action: pan-y;
+}
+
+:global([data-pd-layout='phone']) .skip {
+  width: 60px;
+  height: 60px;
+}
+
+:global([data-pd-layout='phone']) .play {
+  width: 80px;
+  height: 80px;
+}
+
+:global([data-pd-layout='phone']) .toggle {
+  width: 48px;
+  height: 48px;
+}

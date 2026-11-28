@@ -97,3 +97,9 @@
   background: var(--pd-control-press);
   transform: scale(0.92);
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+/* the page scrolls up and down; only a sideways drag belongs to the tile */
+:global([data-pd-layout='phone']) .tile {
+  touch-action: pan-y;
+}

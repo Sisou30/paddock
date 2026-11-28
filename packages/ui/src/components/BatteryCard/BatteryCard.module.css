@@ -59,3 +59,8 @@
   font-weight: 700;
   margin-top: 8px;
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .big {
+  font-size: 44px;
+}

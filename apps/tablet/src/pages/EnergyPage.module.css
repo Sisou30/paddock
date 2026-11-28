@@ -18,3 +18,26 @@
   flex-direction: column;
   gap: 14px;
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .page {
+  height: auto;
+  gap: 12px;
+}
+
+:global([data-pd-layout='phone']) .top {
+  height: auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 196px;
+  gap: 12px;
+}
+
+:global([data-pd-layout='phone']) .stats {
+  gap: 12px;
+}
+
+/* the chart keeps the tablet's drawing, in a card of its own height */
+:global([data-pd-layout='phone']) .page > :last-child {
+  flex: none;
+  height: 300px;
+}

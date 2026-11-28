@@ -71,3 +71,8 @@
 .home { --avatar-bg: var(--pd-avatar); --avatar-ink: var(--pd-green-text); --sub: var(--pd-green-text); }
 .away { --avatar-bg: var(--pd-control); --avatar-ink: var(--pd-text-2); --sub: var(--pd-text-2); }
 .untracked { --avatar-bg: var(--pd-control); --avatar-ink: var(--pd-text-3); --sub: var(--pd-text-3); opacity: 0.75; }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .panel {
+  padding: 18px 16px calc(24px + env(safe-area-inset-bottom, 0px) / var(--pd-scale, 1));
+}

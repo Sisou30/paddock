@@ -247,3 +247,56 @@
   background: var(--pd-accent);
   color: var(--pd-on-accent);
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .ruler {
+  touch-action: pan-y;
+}
+
+/* the name, then the modes on their own line; smaller figures beside the stepper */
+:global([data-pd-layout='phone']) .card {
+  padding: 16px 16px 14px;
+}
+
+:global([data-pd-layout='phone']) .head {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+:global([data-pd-layout='phone']) .segments {
+  align-self: stretch;
+}
+
+:global([data-pd-layout='phone']) .segment {
+  flex: 1;
+  justify-content: center;
+  padding: 0 8px;
+}
+
+:global([data-pd-layout='phone']) .current {
+  font-size: 72px;
+}
+
+:global([data-pd-layout='phone']) .degree {
+  font-size: 28px;
+}
+
+:global([data-pd-layout='phone']) .stepper {
+  gap: 6px;
+}
+
+:global([data-pd-layout='phone']) .round {
+  width: 46px;
+  height: 46px;
+}
+
+:global([data-pd-layout='phone']) .presets {
+  gap: 4px;
+}
+
+:global([data-pd-layout='phone']) .preset {
+  font-size: 13px;
+  gap: 4px;
+  height: 50px;
+}

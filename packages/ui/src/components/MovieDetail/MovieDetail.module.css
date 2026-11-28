@@ -200,3 +200,67 @@
 .close:active {
   transform: scale(0.92);
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+/* poster on top, then the sheet's text; the whole window scrolls */
+:global([data-pd-layout='phone']) .overlay {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+:global([data-pd-layout='phone']) .backdrop,
+:global([data-pd-layout='phone']) .shade {
+  position: fixed;
+}
+
+:global([data-pd-layout='phone']) .shade {
+  background: linear-gradient(180deg, rgba(11, 10, 8, 0.55) 0%, rgba(11, 10, 8, 0.96) 46%);
+}
+
+:global([data-pd-layout='phone']) .content {
+  height: auto;
+  min-height: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 20px;
+  padding: calc(64px + env(safe-area-inset-top, 0px) / var(--pd-scale, 1)) 20px calc(32px + env(safe-area-inset-bottom, 0px) / var(--pd-scale, 1));
+}
+
+:global([data-pd-layout='phone']) .poster {
+  align-self: center;
+  width: 200px;
+  height: 300px;
+}
+
+:global([data-pd-layout='phone']) .title {
+  font-size: 30px;
+}
+
+:global([data-pd-layout='phone']) .meta,
+:global([data-pd-layout='phone']) .credits {
+  white-space: pre-wrap;
+}
+
+:global([data-pd-layout='phone']) .summary {
+  max-height: none;
+  overflow: visible;
+  padding-right: 0;
+}
+
+:global([data-pd-layout='phone']) .actions {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+:global([data-pd-layout='phone']) .play {
+  justify-content: center;
+}
+
+:global([data-pd-layout='phone']) .close {
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top, 0px) / var(--pd-scale, 1));
+  right: 16px;
+  width: 46px;
+  height: 46px;
+}

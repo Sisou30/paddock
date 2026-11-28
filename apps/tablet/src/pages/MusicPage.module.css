@@ -21,3 +21,18 @@
   letter-spacing: -0.02em;
   padding: 6px 0 0 8px;
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .page {
+  height: auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+:global([data-pd-layout='phone']) .side {
+  border-radius: 28px;
+}
+
+:global([data-pd-layout='phone']) .sideTitle {
+  font-size: 22px;
+}

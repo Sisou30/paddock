@@ -115,3 +115,23 @@
   font-weight: 600;
   color: var(--pd-text-3);
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+/* the drawing is stretched to the card; lines keep their thickness */
+:global([data-pd-layout='phone']) .card {
+  padding: 16px 16px 14px;
+}
+
+:global([data-pd-layout='phone']) .legend {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+:global([data-pd-layout='phone']) .svg {
+  width: 100%;
+  height: 100%;
+}
+
+:global([data-pd-layout='phone']) .svg path {
+  vector-effect: non-scaling-stroke;
+}

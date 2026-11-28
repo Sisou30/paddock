@@ -22,3 +22,20 @@
   flex-direction: column;
   gap: 18px;
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .page {
+  height: auto;
+  gap: 12px;
+}
+
+:global([data-pd-layout='phone']) .row {
+  flex: none;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 12px;
+}
+
+:global([data-pd-layout='phone']) .shelves {
+  border-radius: 28px;
+}

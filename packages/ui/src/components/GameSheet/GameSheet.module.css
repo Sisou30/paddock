@@ -464,3 +464,30 @@
   color: #fff;
   background: rgba(0, 0, 0, 0.3);
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .panel {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  padding: 18px 16px calc(24px + env(safe-area-inset-bottom, 0px) / var(--pd-scale, 1));
+}
+
+:global([data-pd-layout='phone']) .cover {
+  width: 100%;
+  height: 200px;
+}
+
+:global([data-pd-layout='phone']) .gameTitle,
+:global([data-pd-layout='phone']) .title {
+  font-size: 22px;
+}
+
+:global([data-pd-layout='phone']) .trophies {
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+:global([data-pd-layout='phone']) .columns {
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+}

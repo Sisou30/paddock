@@ -56,3 +56,43 @@
   flex: 1;
   min-height: 0;
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .page {
+  height: auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+:global([data-pd-layout='phone']) .left {
+  gap: 12px;
+}
+
+:global([data-pd-layout='phone']) .left > :first-child {
+  flex: none;
+  min-height: 190px;
+}
+
+:global([data-pd-layout='phone']) .grid {
+  flex: none;
+  grid-template-rows: none;
+  grid-auto-rows: 146px;
+  gap: 10px;
+}
+
+:global([data-pd-layout='phone']) .room {
+  border-radius: 28px;
+}
+
+:global([data-pd-layout='phone']) .roomTitle {
+  font-size: 22px;
+}
+
+:global([data-pd-layout='phone']) .stack {
+  height: auto;
+  gap: 12px;
+}
+
+:global([data-pd-layout='phone']) .library {
+  flex: none;
+}

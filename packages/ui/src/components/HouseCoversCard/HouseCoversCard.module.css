@@ -49,3 +49,8 @@
   background: var(--pd-control-press);
   transform: scale(0.97);
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .card {
+  grid-column: 1 / -1;
+}

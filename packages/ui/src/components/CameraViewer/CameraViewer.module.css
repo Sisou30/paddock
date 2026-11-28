@@ -115,3 +115,45 @@
   height: 100%;
   object-fit: contain;
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .overlay {
+  padding: calc(14px + env(safe-area-inset-top, 0px) / var(--pd-scale, 1)) 12px calc(18px + env(safe-area-inset-bottom, 0px) / var(--pd-scale, 1));
+  gap: 12px;
+}
+
+:global([data-pd-layout='phone']) .head {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+:global([data-pd-layout='phone']) .titles {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+:global([data-pd-layout='phone']) .title {
+  font-size: 20px;
+}
+
+:global([data-pd-layout='phone']) .status {
+  font-size: 13px;
+  flex-basis: 100%;
+}
+
+:global([data-pd-layout='phone']) .buttons {
+  margin-left: auto;
+}
+
+:global([data-pd-layout='phone']) .sound,
+:global([data-pd-layout='phone']) .close {
+  height: 46px;
+}
+
+:global([data-pd-layout='phone']) .close {
+  width: 46px;
+}
+
+:global([data-pd-layout='phone']) .frame {
+  border-radius: 22px;
+}

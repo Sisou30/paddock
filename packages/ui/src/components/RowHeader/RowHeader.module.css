@@ -22,3 +22,16 @@
 .highlight {
   color: var(--pd-accent-text);
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .header {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 4px 4px 0;
+}
+
+:global([data-pd-layout='phone']) .title {
+  font-size: 22px;
+}

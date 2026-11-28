@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChipChoice, CloseButton, Icon, Segmented, Sheet } from '@paddock/ui'
+import { ChipChoice, CloseButton, Icon, Segmented, Sheet, useStage } from '@paddock/ui'
 import {
   actionFor,
   activeDays,
@@ -50,9 +50,13 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
   const [saving, setSaving] = useState(false)
   // an existing automation opens on its first device, not on the top of a long list
   const list = useRef<HTMLDivElement>(null)
+  const { layout } = useStage()
   useEffect(() => {
+    // On the tablet the device list scrolls on its own: show the first device already set.
+    // On a phone the whole sheet is one column, which must open on the name.
     // braces on purpose: recent browsers return a promise from scrollIntoView, and an effect must return nothing
-    list.current?.querySelector(`.${styles.deviceOn}`)?.scrollIntoView({ block: 'center' })
+    if (layout !== 'phone') list.current?.querySelector(`.${styles.deviceOn}`)?.scrollIntoView({ block: 'center' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const trigger = draft.trigger
   const groups = [...new Set(devices.map((d) => d.group))]

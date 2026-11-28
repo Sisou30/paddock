@@ -28,3 +28,27 @@
   right: 96px;
   top: 12px;
 }
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+/* tiles are narrow: the badge sits on the tile's top edge, like a tag */
+:global([data-pd-layout='phone']) .light,
+:global([data-pd-layout='phone']) .cover,
+:global([data-pd-layout='phone']) .corner {
+  top: -7px;
+  right: 8px;
+  left: auto;
+  bottom: auto;
+}
+
+:global([data-pd-layout='phone']) .light,
+:global([data-pd-layout='phone']) .cover,
+:global([data-pd-layout='phone']) .corner {
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* above the shutter's figures */
+:global([data-pd-layout='phone']) .cover {
+  top: -13px;
+}
