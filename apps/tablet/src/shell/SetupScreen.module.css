@@ -2,14 +2,18 @@
   position: fixed;
   inset: 0;
   z-index: 9999;
-  display: grid;
-  place-items: center;
+  /* the card is centred by its margins, so a small screen with its keyboard up can still scroll to the top of it */
+  display: flex;
+  overflow-y: auto;
+  padding: 20px 0;
+  box-sizing: border-box;
   background: rgba(11, 10, 8, 0.92);
   user-select: text;
 }
 
 .card {
   width: min(460px, calc(100% - 40px));
+  margin: auto;
   box-sizing: border-box;
   background: #1c1916;
   border-radius: 32px;
@@ -30,7 +34,8 @@
   border: 0;
   background: #26221e;
   color: #f4efe8;
-  font-size: 15px;
+  /* 16 px: below that, a phone zooms into the field */
+  font-size: 16px;
   font-weight: 600;
   font-family: inherit;
   outline: none;
@@ -38,7 +43,9 @@
 
 .card input:focus { box-shadow: 0 0 0 2px #f5c451; }
 
-.card button {
+.code { letter-spacing: 0.3em; font-variant-numeric: tabular-nums; }
+
+.submit {
   margin-top: 22px;
   width: 100%;
   height: 56px;
@@ -47,6 +54,22 @@
   color: #2a2008;
   font-size: 16px;
   font-weight: 800;
+  font-family: inherit;
+}
+
+.submit:disabled { opacity: 0.6; }
+
+/* the other way in: a token pasted by hand, or back to the account */
+.other {
+  display: block;
+  margin: 6px auto 0;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+  color: #b8afa4;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .message {

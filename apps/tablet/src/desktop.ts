@@ -1,6 +1,8 @@
+import type { Post } from '@paddock/core'
+
 /**
  * The same interface also runs in the desktop app (apps/desktop, a Tauri window on Mac, Windows and Linux).
- * This is the only place that knows about it: the shell exposes two commands, nothing else.
+ * This is the only place that knows about it: the shell exposes three commands, nothing else.
  */
 type Invoke = (command: string, args?: Record<string, unknown>) => Promise<unknown>
 
@@ -8,6 +10,23 @@ const invoke = (globalThis as { __TAURI_INTERNALS__?: { invoke?: Invoke } }).__T
 
 /** True in the desktop app, false on the wall tablet and in a browser. */
 export const isDesktop = typeof invoke === 'function'
+
+/**
+ * Signing in with a name and a password: Home Assistant only answers its sign-in requests to its own pages,
+ * and the window of the desktop app is not one of them. The shell sends them instead (it is not a browser).
+ */
+export const desktopPost: Post | undefined = invoke
+  ? async (url, body, type) => {
+      const [status, text] = (await invoke('sign_in_post', { url, body, form: type === 'form' })) as [number, string]
+      let parsed: unknown = null
+      try {
+        parsed = JSON.parse(text)
+      } catch {
+        /* not Home Assistant: the caller sees a status without a body */
+      }
+      return { status, body: parsed }
+    }
+  : undefined
 
 export function startDesktop() {
   if (!invoke) return

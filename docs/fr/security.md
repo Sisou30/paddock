@@ -9,8 +9,14 @@
   `!secret` (la clé RAWG). N'y mettez rien qu'un membre du foyer ne devrait pas voir.
 - **Les automatisations** (horaires et modes) peuvent être créées et modifiées par tout écran connecté, administrateur ou non.
   Elles ne peuvent agir que sur les appareils listés dans `paddock.yaml`, et peuvent fermer le portail mais jamais l'ouvrir.
-- **Le jeton** saisi sur une tablette ou dans l'application de bureau n'est stocké que sur cet appareil
-  (stockage du navigateur). Quelqu'un qui tient l'appareil déverrouillé a les droits de ce compte.
+- **Le mot de passe** saisi dans l'écran de connexion de Paddock n'est envoyé qu'à votre Home Assistant et n'est
+  jamais enregistré. Home Assistant crée en échange un jeton au nom de l'appareil (« Paddock · tablet · date »),
+  de longue durée (10 ans), listé dans le profil du compte : **Sécurité → Jetons d'accès longue durée**.
+- **Ce jeton**, ou celui que vous collez vous-même, n'est stocké que sur cet appareil (stockage du navigateur).
+  Quelqu'un qui tient l'appareil déverrouillé a les droits de ce compte.
+- **L'écran de connexion de Paddock** n'existe que là où Home Assistant lui répond : une page servie par
+  Home Assistant lui-même (`/local/paddock.html`) et l'application de bureau. Partout ailleurs, et pour un compte
+  qui se connecte autrement que par nom et mot de passe, Paddock passe la main à la page de connexion de Home Assistant.
 
 ## Un compte par écran, sans droits d'administrateur
 
@@ -18,13 +24,11 @@ Une tablette murale est dans un couloir : donnez-lui un compte qui ne peut pas m
 
 1. Home Assistant → **Paramètres → Personnes → Utilisateurs → Ajouter un utilisateur**. Nommez-le d'après
    l'écran (par exemple *Tablette*), laissez **Administrateur** décoché.
-2. Connectez-vous une fois avec cet utilisateur (une fenêtre de navigation privée suffit), ouvrez son profil →
-   **Sécurité** → **Jetons d'accès longue durée** → créez-en un.
-3. Utilisez ce jeton sur la tablette.
+2. Sur la tablette, connectez Paddock avec le nom et le mot de passe de cet utilisateur.
 
 ### Passer la tablette sur son propre compte, à distance
 
-Si la tablette est déjà connectée avec le jeton d'un administrateur, inutile d'y toucher.
+Si la tablette est déjà connectée avec un compte administrateur, inutile d'y toucher.
 De n'importe où, en tant qu'administrateur, appelez :
 
 ```yaml
@@ -59,5 +63,7 @@ Home Assistant Cloud (Nabu Casa) fonctionne aussi : saisissez son adresse dans l
 
 ## Si un appareil est perdu
 
-Home Assistant → profil du compte utilisé par cet appareil → **Sécurité** → supprimez son jeton.
+Home Assistant → profil du compte utilisé par cet appareil → **Sécurité** → **Jetons d'accès longue durée** →
+supprimez celui qui porte son nom (« Paddock · phone · … », avec la date de la connexion).
+L'appareil redemande alors de se connecter ; les autres écrans ne sont pas touchés.
 S'il était sur Tailscale, retirez-le aussi dans la console d'administration Tailscale.

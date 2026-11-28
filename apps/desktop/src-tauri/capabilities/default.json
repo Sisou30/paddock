@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The Paddock window: its own two commands, nothing from the system",
+  "description": "The Paddock window: its own three commands, nothing from the system",
   "windows": ["main"],
   "permissions": ["core:default"]
 }

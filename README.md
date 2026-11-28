@@ -71,7 +71,7 @@ checks it. Other assistants read [AGENTS.md](AGENTS.md), which explains the repo
 ## Desktop app (Mac, Windows, Linux)
 
 The same interface in a window on your computer: `apps/desktop` is a small [Tauri](https://tauri.app) shell (Rust)
-around the tablet build. At first launch it asks for your Home Assistant address and a long-lived token,
+around the tablet build. At first launch it asks for your Home Assistant address, a username and a password,
 then reads the same `paddock.yaml` as the tablet.
 
 ```bash
@@ -91,7 +91,7 @@ the window remembers its size, and there is no screensaver.
 ## Working on the code
 
 ```bash
-pnpm dev          # http://localhost:5173 — asks for your Home Assistant address and a token
+pnpm dev          # http://localhost:5173 — asks for your Home Assistant address, then to sign in
 pnpm test         # rules of the home (Vitest)
 pnpm typecheck
 pnpm build        # apps/tablet/dist

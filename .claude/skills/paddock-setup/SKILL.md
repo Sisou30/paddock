@@ -105,7 +105,7 @@ Then list what only they can do, in order:
 
 1. Restart Home Assistant (first install, and whenever the integration is updated).
 2. Settings → Devices & services → Add integration → **Paddock**.
-3. Open `http://<their-home-assistant>:8123/local/paddock.html` on the tablet and enter the address and a token.
+3. Open `http://<their-home-assistant>:8123/local/paddock.html` on the tablet and sign in (username and password of a Home Assistant account, ideally a non-administrator one).
 4. Create a non-administrator account for the tablet: `docs/en/security.md`.
 5. Set the tablet up as a display: `docs/en/tablet.md`.
 

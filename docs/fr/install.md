@@ -95,8 +95,10 @@ L'intégration seule peut aussi s'installer avec [HACS](https://hacs.xyz) : ajou
 ## 5. Ouvrir Paddock
 
 Sur la tablette, ouvrez `http://<votre-home-assistant>:8123/local/paddock.html`.
-Paddock demande une fois l'adresse de Home Assistant et un jeton longue durée.
-Utilisez le jeton d'un compte qui n'est **pas** administrateur : voir [security.md](security.md).
+Paddock demande une fois de vous connecter : le nom d'utilisateur et le mot de passe d'un compte Home Assistant
+(et le code de double authentification si le compte en a une). Le mot de passe n'est pas gardé : Paddock fait créer
+un jeton au nom de cet appareil, visible dans le profil du compte. Vous pouvez aussi coller un jeton longue durée
+(« Utiliser un jeton d'accès »). Utilisez un compte qui n'est **pas** administrateur : voir [security.md](security.md).
 
 Réglez ensuite la tablette comme écran mural : [tablet.md](tablet.md).
 
@@ -113,6 +115,7 @@ Réglez ensuite la tablette comme écran mural : [tablet.md](tablet.md).
 |---|---|
 | « Home Assistant n'a pas de réglages pour Paddock » | L'intégration n'est pas ajoutée, ou `/config/paddock.yaml` manque. |
 | « paddock.yaml contient des erreurs » suivi d'une liste | Corrigez les réglages listés ; `pnpm config:check` affiche la même liste. |
-| « Le jeton a été refusé » | Créez un nouveau jeton longue durée et collez-le. |
+| « L'accès de cet appareil a été refusé » | Son jeton a été supprimé dans Home Assistant : reconnectez-vous. |
+| « Home Assistant refuse cette connexion » | Trop d'essais (Home Assistant bloque l'appareil un moment), ou un compte limité au réseau local utilisé de l'extérieur. |
 | Une tuile reste vide ou grise | Son identifiant d'entité est faux ou l'appareil est hors ligne : `pnpm config:check`. |
 | Un onglet manque | Cet écran n'est pas configuré dans `paddock.yaml` : voir [modules.md](modules.md). |

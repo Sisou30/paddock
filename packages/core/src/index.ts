@@ -1,6 +1,7 @@
 export * from './ha/types'
 export * from './ha/connection'
 export * from './ha/credentials'
+export * from './ha/signin'
 export * from './config/schema'
 export * from './config/validate'
 export * from './domain/lights'

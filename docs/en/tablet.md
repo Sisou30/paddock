@@ -36,11 +36,11 @@ Open the same address in the browser and add it to the home screen. Use *Guided 
 
 ## Signing the tablet in
 
-At first launch Paddock asks for the address of Home Assistant and a long-lived token.
-Typing a long token on a wall tablet is painful. The easy way: sign the tablet in once with any token you can
-get onto it (copy it from a note or a message opened on the tablet), then give the tablet its own restricted
-account from your computer, without touching it again: see **Moving the tablet to its own account** in
-[security.md](security.md).
+At first launch Paddock asks for a Home Assistant username and password. Best: first create an account without
+administrator rights for the tablet ([security.md](security.md)) and sign it in with that.
+
+Signed it in with your own account, to be quick? Give it its restricted account afterwards from your computer,
+without touching it again: see **Moving the tablet to its own account** in [security.md](security.md).
 
 ## After a power cut
 

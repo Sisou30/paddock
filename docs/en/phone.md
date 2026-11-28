@@ -21,10 +21,14 @@ Turn the phone sideways and you get the tablet layout, scaled down. To force one
 
 ## Signing in
 
-The first time, Paddock asks for the address of Home Assistant and a long-lived access token
-(in Home Assistant: your profile → Security → Long-lived access tokens). Create the token on the phone itself, or
-copy it from a computer; it is stored on the phone only. Use a non-administrator account
-([security.md](security.md)).
+The first time, Paddock asks for the username and password of a Home Assistant account, then for the two-factor
+code if the account has one. The phone's browser can fill them in if it already saved them for Home Assistant.
+The password is not kept: a token in the name of the phone ("Paddock · phone · …") is created in the profile of
+the account, and only that stays on the phone. Use a non-administrator account ([security.md](security.md)).
+
+When the account signs in a way this screen does not know, or when Paddock is not served by Home Assistant itself,
+the button becomes "Continue on Home Assistant": you sign in on its page, which brings you back to Paddock.
+Pasting a long-lived token is still possible ("Use an access token").
 
 ## On the home screen, like an app
 

@@ -9,7 +9,13 @@
   (the RAWG key). Do not put anything there that a member of the household should not see.
 - **Automations** (schedules and modes) can be created and changed by any signed-in screen, administrator or not.
   They can only act on the devices listed in `paddock.yaml`, and can close the gate but never open it.
-- **The token** typed on a tablet or in the desktop app is stored on that device only (browser storage).
+- **The password** typed in Paddock's sign-in screen only goes to your Home Assistant and is never stored.
+  In exchange Home Assistant creates a token in the name of the device ("Paddock · tablet · date"), long-lived
+  (10 years), listed in the profile of the account: **Security → Long-lived access tokens**.
+- **Paddock's sign-in screen** only exists where Home Assistant answers it: a page served by Home Assistant itself
+  (`/local/paddock.html`) and the desktop app. Anywhere else, and for an account that signs in another way than
+  a name and a password, Paddock hands over to Home Assistant's own sign-in page.
+- **That token**, or the one you paste yourself, is stored on that device only (browser storage).
   Someone holding the unlocked device has the rights of that account.
 
 ## One account per screen, without administrator rights
@@ -18,13 +24,11 @@ A wall tablet is in a corridor: give it an account that cannot change Home Assis
 
 1. Home Assistant → **Settings → People → Users → Add user**. Name it for the screen (e.g. *Tablet*),
    leave **Administrator** off.
-2. Sign in as that user once (a private browser window is fine), open its profile → **Security** →
-   **Long-lived access tokens** → create one.
-3. Use that token on the tablet.
+2. On the tablet, sign Paddock in with the name and password of that user.
 
 ### Moving the tablet to its own account, from a distance
 
-If the tablet is already signed in with an administrator's token, you do not need to touch it.
+If the tablet is already signed in with an administrator account, you do not need to touch it.
 From anywhere, as an administrator, call:
 
 ```yaml
@@ -59,5 +63,7 @@ Home Assistant Cloud (Nabu Casa) also works: use its address in Paddock's setup 
 
 ## If a device is lost
 
-Home Assistant → the profile of the account that device used → **Security** → delete its token.
+Home Assistant → the profile of the account that device used → **Security** → **Long-lived access tokens** →
+delete the one that bears its name ("Paddock · phone · …", with the date it signed in).
+The device then asks to sign in again; the other screens are not affected.
 If it was on Tailscale, remove it in the Tailscale admin console too.

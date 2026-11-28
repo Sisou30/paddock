@@ -72,8 +72,8 @@ vraies entités et le vérifie. Les autres assistants lisent [AGENTS.md](AGENTS.
 ## Application de bureau (Mac, Windows, Linux)
 
 La même interface dans une fenêtre de votre ordinateur : `apps/desktop` est une petite coque [Tauri](https://tauri.app) (Rust)
-autour de l'application de la tablette. Au premier lancement, elle demande l'adresse de Home Assistant et un jeton
-longue durée, puis lit le même `paddock.yaml` que la tablette.
+autour de l'application de la tablette. Au premier lancement, elle demande l'adresse de Home Assistant, un nom d'utilisateur
+et un mot de passe, puis lit le même `paddock.yaml` que la tablette.
 
 ```bash
 pnpm desktop:dev     # la fenêtre, avec rechargement à chaud

@@ -26,7 +26,7 @@ Two kinds of requests come up:
 
 ```
 packages/core/               no React, no browser UI
-  src/ha/                    the Home Assistant connection (WebSocket), credentials
+  src/ha/                    the Home Assistant connection (WebSocket), credentials, signing in (signin.ts)
   src/domain/                rules of the home: entity state → what to show, action → which service to call. Tested.
   src/config/schema.ts       the shape of paddock.yaml (TypeScript interfaces, each field commented)
   src/config/validate.ts     the same shape as a runtime check (errors and warnings with their path)
@@ -43,7 +43,7 @@ apps/tablet/                 the app
   src/phone/                 the phone layout: its shell (header, five tabs, selectors) and its home page
   src/i18n/fr.ts, en.ts      every text of the interface; fr.ts defines the keys
   src/desktop.ts             the only file that knows about the desktop shell
-apps/desktop/                Tauri shell (Rust): a window around the tablet build, two commands, no UI code
+apps/desktop/                Tauri shell (Rust): a window around the tablet build, three commands, no UI code
 custom_components/paddock/   Home Assistant integration (Python): serves paddock.yaml to signed-in devices,
                              the paddock.assign_account service, and the automations (schedules and modes):
                              automations_model.py = the rules (no Home Assistant import), automations.py = storage, timers, websocket
@@ -122,6 +122,11 @@ The step-by-step version is the skill `.claude/skills/paddock-develop/SKILL.md`.
   written at the end of each CSS module, under the comment "Phone layout", as `:global([data-pd-layout='phone']) .x`.
   On a phone the page scrolls, so anything dragged uses `touch-action: pan-y` and must not act on a mere touch;
   every window becomes a sheet rising from the bottom (`Sheet`). Check a new tile or window at 393 px wide.
+- **Signing in** is a name and a password on Paddock's own screen (`shell/SetupScreen.tsx`, steps in
+  `core/src/ha/signin.ts`); what stays on the device is a long-lived token named after it, never the password.
+  Home Assistant only answers those requests to a page it serves: the desktop app sends them through its shell
+  (`sign_in_post`), and from any other address the browser goes to Home Assistant's own page and comes back.
+  `HA_URL=http://… pnpm dev` passes Home Assistant's addresses on, so the form can be tried from the dev server.
 - **Optional screens stay optional.** Code must work when an optional block of the configuration is absent.
 - **The integration** is the only Python that runs in Home Assistant. It reads YAML 1.1, where the keys `on`
   and `off` become booleans: `_named_keys` restores them. Keep that in mind for any new setting name.

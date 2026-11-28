@@ -36,11 +36,11 @@ Ouvrez la même adresse dans le navigateur et ajoutez-la à l'écran d'accueil. 
 
 ## Connecter la tablette
 
-Au premier lancement, Paddock demande l'adresse de Home Assistant et un jeton longue durée.
-Taper un long jeton sur une tablette murale est pénible. Le plus simple : connectez la tablette une fois avec
-n'importe quel jeton que vous pouvez y amener (copié depuis une note ou un message ouvert sur la tablette), puis
-donnez-lui son propre compte restreint depuis votre ordinateur, sans y retoucher : voir
-**Passer la tablette sur son propre compte** dans [security.md](security.md).
+Au premier lancement, Paddock demande un nom d'utilisateur et un mot de passe Home Assistant. Le mieux : créez
+d'abord un compte sans droits d'administrateur pour la tablette ([security.md](security.md)) et connectez-la avec.
+
+Vous l'avez connectée avec votre propre compte, pour aller vite ? Donnez-lui ensuite son compte restreint depuis
+votre ordinateur, sans y retoucher : voir **Passer la tablette sur son propre compte** dans [security.md](security.md).
 
 ## Après une coupure de courant
 

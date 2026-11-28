@@ -17,6 +17,8 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 tauri-plugin-window-state = "2"
+# the sign-in requests (see sign_in_post); TLS by the system, so nothing more to compile and its certificates apply
+reqwest = { version = "0.13", default-features = false, features = ["native-tls"] }
 
 [profile.release]
 codegen-units = 1

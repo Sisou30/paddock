@@ -23,10 +23,15 @@ en page, ajoutez `?layout=phone` ou `?layout=tablet` à l'adresse.
 
 ## Se connecter
 
-La première fois, Paddock demande l'adresse de Home Assistant et un jeton d'accès longue durée
-(dans Home Assistant : votre profil → Sécurité → Jetons d'accès longue durée). Créez le jeton sur le téléphone
-lui-même, ou copiez-le depuis un ordinateur ; il n'est enregistré que sur le téléphone. Utilisez un compte
-non administrateur ([security.md](security.md)).
+La première fois, Paddock demande le nom d'utilisateur et le mot de passe d'un compte Home Assistant, puis le code
+de double authentification si le compte en a une. Le navigateur du téléphone peut les remplir s'il les a déjà
+enregistrés pour Home Assistant. Le mot de passe n'est pas gardé : un jeton au nom du téléphone
+(« Paddock · phone · … ») est créé dans le profil du compte, et lui seul reste sur le téléphone.
+Utilisez un compte non administrateur ([security.md](security.md)).
+
+Quand le compte se connecte d'une façon que cet écran ne connaît pas, ou quand Paddock n'est pas servi par
+Home Assistant lui-même, le bouton devient « Continuer sur Home Assistant » : vous vous connectez sur sa page, qui
+vous ramène à Paddock. Coller un jeton longue durée reste possible (« Utiliser un jeton d'accès »).
 
 ## Sur l'écran d'accueil, comme une application
 

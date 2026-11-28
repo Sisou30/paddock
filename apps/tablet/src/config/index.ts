@@ -8,6 +8,8 @@ import { config as example } from './paddock.config.example'
  * it holds the neutral example.
  */
 export const config: PaddockConfig = structuredClone(example)
+// before signing in there are no settings yet: the sign-in screen at least speaks the language of the device
+if (typeof navigator !== 'undefined' && /^fr\b/i.test(navigator.language || '')) config.locale = 'fr'
 
 /** home-assistant: fetched now; cache: last settings fetched on this device (Home Assistant unreachable at startup). */
 export let configSource: 'home-assistant' | 'cache' | 'example' = 'example'

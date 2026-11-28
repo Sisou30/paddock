@@ -95,8 +95,10 @@ The integration alone can also be installed with [HACS](https://hacs.xyz): add
 ## 5. Open it
 
 On the tablet, open `http://<your-home-assistant>:8123/local/paddock.html`.
-Paddock asks for the address of Home Assistant and a long-lived token, once.
-Use a token from an account that is **not** an administrator: see [security.md](security.md).
+Paddock asks you to sign in, once: the username and password of a Home Assistant account (and the two-factor code
+if the account has one). The password is not kept: Paddock has a token created in the name of this device, which
+shows in the profile of the account. You can also paste a long-lived token ("Use an access token").
+Use an account that is **not** an administrator: see [security.md](security.md).
 
 Then set the tablet up as a wall display: [tablet.md](tablet.md).
 
@@ -113,6 +115,7 @@ Then set the tablet up as a wall display: [tablet.md](tablet.md).
 |---|---|
 | "Home Assistant has no settings for Paddock" | The integration is not added, or `/config/paddock.yaml` is missing. |
 | "paddock.yaml has mistakes" followed by a list | Fix the listed settings; `pnpm config:check` shows the same list. |
-| "The token was refused" | Create a new long-lived token and paste it again. |
+| "The access of this device was refused" | Its token was deleted in Home Assistant: sign in again. |
+| "Home Assistant refuses this sign-in" | Too many attempts (Home Assistant blocks the device for a while), or an account limited to the local network used from outside. |
 | A tile stays empty or grey | Its entity id is wrong or the device is offline: `pnpm config:check`. |
 | A tab is missing | That screen is not configured in `paddock.yaml`: see [modules.md](modules.md). |
