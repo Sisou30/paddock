@@ -1,0 +1,10 @@
+#!/bin/sh
+# Before anything leaves this computer: refuses a push when a tracked file holds something that looks private
+# (a token, a key, an address of a home network, an e-mail address, paddock.yaml…). See tools/check-private.ts.
+# Turn it on once per clone:  git config core.hooksPath .githooks
+if ! command -v pnpm >/dev/null 2>&1; then
+  echo "pre-push: pnpm is not in the PATH of this program, so nothing was checked for private data." >&2
+  echo "pre-push: push from a terminal where pnpm works (or, knowingly, with --no-verify)." >&2
+  exit 1
+fi
+exec pnpm -s check:private --self

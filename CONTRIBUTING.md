@@ -17,6 +17,16 @@ requests are welcome, and answered when time allows.
 They are git-ignored on purpose. Do not paste them into an issue or a pull request: replace entity ids, names,
 addresses and tokens with invented ones.
 
+`pnpm check:private` reads every tracked file and refuses what looks private: a token, a key, an address of a home
+network, an e-mail address, a folder of your computer, or one of the files above added by force. It runs on every
+pull request, and before every push once you turn the hook on (worth doing right after cloning):
+
+```bash
+git config core.hooksPath .githooks
+```
+
+It only knows shapes. The name of a room, of a person or of an entity looks like any other word: read your diff too.
+
 ## Working on the code
 
 [AGENTS.md](AGENTS.md) is the guide, for people as much as for assistants: the map of the repository, the layering
@@ -25,7 +35,7 @@ rule (`ui` never knows Home Assistant, `core/domain` never knows React), and wha
 Before you open a pull request:
 
 ```bash
-pnpm typecheck && pnpm test && pnpm build && pnpm config:check --example
+pnpm check:private && pnpm typecheck && pnpm test && pnpm build && pnpm config:check --example
 pytest          # only when custom_components/paddock changed
 ```
 

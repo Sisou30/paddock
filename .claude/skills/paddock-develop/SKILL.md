@@ -76,7 +76,7 @@ as booleans (the two existing `on` / `off` pairs are restored by `_named_keys` i
 ## Before you say it is done
 
 ```bash
-pnpm typecheck && pnpm test && pnpm build && pnpm config:check --example
+pnpm check:private && pnpm typecheck && pnpm test && pnpm build && pnpm config:check --example
 pytest            # when custom_components/paddock changed
 ```
 

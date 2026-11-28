@@ -13,6 +13,8 @@ Two kinds of requests come up:
 1. **Nothing about a real home goes into a tracked file.** Entity ids, room names, people's names, addresses,
    tokens and keys live in git-ignored files only: `paddock.yaml`, `tools/deploy.local.env`, anything named
    `*.local.*`, `.env`. The example configuration uses a fictional home with neutral names; keep it that way.
+   `pnpm check:private` refuses the shapes it can recognise (tokens, keys, private addresses, e-mail addresses,
+   those files added by force) in CI and before a push; names and entity ids it cannot tell from other words.
 2. **Never print, log, commit or copy a secret.** That means `HA_TOKEN`, the Plex token, the RAWG key.
    Do not `cat` the files that hold them; check that a value is set with `grep -c`, not by displaying it.
    In `paddock.yaml`, a secret is written `!secret name` and its value goes in Home Assistant's `secrets.yaml`.
@@ -49,7 +51,7 @@ custom_components/paddock/   Home Assistant integration (Python): serves paddock
                              automations_model.py = the rules (no Home Assistant import), automations.py = storage, timers, websocket
 tests/                       tests of the integration inside a test Home Assistant (pytest)
 server/plex-info/            optional service (Python, Docker): read-only view of a Plex library for the Films screen
-tools/                       discover.ts, config-check.ts, config-export.ts, deploy.sh
+tools/                       discover.ts, config-check.ts, config-export.ts, check-private.ts, deploy.sh
 docs/en, docs/fr             user documentation, same pages in both languages
 paddock.example.yaml         generated from the example configuration: pnpm config:export --example
 ```
@@ -78,6 +80,7 @@ The layering rule: `ui` never imports `core`'s Home Assistant code and never kno
 | `pnpm config:export --example` | Regenerates `paddock.example.yaml` from `paddock.config.example.ts`. | no |
 | `pnpm dev` | The app at http://localhost:5173 with live reload. | signs in |
 | `pnpm typecheck` / `pnpm test` / `pnpm build` | TypeScript, Vitest, production build. | no |
+| `pnpm check:private` | Refuses tracked files that hold what looks like a token, a key, a home address, an e-mail. | no |
 | `pytest` | Tests of the integration (`pip install pytest-homeassistant-custom-component` first). | no |
 | `pnpm run deploy` | Builds, checks `paddock.yaml`, copies app + integration + `paddock.yaml` over SSH. | **writes — ask first** |
 | `pnpm desktop:dev` / `pnpm desktop:build` | Desktop app (needs Rust). | no |
@@ -134,7 +137,8 @@ The step-by-step version is the skill `.claude/skills/paddock-develop/SKILL.md`.
 - **Automations** have their shapes in two places that must agree: `core/src/domain/automations.ts` (interface)
   and `custom_components/paddock/automations_model.py` (what Home Assistant accepts and runs). A websocket command
   never uses the field `id`: it is the number of the message itself.
-- Before finishing: `pnpm typecheck && pnpm test && pnpm build && pnpm config:check --example`, and `pytest` when the integration changed.
+- Before finishing: `pnpm check:private && pnpm typecheck && pnpm test && pnpm build && pnpm config:check --example`, and `pytest` when the integration changed.
+  An address in a document or a test is one of the examples listed at the top of `tools/check-private.ts`.
 
 ## Things that are easy to get wrong
 

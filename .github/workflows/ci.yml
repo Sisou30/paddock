@@ -17,6 +17,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Nothing that looks private (tokens, keys, home addresses, e-mails, paddock.yaml)
+        run: pnpm check:private --self
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm config:check --example

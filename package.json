@@ -12,6 +12,7 @@
     "config:export": "tsx tools/config-export.ts",
     "config:check": "tsx tools/config-check.ts",
     "discover": "tsx tools/discover.ts",
+    "check:private": "tsx tools/check-private.ts",
     "desktop:dev": "pnpm --filter @paddock/desktop dev",
     "desktop:build": "pnpm --filter @paddock/desktop build"
   },
