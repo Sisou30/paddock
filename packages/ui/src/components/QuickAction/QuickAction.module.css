@@ -20,6 +20,25 @@
   --detail: var(--pd-text-2);
 }
 
+/* something to do: the icon takes the colour of what is on, the count reads first */
+.ready {
+  background: var(--pd-surface);
+  color: var(--pd-text);
+  --icon-bg: var(--pd-on-fill);
+  --icon-ink: var(--pd-accent-text);
+  --detail: var(--pd-accent-text);
+}
+
+/* nothing to do right now: a step back, still a button */
+.quiet {
+  background: var(--pd-surface-off);
+  color: var(--pd-text-2);
+  --icon-bg: transparent;
+  --icon-ink: var(--pd-text-3);
+  --icon-ring: var(--pd-control);
+  --detail: var(--pd-text-3);
+}
+
 .done {
   background: var(--pd-done);
   color: var(--pd-text);
@@ -42,6 +61,8 @@
   border-radius: 999px;
   background: var(--icon-bg);
   color: var(--icon-ink);
+  box-shadow: inset 0 0 0 2px var(--icon-ring, transparent);
+  transition: background 0.25s, color 0.25s;
   display: grid;
   place-items: center;
   flex: none;

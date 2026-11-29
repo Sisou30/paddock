@@ -130,6 +130,9 @@ The step-by-step version is the skill `.claude/skills/paddock-develop/SKILL.md`.
   Home Assistant only answers those requests to a page it serves: the desktop app sends them through its shell
   (`sign_in_post`), and from any other address the browser goes to Home Assistant's own page and comes back.
   `HA_URL=http://… pnpm dev` passes Home Assistant's addresses on, so the form can be tried from the dev server.
+- **Mouse and keyboard** matter in the desktop app and in a browser, never on the wall: hover and the focus ring are
+  two rules at the end of `packages/ui/src/styles.css` (pointer devices only), a window that closes takes
+  `useEscape(onClose)`, and what is dragged with a finger gets `tabIndex` and keys (see `LightTile`).
 - **Optional screens stay optional.** Code must work when an optional block of the configuration is absent.
 - **The integration** is the only Python that runs in Home Assistant. It reads YAML 1.1, where the keys `on`
   and `off` become booleans: `_named_keys` restores them. Keep that in mind for any new setting name.

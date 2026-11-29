@@ -37,6 +37,13 @@
   color: var(--pd-on-accent);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .option:not(.active):not(.colored):hover {
+    background: var(--pd-control);
+    color: var(--pd-text);
+  }
+}
+
 .compact {
   padding: 0 16px;
   gap: 6px;

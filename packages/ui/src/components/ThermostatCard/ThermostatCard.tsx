@@ -54,7 +54,7 @@ export function ThermostatCard(p: ThermostatCardProps) {
           {p.modes.map((m) => (
             <button
               key={m.id}
-              className={m.active ? (m.id === 'off' ? `${styles.segment} ${styles.segmentOff}` : `${styles.segment} ${styles.segmentOn}`) : styles.segment}
+              className={m.active ? `${styles.segment} ${m.id === 'off' ? styles.segmentOff : m.id === 'heat' ? styles.segmentHeat : styles.segmentOn}` : styles.segment}
               onClick={() => p.onMode(m.id)}
             >
               <Icon name={m.icon} size={18} filled />
@@ -77,7 +77,7 @@ export function ThermostatCard(p: ThermostatCardProps) {
         </div>
         <div className={styles.stepper}>
           <button className={styles.round} onClick={() => p.onStep(-1)} aria-label="−">
-            <Icon name="remove" size={26} />
+            <Icon name="remove" size={28} />
           </button>
           <div className={styles.setpoint} style={{ width: p.presetLabel !== undefined ? 112 : 84 }}>
             <span
@@ -93,7 +93,7 @@ export function ThermostatCard(p: ThermostatCardProps) {
             <span className={styles.setCaption}>{p.setpointCaption}</span>
           </div>
           <button className={styles.round} onClick={() => p.onStep(1)} aria-label="+">
-            <Icon name="add" size={26} />
+            <Icon name="add" size={28} />
           </button>
         </div>
       </div>

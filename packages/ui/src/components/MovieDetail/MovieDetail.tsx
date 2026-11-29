@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Icon } from '../Icon/Icon'
 import styles from './MovieDetail.module.css'
+import { useEscape } from '../../hooks/useEscape'
 
 export interface CastMember {
   name: string
@@ -28,6 +29,7 @@ export interface MovieDetailProps {
 
 /** Full-screen movie sheet over a blurred backdrop. */
 export function MovieDetail(p: MovieDetailProps) {
+  useEscape(p.onClose)
   return (
     <div className={styles.overlay} onClick={p.onClose}>
       {p.backdrop && <img src={p.backdrop} alt="" className={styles.backdrop} />}

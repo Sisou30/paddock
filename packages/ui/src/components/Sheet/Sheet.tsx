@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { Icon } from '../Icon/Icon'
+import { useEscape } from '../../hooks/useEscape'
 import styles from './Sheet.module.css'
 
 export interface SheetProps {
@@ -12,8 +13,9 @@ export interface SheetProps {
   children: ReactNode
 }
 
-/** Dimmed backdrop + panel; tap outside to close. */
+/** Dimmed backdrop + panel; tap outside (or press Escape) to close. */
 export function Sheet({ frame, light, className, onClose, children }: SheetProps) {
+  useEscape(onClose)
   return (
     <div className={light ? `${styles.scrim} ${styles.light}` : styles.scrim} onClick={onClose}>
       <div className={className ? `${styles.panel} ${className}` : styles.panel} style={frame} onClick={(e) => e.stopPropagation()}>

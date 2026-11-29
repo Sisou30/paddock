@@ -42,3 +42,21 @@ button {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
+
+/*
+ * Mouse and keyboard: the desktop app and a browser on a computer.
+ * A finger has no hover and leaves no focus ring, so nothing here shows on a wall tablet or a phone.
+ */
+@media (hover: hover) and (pointer: fine) {
+  button:hover,
+  [role='slider']:hover {
+    filter: brightness(var(--pd-hover));
+  }
+}
+
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--pd-accent-text);
+  outline-offset: 2px;
+}

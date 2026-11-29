@@ -59,10 +59,13 @@
   --pd-ease-out: cubic-bezier(.2,.8,.2,1);
   --pd-ease-spring: cubic-bezier(.34,1.56,.64,1);
   --pd-ease-nav: cubic-bezier(.34,1.32,.5,1);
+  /* under the mouse: a little lighter on dark, a little darker on light (see styles.css) */
+  --pd-hover: 1.14;
 }
 
 [data-theme="light"] {
   color-scheme: light;
+  --pd-hover: 0.955;
   --pd-accent: #f5c451;
   --pd-accent-text: #8a5d00;
   --pd-alert: #fbe3d8;

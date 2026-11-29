@@ -1,7 +1,9 @@
 .bar {
   position: relative;
-  flex: none;
-  display: grid;
+  /* what the presence chip leaves, never more: the tabs tighten, the chip stays whole */
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
   height: 52px;
   padding: 4px;
   box-sizing: border-box;
@@ -12,28 +14,56 @@
 .highlight {
   position: absolute;
   top: 4px;
-  left: 4px;
+  left: 0;
   width: 64px;
   height: 44px;
   border-radius: 999px;
   background: var(--pd-accent);
-  transition: transform 0.38s var(--pd-ease-nav);
+  transition: transform 0.38s var(--pd-ease-nav), width 0.38s var(--pd-ease-out);
 }
 
 .tab {
   position: relative;
+  /* its width comes from the component (64 or 54 px); it gives some back when the capsule lacks room */
+  flex: 0 1 auto;
+  min-width: 40px;
   height: 44px;
   border-radius: 999px;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   color: var(--pd-text-2);
-  transition: color 0.2s, transform 0.12s;
+  transition: color 0.2s, scale 0.12s;
 }
 
 .tab:active {
-  transform: scale(0.9);
+  scale: 0.9;
 }
 
 .active {
   color: var(--pd-on-accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tab:not(.active):hover {
+    background: var(--pd-control);
+    color: var(--pd-text);
+  }
+}
+
+/* the current tab keeps its name as long as the others can tighten */
+.named {
+  flex: 0 0.001 auto;
+  padding: 0 18px 0 15px;
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  animation: pd-fade 0.3s 0.08s both;
 }

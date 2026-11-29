@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react'
 import { Icon } from '../Icon/Icon'
 import styles from './CameraViewer.module.css'
+import { useEscape } from '../../hooks/useEscape'
 
 export interface CameraViewerProps {
   title: string
@@ -19,6 +20,7 @@ export interface CameraViewerProps {
 
 /** Full-screen camera / recording viewer. Tap outside the picture to close. */
 export function CameraViewer({ title, status, dot, snapshot, hostRef, sound, onClose, layer = 45 }: CameraViewerProps) {
+  useEscape(onClose)
   return (
     <div className={styles.overlay} style={{ zIndex: layer }} onClick={onClose}>
       <div className={styles.head}>

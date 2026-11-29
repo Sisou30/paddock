@@ -44,14 +44,14 @@ export function QuickActionsWidget() {
         icon="power_settings_new"
         label={t('quick.allOff')}
         detail={offDone ? t('quick.done') : devicesOn ? t('quick.devicesOn', { n: devicesOn }) : t('quick.nothingOn')}
-        state={offDone ? 'done' : 'idle'}
+        state={offDone ? 'done' : devicesOn ? 'ready' : 'quiet'}
         onPress={allOff}
       />
       <QuickAction
         icon="blinds_closed"
         label={t('quick.closeCovers')}
         detail={coversDone ? t('quick.done') : openCovers ? t('quick.coversOpen', { n: openCovers }) : t('quick.allClosed')}
-        state={coversDone ? 'done' : 'idle'}
+        state={coversDone ? 'done' : openCovers ? 'ready' : 'quiet'}
         onPress={() => {
           moveCovers(covers, 'down')
           done.hold('covers', true, 1800)

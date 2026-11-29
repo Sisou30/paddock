@@ -63,6 +63,19 @@
   color: var(--pd-on-accent);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .segment:not(.segmentOn):not(.segmentHeat):not(.segmentOff):hover {
+    background: var(--pd-control);
+    color: var(--pd-text);
+  }
+}
+
+/* the mode that costs has the colour of the fire; Auto keeps the accent, Off stays neutral */
+.segmentHeat {
+  background: var(--pd-coral);
+  color: #2a1206;
+}
+
 .segmentOff {
   background: var(--pd-track);
   color: var(--pd-text);
@@ -123,12 +136,22 @@
 }
 
 .round {
-  width: 52px;
-  height: 52px;
+  width: 56px;
+  height: 56px;
   border-radius: 999px;
   background: var(--pd-control);
+  /* an edge, so the two buttons read as buttons on the card and not as shadows of it */
+  box-shadow: inset 0 0 0 1.5px var(--pd-track);
+  color: var(--pd-text);
   display: grid;
   place-items: center;
+  transition: background 0.4s, box-shadow 0.4s;
+}
+
+/* over the fire: the dark of the mode selector, ringed with the colour of the card's outline */
+.heating .round {
+  background: var(--pd-seg);
+  box-shadow: inset 0 0 0 1.5px var(--pd-heat-line);
 }
 
 .round:active {
@@ -253,7 +276,7 @@
   touch-action: pan-y;
 }
 
-/* the name, then the modes on their own line; smaller figures beside the stepper */
+/* the name, then the modes on their own line */
 :global([data-pd-layout='phone']) .card {
   padding: 16px 16px 14px;
 }
@@ -282,13 +305,20 @@
   font-size: 28px;
 }
 
+/* the temperature, then the setpoint on its own line between its two buttons: beside each other they did not fit */
+:global([data-pd-layout='phone']) .middle {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+}
+
 :global([data-pd-layout='phone']) .stepper {
-  gap: 6px;
+  justify-content: space-between;
 }
 
 :global([data-pd-layout='phone']) .round {
-  width: 46px;
-  height: 46px;
+  width: 52px;
+  height: 52px;
 }
 
 :global([data-pd-layout='phone']) .presets {

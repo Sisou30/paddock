@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent } from 'react'
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { cva } from 'class-variance-authority'
 import { Icon } from '../Icon/Icon'
 import { useStage } from '../Stage/Stage'
@@ -91,6 +91,16 @@ export function LightTile({ name, icon, status, state, level, onToggle, onLevelC
     drag.current = null
   }
 
+  /** With a keyboard: Enter or Space switches the light, the arrows change its brightness by ten. */
+  function key(e: KeyboardEvent<HTMLDivElement>) {
+    if (state === 'offline') return
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 10 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -10 : 0
+    if (e.key === 'Enter' || e.key === ' ') onToggle()
+    else if (step) onLevelChange(Math.max(0, Math.min(100, (on ? Math.round(level) : 0) + step)), 'commit')
+    else return
+    e.preventDefault()
+  }
+
   return (
     <div
       role="slider"
@@ -98,6 +108,8 @@ export function LightTile({ name, icon, status, state, level, onToggle, onLevelC
       aria-valuenow={on ? Math.round(level) : 0}
       aria-valuemin={0}
       aria-valuemax={100}
+      tabIndex={state === 'offline' ? -1 : 0}
+      onKeyDown={key}
       className={tile({ state, lifted, size })}
       onPointerDown={down}
       onPointerMove={move}

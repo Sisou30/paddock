@@ -6,12 +6,17 @@ export interface QuickActionProps {
   icon: string
   label: string
   detail: string
-  /** done = green check for a moment after the press; active = a running mode (cinema). */
-  state: 'idle' | 'done' | 'active'
+  /**
+   * ready = there is something for it to do (lights on, shutters open): its icon lights up;
+   * quiet = nothing to do right now: it steps back, and can still be pressed;
+   * idle = neither (a mode that can be started); done = green check for a moment after the press;
+   * active = a running mode (cinema).
+   */
+  state: 'idle' | 'ready' | 'quiet' | 'done' | 'active'
   onPress: () => void
 }
 
-const button = cva(styles.button, { variants: { state: { idle: styles.idle, done: styles.done, active: styles.active } } })
+const button = cva(styles.button, { variants: { state: { idle: styles.idle, ready: styles.ready, quiet: styles.quiet, done: styles.done, active: styles.active } } })
 
 export function QuickAction({ icon, label, detail, state, onPress }: QuickActionProps) {
   return (
