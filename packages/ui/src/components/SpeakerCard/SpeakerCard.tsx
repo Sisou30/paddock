@@ -12,6 +12,8 @@ export interface SpeakerChip {
 
 export interface SpeakerCardProps {
   name: string
+  /** What the speaker looks like: 'speaker', 'speaker_group', 'round_speaker_pair'… (default: two speakers). */
+  icon?: string
   status: string
   on: boolean
   connecting: boolean
@@ -20,12 +22,12 @@ export interface SpeakerCardProps {
 }
 
 /** Output speaker: power toggle + choice of speaker. */
-export function SpeakerCard({ name, status, on, connecting, speakers, onToggle }: SpeakerCardProps) {
+export function SpeakerCard({ name, icon = 'speaker_group', status, on, connecting, speakers, onToggle }: SpeakerCardProps) {
   return (
     <button className={on ? `${styles.card} ${styles.on}` : styles.card} onClick={onToggle}>
       <div className={styles.row}>
         <div className={styles.iconCircle}>
-          <Icon name="speaker_group" size={26} filled />
+          <Icon name={icon} size={26} filled />
         </div>
         <div className={styles.text}>
           <div className={styles.name}>{name}</div>

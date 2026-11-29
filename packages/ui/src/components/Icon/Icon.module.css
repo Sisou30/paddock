@@ -9,3 +9,9 @@
   direction: ltr;
   font-feature-settings: 'liga';
 }
+
+/* Paddock's own pictograms (glyphs.tsx): the box of a font icon of the same size */
+.own {
+  display: inline-block;
+  flex: none;
+}

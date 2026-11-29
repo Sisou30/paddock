@@ -82,7 +82,7 @@
 | Setting | | |
 |---|---|---|
 | `music.player` | required | Default Music Assistant player. |
-| `music.speakers[]` | required | `entity`, `name`; optional `members` (players grouped with it, e.g. the second speaker of a stereo pair). |
+| `music.speakers[]` | required | `entity`, `name`; optional `members` (players grouped with it, e.g. the second speaker of a stereo pair) and `icon` (what it looks like: a [Material Symbols](https://fonts.google.com/icons) name such as `speaker`, `speaker_group`, `tv`, or Paddock's own `round_speaker`, `round_speaker_pair`). |
 | `music.playlist` | optional | Name of the playlist shown in the queue. |
 
 ## movies (optional block) — needs plex-info, see modules.md

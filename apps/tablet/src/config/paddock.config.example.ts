@@ -36,7 +36,7 @@ export const config: PaddockConfig = {
   },
   music: {
     player: 'media_player.living_room',
-    speakers: [{ entity: 'media_player.living_room', name: 'Living room' }, { entity: 'media_player.kitchen', name: 'Kitchen' }],
+    speakers: [{ entity: 'media_player.living_room', name: 'Living room' }, { entity: 'media_player.kitchen', name: 'Kitchen', icon: 'round_speaker' }],
     playlist: 'Favourites',
   },
   energy: {

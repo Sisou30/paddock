@@ -82,7 +82,7 @@
 | Réglage | | |
 |---|---|---|
 | `music.player` | obligatoire | Lecteur Music Assistant par défaut. |
-| `music.speakers[]` | obligatoire | `entity`, `name` ; `members` facultatif (lecteurs groupés avec lui, par exemple la seconde enceinte d'une paire stéréo). |
+| `music.speakers[]` | obligatoire | `entity`, `name` ; facultatifs : `members` (lecteurs groupés avec lui, par exemple la seconde enceinte d'une paire stéréo) et `icon` (son aspect : un nom [Material Symbols](https://fonts.google.com/icons) comme `speaker`, `speaker_group`, `tv`, ou ceux de Paddock, `round_speaker`, `round_speaker_pair`). |
 | `music.playlist` | facultatif | Nom de la playlist affichée dans la file. |
 
 ## movies — les films (bloc facultatif), avec plex-info, voir modules.md

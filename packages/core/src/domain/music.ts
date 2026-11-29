@@ -49,6 +49,9 @@ export function toSpeaker(cfg: SpeakerConfig, e?: HassEntity): Speaker {
   return { ...cfg, available: !!e && e.state !== 'unavailable', state: e?.state ?? 'unavailable', group: e?.attributes.group_members ?? [] }
 }
 
+/** The pictogram of a speaker: the one chosen in paddock.yaml, otherwise one box, or two for a group. */
+export const speakerIcon = (s: Pick<SpeakerConfig, 'icon' | 'members'>): string => s.icon || (s.members?.length ? 'speaker_group' : 'speaker')
+
 /** Members to join before playing, or null when the group is already formed. */
 export function joinCall(s: Speaker): ServiceCall | null {
   const members = s.members ?? []

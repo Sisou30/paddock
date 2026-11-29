@@ -1,5 +1,5 @@
 import { MusicPlayer, QueueCard, SpeakerCard, type QueueItem } from '@paddock/ui'
-import { isCurrentTrack, isOn, livePosition, splitTrackTitle } from '@paddock/core'
+import { isCurrentTrack, isOn, livePosition, speakerIcon, splitTrackTitle } from '@paddock/core'
 import { config } from '../config'
 import { haImage } from '../ha'
 import { t } from '../i18n'
@@ -92,6 +92,7 @@ export function MusicPage() {
       <div className={styles.side}>
         <span className={styles.sideTitle}>{t('music.output')}</span>
         <SpeakerCard
+          icon={speaker ? speakerIcon(speaker) : undefined}
           name={speaker ? (speaker.members?.length ? t('music.homepods', { name: speaker.name, n: speaker.members.length + 1 }) : speaker.name) : player.name}
           status={connecting ? t('music.connecting') : on ? t(playing ? 'music.outPlaying' : 'music.outOn') : t('music.outOff')}
           on={on}

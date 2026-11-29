@@ -119,6 +119,12 @@ export interface SpeakerConfig {
   name: string
   /** Players grouped with it before playing (e.g. the second HomePod of a stereo pair). */
   members?: string[]
+  /**
+   * What it looks like on the Music screen: a Material Symbols name (`speaker`, `speaker_group`, `tv`…)
+   * or one of Paddock's own: `round_speaker`, `round_speaker_pair`.
+   * Without it: two speakers when `members` is set, one otherwise.
+   */
+  icon?: string
 }
 
 export interface MusicConfig {

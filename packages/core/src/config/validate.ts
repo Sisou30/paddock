@@ -114,7 +114,7 @@ const SHAPE: Shape = {
   music: opt(
     obj({
       player: ent('media_player'),
-      speakers: list(obj({ entity: ent('media_player'), name: str, members: opt(list(ent('media_player'))) })),
+      speakers: list(obj({ entity: ent('media_player'), name: str, members: opt(list(ent('media_player'))), icon: opt(str) })),
       playlist: opt(str),
     }),
   ),

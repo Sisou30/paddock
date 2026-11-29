@@ -56,6 +56,7 @@ music:
       name: Living room
     - entity: media_player.kitchen
       name: Kitchen
+      icon: round_speaker
   playlist: Favourites
 energy:
   battery: sensor.battery_energy
