@@ -257,8 +257,10 @@ export interface CamerasConfig {
 
 export interface PaddockConfig {
   locale: 'fr' | 'en'
-  /** Minutes without a touch before the screensaver. */
+  /** Minutes without a touch before the screensaver; 0 = no screensaver. */
   idleMinutes: number
+  /** Minutes without a touch before going back to the Home page (tablet only); absent = stays on the page shown. */
+  homeAfterMinutes?: number
   home: {
     summary?: string
     climate?: ClimateConfig
