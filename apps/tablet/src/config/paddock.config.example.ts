@@ -27,8 +27,8 @@ export const config: PaddockConfig = {
   },
   covers: [
     { id: 'living', entity: 'cover.living_room', name: 'Window', group: 'Living room' },
+    { id: 'skylight', entity: 'cover.living_room_skylight', name: 'Skylight', group: 'Living room', window: true },
     { id: 'bedroom', entity: 'cover.bedroom', name: 'Window', group: 'Bedroom' },
-    { id: 'skylight', entity: 'cover.bedroom_skylight', name: 'Skylight', group: 'Bedroom', window: true },
   ],
   movies: {
     server: 'http://homeassistant.local:8098',
