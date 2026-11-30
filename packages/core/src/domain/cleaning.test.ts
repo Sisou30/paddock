@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { fixChoice, modeChoiceOf, modeOptionOf, selectedZone, toggleZone, zoneState } from './cleaning'
+import { fixChoice, modeChoiceOf, modeOptionOf, selectedZone, toggleZone, toRobot, zoneState } from './cleaning'
 import type { RobotModesConfig } from '../config/schema'
+import type { HassEntity } from '../ha/types'
 
 const grid: RobotModesConfig = {
   kinds: [{ id: 'vac', label: 'Vac' }, { id: 'mop', label: 'Mop' }, { id: 'both', label: 'Both' }],
@@ -44,5 +45,18 @@ describe('robot zones', () => {
     const zones = [{ id: 'z', rooms: bedrooms }]
     expect(selectedZone(zones, ['b', 'c', 'a'])?.id).toBe('z')
     expect(selectedZone(zones, ['a', 'b'])).toBeNull()
+  })
+})
+
+describe('robot error', () => {
+  const robot = { entity: 'vacuum.robot', name: 'Robot', model: 'M' }
+  const sensor = (state: string) => ({ entity_id: 'sensor.err', state, attributes: {}, last_changed: '', last_updated: '' }) as HassEntity
+
+  it('"none" is no error', () => {
+    expect(toRobot(robot, undefined, undefined, undefined, sensor('none')).error).toBeNull()
+  })
+
+  it('a real error code is reported', () => {
+    expect(toRobot(robot, undefined, undefined, undefined, sensor('bumper_stuck')).error).toBe('bumper_stuck')
   })
 })
