@@ -42,6 +42,10 @@ administrator rights for the tablet ([security.md](security.md)) and sign it in 
 Signed it in with your own account, to be quick? Give it its restricted account afterwards from your computer,
 without touching it again: see **Moving the tablet to its own account** in [security.md](security.md).
 
+If the tablet is in Home Assistant's [trusted networks](https://www.home-assistant.io/docs/authentication/providers/#trusted-networks)
+(`trusted_networks`), choose **Continue on Home Assistant's page** instead: it signs in there with nothing to type
+and comes back with its own token.
+
 ## After a power cut
 
 The tablet often starts before Home Assistant. Paddock then shows the home from the last settings it saw

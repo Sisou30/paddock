@@ -109,6 +109,14 @@ export function SetupScreen() {
     void step(() => flow.current!.password(username.trim(), password))
   }
 
+  /** Home Assistant's own page: other ways of signing in, such as trusted networks (a wall tablet signs in with nothing to type). */
+  function viaHomeAssistant() {
+    if (busy) return
+    const address = clean(url)
+    if (!address) return setError(t('setup.required.url'))
+    void leave(address)
+  }
+
   function change(next: 'account' | 'token') {
     setWay(next)
     setStage('form')
@@ -154,6 +162,11 @@ export function SetupScreen() {
           {t(action)}
         </button>
         <div className={styles.message}>{error || message}</div>
+        {way === 'account' && stage === 'form' && here && !isDesktop && (
+          <button type="button" className={styles.other} onClick={viaHomeAssistant}>
+            {t('setup.viaHomeAssistant')}
+          </button>
+        )}
         <button type="button" className={styles.other} onClick={() => change(asking || way === 'token' ? 'account' : 'token')}>
           {t(asking ? 'setup.restart' : way === 'token' ? 'setup.useAccount' : 'setup.useToken')}
         </button>

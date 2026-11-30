@@ -42,6 +42,10 @@ d'abord un compte sans droits d'administrateur pour la tablette ([security.md](s
 Vous l'avez connectée avec votre propre compte, pour aller vite ? Donnez-lui ensuite son compte restreint depuis
 votre ordinateur, sans y retoucher : voir **Passer la tablette sur son propre compte** dans [security.md](security.md).
 
+Si la tablette fait partie des [réseaux de confiance](https://www.home-assistant.io/docs/authentication/providers/#trusted-networks)
+(`trusted_networks`) de Home Assistant, choisissez plutôt **Continuer sur la page de Home Assistant** : elle s'y connecte
+sans rien taper, et revient avec son propre jeton.
+
 ## Après une coupure de courant
 
 La tablette redémarre souvent avant Home Assistant. Paddock affiche alors la maison avec les derniers réglages
