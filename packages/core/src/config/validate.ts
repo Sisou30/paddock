@@ -77,7 +77,7 @@ const SHAPE: Shape = {
       people: opt(list(obj({ name: str, sensor: ent('binary_sensor') }))),
     }),
   }),
-  covers: list(obj({ id: str, entity: ent('cover'), name: str, group: str })),
+  covers: list(obj({ id: str, entity: ent('cover'), name: str, group: str, window: opt(bool) })),
   movies: opt(
     obj({
       server: str,

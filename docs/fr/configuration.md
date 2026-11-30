@@ -54,7 +54,7 @@
 
 ## covers — les volets
 
-`covers[]` : `id`, `entity` (`cover`), `name`, `group` (les volets d'un même groupe sont affichés et commandés ensemble).
+`covers[]` : `id`, `entity` (`cover`), `name`, `group` (les volets d'un même groupe sont affichés et commandés ensemble). Facultatif : `window: true` pour une fenêtre qui s'ouvre (fenêtre de toit…) : elle n'est commandée que depuis sa propre tuile, jamais par « Tout ouvrir / Tout fermer » ni « Fermer les volets ».
 
 ## people, calendars, sidebar
 

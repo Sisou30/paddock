@@ -58,6 +58,8 @@ export interface CoverConfig {
   entity: string
   name: string
   group: string
+  /** A window that opens (roof window…): only moved from its own tile, never by "open / close all". */
+  window?: boolean
 }
 
 export interface ClimateConfig {

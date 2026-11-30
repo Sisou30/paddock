@@ -27,6 +27,7 @@ export const config: PaddockConfig = {
   },
   covers: [
     { id: 'living', entity: 'cover.living_room', name: 'Window', group: 'Living room' },
+    { id: 'skylight', entity: 'cover.living_room_skylight', name: 'Skylight', group: 'Living room', window: true },
     { id: 'bedroom', entity: 'cover.bedroom', name: 'Window', group: 'Bedroom' },
   ],
   movies: {

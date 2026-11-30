@@ -42,3 +42,8 @@ export function coverGroups<T extends { group: string }>(covers: T[]): { name: s
   }
   return groups
 }
+
+/** Covers that "open / close all" may move: every one except the windows that open (window: true). */
+export function bulkCovers<T extends { window?: boolean }>(covers: T[]): T[] {
+  return covers.filter((c) => !c.window)
+}

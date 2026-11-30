@@ -1,5 +1,5 @@
 import { CoverGroupHeader, CoverTile, HouseCoversCard } from '@paddock/ui'
-import { coverGroups, isOpen, type Cover } from '@paddock/core'
+import { bulkCovers, coverGroups, isOpen, type Cover } from '@paddock/core'
 import { t } from '../i18n'
 import { moveCovers, setCoverPosition, useCoverList } from '../stores/covers.store'
 import { WithAutomations } from '../widgets/WithAutomations'
@@ -13,7 +13,8 @@ function tooltipFor(position: number) {
   return position === 0 ? t('covers.closed') : position === 100 ? t('covers.open') : t('covers.openAt', { n: position })
 }
 
-function groupSummary(covers: Cover[]) {
+function groupSummary(all: Cover[]) {
+  const covers = bulkCovers(all)
   if (covers.length < 2) return ''
   const open = covers.filter(isOpen).length
   return open === 0 ? t('covers.allClosed') : open === covers.length ? t('covers.allOpen') : t('covers.someOpen', { n: open, total: covers.length })
@@ -22,21 +23,23 @@ function groupSummary(covers: Cover[]) {
 export function CoversPage() {
   const covers = useCoverList()
   const groups = coverGroups(covers)
-  const open = covers.filter(isOpen).length
+  // "open / close all" leave the windows that open alone (window: true): only their own tile moves them
+  const bulk = bulkCovers(covers)
+  const open = bulk.filter(isOpen).length
 
   return (
     <div className={styles.page} style={{ gridTemplateRows: `auto repeat(${groups.length}, minmax(0, 1fr))` }}>
       <HouseCoversCard
         title={t('covers.house')}
-        summary={t('covers.houseOpen', { n: open, total: covers.length })}
+        summary={t('covers.houseOpen', { n: open, total: bulk.length })}
         openLabel={t('covers.openAll')}
         closeLabel={t('covers.closeAll')}
-        onOpen={() => moveCovers(covers, 'up')}
-        onClose={() => moveCovers(covers, 'down')}
+        onOpen={() => moveCovers(bulk, 'up')}
+        onClose={() => moveCovers(bulk, 'down')}
       />
       {groups.map((group) => (
         <div key={group.name} className={styles.row}>
-          <CoverGroupHeader title={group.name} summary={groupSummary(group.covers)} controls={group.covers.length > 1} onCommand={(cmd) => moveCovers(group.covers, cmd)} />
+          <CoverGroupHeader title={group.name} summary={groupSummary(group.covers)} controls={bulkCovers(group.covers).length > 1} onCommand={(cmd) => moveCovers(bulkCovers(group.covers), cmd)} />
           {group.covers.map((cover) => (
             <WithAutomations key={cover.id} entity={cover.entity} name={cover.name} place="cover">
             <CoverTile

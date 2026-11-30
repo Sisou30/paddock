@@ -54,7 +54,7 @@
 
 ## covers — shutters
 
-`covers[]`: `id`, `entity` (`cover`), `name`, `group` (shutters with the same group are shown and moved together).
+`covers[]`: `id`, `entity` (`cover`), `name`, `group` (shutters with the same group are shown and moved together). Optional: `window: true` for a window that opens (roof window…): only its own tile moves it, never "Open all / Close all" nor "Close the shutters".
 
 ## people, calendars, sidebar
 
