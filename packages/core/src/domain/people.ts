@@ -10,6 +10,14 @@ export interface Person {
   /** Raw HA state: 'home', 'not_home' or a zone name. */
   state: string
   since: number | null
+  /** Photo of the person from Home Assistant (entity_picture), null when there is none */
+  picture: string | null
+}
+
+/** The picture to show for a person: their Home Assistant photo, only when paddock.yaml asks for it (`avatar: photo`). */
+export function avatarPicture(cfg: PersonConfig, entity?: HassEntity): string | null {
+  if (cfg.avatar !== 'photo') return null
+  return (entity?.attributes.entity_picture as string | undefined) ?? null
 }
 
 export function toPerson(cfg: PersonConfig, entity?: HassEntity): Person {
@@ -17,6 +25,7 @@ export function toPerson(cfg: PersonConfig, entity?: HassEntity): Person {
   return {
     name: cfg.name,
     initial: cfg.name.charAt(0),
+    picture: avatarPicture(cfg, entity),
     tracked,
     home: tracked && entity!.state === 'home',
     state: entity?.state ?? 'unknown',

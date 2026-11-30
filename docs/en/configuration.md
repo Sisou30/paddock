@@ -60,7 +60,7 @@
 
 | Setting | | |
 |---|---|---|
-| `people[]` | required, may be empty | `name`, `entity` (`person`). |
+| `people[]` | required, may be empty | `name`, `entity` (`person`); optional `avatar`: `initials` (the default: the first letter of the name) or `photo` (the person's Home Assistant picture, when there is one; the letter otherwise). |
 | `calendars[]` | required, may be empty | `entity` (`calendar`), `name`; optional `source` (e.g. "iCloud") and `people` (initials shown on every event). |
 | `sidebar.weather` | optional | `weather` entity. |
 | `sidebar.sun` | optional | Usually `sun.sun`. |

@@ -5,6 +5,8 @@ export interface AgendaPerson {
   initial: string
   name: string
   tone: number
+  /** Photo shown instead of the initial, when there is one */
+  picture?: string | null
 }
 
 export interface AgendaItem {
@@ -32,7 +34,7 @@ export function AgendaCard({ next, rest, onOpen }: AgendaCardProps) {
           <div className={styles.avatars}>
             {next.people.map((p) => (
               <span key={p.initial} title={p.name} className={`${styles.avatar} ${tone(p.tone)}`}>
-                {p.initial}
+                {p.picture ? <img src={p.picture} alt="" className={styles.photo} /> : p.initial}
               </span>
             ))}
           </div>

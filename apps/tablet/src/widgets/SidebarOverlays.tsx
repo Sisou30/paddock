@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { AgendaSheet, ClimateHistory, HISTORY_CHART, PresencePanel, WeatherSheet, useTween, type AgendaListItem, type WeatherTone } from '@paddock/ui'
 import {
   HISTORY_LABELS,
+  avatarPicture,
   buildAgenda,
   dailyBars,
   eventTiming,
@@ -23,6 +24,7 @@ import {
 } from '@paddock/core'
 import { useShallow } from 'zustand/react/shallow'
 import { config } from '../config'
+import { haImage } from '../ha'
 import { decimal, formatDate, formatLongDate, formatShortDate, formatTime, formatWeekday, since, t } from '../i18n'
 import type { MessageKey } from '../i18n/fr'
 import { useAgenda } from '../stores/agenda.store'
@@ -114,7 +116,12 @@ function WeatherOverlay() {
 /* ---------------- Agenda ---------------- */
 
 const tone = (initial: string) => config.people.findIndex((p) => p.name.charAt(0) === initial)
-const peopleOf = (e: AgendaEvent) => e.people.map((initial) => ({ initial, name: config.people[tone(initial)]?.name ?? initial, tone: tone(initial) }))
+const peopleOf = (e: AgendaEvent) =>
+  e.people.map((initial) => {
+    const index = tone(initial)
+    const cfg = config.people[index]
+    return { initial, name: cfg?.name ?? initial, tone: index, picture: cfg ? haImage(avatarPicture(cfg, useHass.getState().entities[cfg.entity])) : undefined }
+  })
 
 function status(e: AgendaEvent, now: Date): { when: string; tone: 'accent' | 'green' | 'muted' | 'neutral'; past?: boolean } {
   const timing = eventTiming(e, now)
@@ -299,10 +306,11 @@ function PresenceOverlay() {
     : t('people.some', { n: summary.count })
   const rows = people.map((p) => {
     const ago = since(p.since, now)
-    if (!p.tracked) return { name: p.name, initial: p.initial, status: t('people.notTracked'), icon: 'help', tone: 'untracked' as const }
-    if (p.home) return { name: p.name, initial: p.initial, status: t('people.homeSince', { ago }), icon: 'home', tone: 'home' as const }
+    const base = { name: p.name, initial: p.initial, picture: haImage(p.picture) }
+    if (!p.tracked) return { ...base, status: t('people.notTracked'), icon: 'help', tone: 'untracked' as const }
+    if (p.home) return { ...base, status: t('people.homeSince', { ago }), icon: 'home', tone: 'home' as const }
     const away = p.state === 'not_home'
-    return { name: p.name, initial: p.initial, status: away ? t('people.awaySince', { ago }) : t('people.zoneSince', { zone: p.state, ago }), icon: away ? 'location_away' : 'location_on', tone: 'away' as const }
+    return { ...base, status: away ? t('people.awaySince', { ago }) : t('people.zoneSince', { zone: p.state, ago }), icon: away ? 'location_away' : 'location_on', tone: 'away' as const }
   })
   return <PresencePanel title={t('people.title')} summary={label} someoneHome={summary.kind !== 'nobody'} people={rows} onClose={close} />
 }

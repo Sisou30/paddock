@@ -1,15 +1,23 @@
 import { AgendaCard, PanelHeading, type AgendaItem } from '@paddock/ui'
-import { buildAgenda, eventTiming, upcoming, type AgendaEvent } from '@paddock/core'
+import { avatarPicture, buildAgenda, eventTiming, upcoming, type AgendaEvent } from '@paddock/core'
 import { config } from '../config'
+import { haImage } from '../ha'
 import { formatTime, formatWeekday, t } from '../i18n'
 import { useAgenda } from '../stores/agenda.store'
 import { useMinute } from '../stores/clock.store'
+import { useHass } from '../stores/hass.store'
 import { overlays } from './SidebarOverlays'
 
 function peopleOf(e: AgendaEvent) {
   return e.people.map((initial) => {
     const index = config.people.findIndex((p) => p.name.charAt(0) === initial)
-    return { initial, name: config.people[index]?.name ?? initial, tone: index }
+    const cfg = config.people[index]
+    return {
+      initial,
+      name: cfg?.name ?? initial,
+      tone: index,
+      picture: cfg ? haImage(avatarPicture(cfg, useHass.getState().entities[cfg.entity])) : undefined,
+    }
   })
 }
 

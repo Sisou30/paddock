@@ -34,6 +34,8 @@ export type LightingRow = { type: 'room'; room: string } | { type: 'scenes' }
 export interface PersonConfig {
   name: string
   entity: string
+  /** 'initials' (the default): the letter. 'photo': the person's Home Assistant picture, when there is one. */
+  avatar?: 'photo' | 'initials'
 }
 
 export interface CalendarConfig {
