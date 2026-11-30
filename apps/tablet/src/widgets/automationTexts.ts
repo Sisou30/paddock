@@ -1,4 +1,4 @@
-import { activeDays, type AutomatableDevice, type Automation, type Trigger } from '@paddock/core'
+import { activeDays, matchOf, type AutomatableDevice, type Automation, type Trigger } from '@paddock/core'
 import { t } from '../i18n'
 
 /** "Weekdays", "Weekend", "Every day", or the days one by one. */
@@ -20,9 +20,16 @@ export function momentText(trigger: Trigger): string {
   return t(trigger.event === 'sunrise' ? 'automations.sunrise' : 'automations.sunset') + offset
 }
 
-/** "if nobody is home, at night, between 18:00 and 23:00"; nothing without conditions. */
-export const conditionsText = (automation: Automation): string =>
-  (automation.conditions ?? []).map((c) => (c.type === 'time' ? t('automations.conditionShort.time', { after: c.after, before: c.before }) : t(`automations.conditionShort.${c.state}`))).join(', ')
+/** "if nobody is home, at night, Garage door: open"; "… or …" when one is enough; nothing without conditions. */
+export function conditionsText(automation: Automation, devices: AutomatableDevice[]): string {
+  const parts = (automation.conditions ?? []).map((c) => {
+    if (c.type === 'time') return t('automations.conditionShort.time', { after: c.after, before: c.before })
+    if (c.type !== 'device') return t(`automations.conditionShort.${c.state}`)
+    const name = devices.find((d) => d.entity === c.entity)?.name ?? t('automations.unknownDevice')
+    return t('automations.conditionShort.device', { name, state: t(`automations.deviceStateShort.${c.state}`) })
+  })
+  return parts.join(matchOf(automation) === 'any' ? t('automations.or') : ', ')
+}
 
 export const whenText = (trigger: Trigger) => (trigger.type === 'manual' ? '' : `${daysText(trigger)} · ${momentText(trigger)}`)
 

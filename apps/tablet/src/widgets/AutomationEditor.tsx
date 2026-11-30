@@ -6,16 +6,23 @@ import {
   automationProblems,
   conditionKinds,
   conditionOf,
+  conditionStates,
   COVER_POSITIONS,
+  deviceConditionFor,
+  deviceConditions,
+  matchOf,
+  MAX_DEVICE_CONDITIONS,
   sameAction,
   withAction,
   withCondition,
   withDay,
+  withDeviceCondition,
   withTrigger,
   type ActionKind,
   type AutomatableDevice,
   type Automation,
   type Condition,
+  type DeviceState,
   type Trigger,
   type Weekday,
 } from '@paddock/core'
@@ -29,7 +36,7 @@ const DAYS: Weekday[] = [0, 1, 2, 3, 4, 5, 6]
 const OFFSETS = [-60, -30, -15, 0, 15, 30, 60]
 
 /** One chip per condition; the two of a pair replace each other, a second press removes it. */
-const CONDITIONS: { id: 'nobody_home' | 'someone_home' | 'day' | 'night' | 'time'; condition: Condition }[] = [
+const CONDITIONS: { id: 'nobody_home' | 'someone_home' | 'day' | 'night' | 'time'; condition: Exclude<Condition, { type: 'device' }> }[] = [
   { id: 'nobody_home', condition: { type: 'presence', state: 'nobody_home' } },
   { id: 'someone_home', condition: { type: 'presence', state: 'someone_home' } },
   { id: 'day', condition: { type: 'sun', state: 'day' } },
@@ -65,7 +72,10 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
   const [saving, setSaving] = useState(false)
   // an existing automation opens on its first device, not on the top of a long list
   const list = useRef<HTMLDivElement>(null)
+  const devicesSection = useRef<HTMLElement>(null)
   const { layout } = useStage()
+  // the list of devices shows what they do, or the state a condition asks of them
+  const [panel, setPanel] = useState<'actions' | 'states'>('actions')
   useEffect(() => {
     // On the tablet the device list scrolls on its own: show the first device already set.
     // On a phone the whole sheet is one column, which must open on the name.
@@ -85,6 +95,26 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
     return !!current && (current.type === 'time' || current.state === (c.condition as { state?: string }).state)
   })
   const between = conditionOf(draft, 'time')
+  const watched = deviceConditions(draft)
+  const states = panel === 'states' && kinds.includes('device')
+  const deviceName = (entity: string) => devices.find((d) => d.entity === entity)?.name ?? t('automations.unknownDevice')
+  const conditionChips = [
+    ...offered.map((c) => ({ id: c.id, label: t(`automations.condition.${c.id}`) })),
+    ...watched.map((c) => ({ id: `device:${c.entity}`, label: t('automations.conditionShort.device', { name: deviceName(c.entity), state: t(`automations.deviceStateShort.${c.state}`) }) })),
+    ...(kinds.includes('device') ? [{ id: 'devices', label: t('automations.condition.devices') }] : []),
+  ]
+  function pressCondition(id: string) {
+    if (id === 'devices') {
+      setPanel(states ? 'actions' : 'states')
+      // on a phone the list is further down the same column
+      if (!states && layout === 'phone') requestAnimationFrame(() => devicesSection.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+    } else if (id.startsWith('device:')) {
+      setDraft(withDeviceCondition(draft, id.slice(7), null))
+    } else {
+      const pressed = offered.find((c) => c.id === id)!
+      setDraft(withCondition(draft, pressed.condition.type, chosen.includes(pressed) ? null : pressed.condition))
+    }
+  }
   const days = trigger.type === 'manual' ? undefined : trigger.days
   const setKind = (kind: string) => {
     if (kind === trigger.type) return
@@ -213,17 +243,10 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
             </>
           )}
 
-          {offered.length > 0 && (
+          {kinds.length > 0 && (
             <>
               <span className={styles.label}>{t('automations.onlyIf')}</span>
-              <ChipChoice
-                options={offered.map((c) => ({ id: c.id, label: t(`automations.condition.${c.id}`) }))}
-                selected={chosen.map((c) => c.id)}
-                onPress={(id) => {
-                  const pressed = offered.find((c) => c.id === id)!
-                  setDraft(withCondition(draft, pressed.condition.type, chosen.includes(pressed) ? null : pressed.condition))
-                }}
-              />
+              <ChipChoice options={conditionChips} selected={[...chosen.map((c) => c.id), ...watched.map((c) => `device:${c.entity}`), ...(states ? ['devices'] : [])]} onPress={pressCondition} />
               {between && (
                 <div className={styles.times}>
                   <label className={styles.time}>
@@ -236,22 +259,61 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
                   </label>
                 </div>
               )}
+              {(draft.conditions?.length ?? 0) >= 2 && (
+                <Segmented
+                  stretch
+                  size="sm"
+                  value={matchOf(draft)}
+                  onChange={(match) => setDraft({ ...draft, match: match as 'all' | 'any' })}
+                  options={[
+                    { id: 'all', label: t('automations.match.all') },
+                    { id: 'any', label: t('automations.match.any') },
+                  ]}
+                />
+              )}
               <p className={styles.hint}>
-                {t(!draft.conditions?.length ? 'automations.hint.noCondition' : trigger.type === 'time' && trigger.end ? 'automations.hint.conditionsRange' : 'automations.hint.conditions')}
+                {t(!draft.conditions?.length ? 'automations.hint.noCondition' : draft.conditions.length === 1 ? 'automations.hint.condition' : matchOf(draft) === 'any' ? 'automations.hint.conditionsAny' : 'automations.hint.conditions')}
+                {!!draft.conditions?.length && trigger.type === 'time' && trigger.end && ` ${t('automations.hint.conditionsRange')}`}
               </p>
             </>
           )}
         </section>
 
-        <section className={styles.devices}>
-          <span className={styles.label}>{t('automations.what')}</span>
+        <section className={styles.devices} ref={devicesSection}>
+          <div className={styles.devicesHeader}>
+            <span className={styles.label}>{t(states ? 'automations.whichStates' : 'automations.what')}</span>
+            {states && (
+              <button className={styles.back} onClick={() => setPanel('actions')}>
+                {t('automations.backToActions')}
+              </button>
+            )}
+          </div>
           <div className={styles.list} ref={list}>
-            {groups.map((group) => (
-              <div key={group} className={styles.group}>
-                <span className={styles.groupName}>{group}</span>
-                {devices
-                  .filter((d) => d.group === group)
-                  .map((device) => {
+            {groups.map((group) => {
+              const members = devices.filter((d) => d.group === group && (!states || conditionStates(d).length > 0))
+              if (!members.length) return null
+              return (
+                <div key={group} className={styles.group}>
+                  <span className={styles.groupName}>{group}</span>
+                  {members.map((device) => {
+                    if (states) {
+                      const asked = deviceConditionFor(draft, device.entity)
+                      return (
+                        <div key={device.entity} className={asked ? `${styles.device} ${styles.deviceOn}` : styles.device}>
+                          <Icon name={device.icon} size={22} filled={!!asked} />
+                          <span className={styles.deviceName}>{device.name}</span>
+                          <ChipChoice
+                            options={conditionStates(device).map((state) => ({ id: state, label: t(`automations.deviceState.${state}`) }))}
+                            selected={asked ? [asked.state] : []}
+                            onPress={(id) => {
+                              if (!asked && watched.length >= MAX_DEVICE_CONDITIONS) return setError(t('automations.problem.conditions'))
+                              // a second press on the chosen state stops looking at the device
+                              setDraft(withDeviceCondition(draft, device.entity, asked?.state === id ? null : (id as DeviceState)))
+                            }}
+                          />
+                        </div>
+                      )
+                    }
                     const current = actionFor(draft, device.entity)
                     const options = choices(device)
                     return (
@@ -270,8 +332,9 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
                       </div>
                     )
                   })}
-              </div>
-            ))}
+                </div>
+              )
+            })}
           </div>
         </section>
       </div>

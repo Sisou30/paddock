@@ -77,7 +77,7 @@ export function AutomationsPage() {
                 name={a.name}
                 icon={a.icon}
                 when={whenText(a.trigger)}
-                condition={conditionsText(a)}
+                condition={conditionsText(a, devices)}
                 what={whatText(a, devices)}
                 enabled={a.enabled}
                 toggleLabel={t('automations.enabled')}

@@ -38,8 +38,8 @@ ha.onStatus(async (status) => {
 export async function saveAutomation(automation: Automation): Promise<string | null> {
   try {
     const { last_run: _lastRun, ...item } = automation
-    // always sent, even empty: an automation saved without the field keeps the conditions it had
-    const saved = await ha.command<Automation | null>({ type: 'paddock/automations/save', item: { ...item, conditions: item.conditions ?? [] } })
+    // always sent, even empty: an automation saved without these fields keeps the conditions it had
+    const saved = await ha.command<Automation | null>({ type: 'paddock/automations/save', item: { ...item, conditions: item.conditions ?? [], match: item.match ?? 'all' } })
     return item.conditions?.length && !saved?.conditions?.length ? 'outdated' : null
   } catch (error) {
     return (error as { message?: string }).message || 'unknown'

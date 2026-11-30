@@ -26,23 +26,32 @@ Chacun peut être limité à certains jours de la semaine, et mis en pause avec 
 
 ## Seulement si… (conditions)
 
-Un horaire peut porter une ou plusieurs conditions : il n'agit que si **toutes** sont vraies au moment où il
-se déclenche. *Au coucher du soleil, seulement si personne n'est à la maison* : fermer les volets.
+Un horaire peut porter une ou plusieurs conditions, vérifiées au moment où il se déclenche.
+*Au coucher du soleil, seulement si personne n'est à la maison* : fermer les volets.
 *Quand quelqu'un rentre, seulement s'il fait nuit* : allumer l'entrée.
+*À 22 h, seulement si la porte de garage est ouverte* : la fermer.
 
 | | |
 |---|---|
 | **Personne à la maison** / **Quelqu'un à la maison** | Compté sur les personnes de `people` dans `paddock.yaml`. Sans personne dans ce fichier, la condition n'est pas proposée. |
 | **Il fait jour** / **Il fait nuit** | Le soleil au-dessus ou au-dessous de l'horizon, à la position de la maison dans Home Assistant. |
 | **Entre deux heures** | De la première à la seconde ; *22:00 → 06:00* passe par minuit. |
+| **État d'un appareil…** | La liste des appareils passe en mode « Seulement si ces appareils sont… » : *Allumé* ou *Éteint* pour une lumière ou un appareil, *Ouvert* ou *Fermé* pour un volet, le portail ou la porte de garage. Huit appareils au plus. **Retour aux actions** ramène la liste à ce que font les appareils. |
 
+- **Toutes à la fois** ou **Au moins une** : à partir de deux conditions, vous choisissez s'il les faut toutes
+  (*personne à la maison ET il fait nuit*) ou si une seule suffit (*personne à la maison OU volet du salon ouvert*).
+- Un volet entrouvert ou en mouvement n'est pas « fermé ». Un appareil qui ne répond pas n'est ni allumé ni
+  éteint : sa condition est fausse.
+- Seuls les appareils de `paddock.yaml` peuvent servir de condition, comme pour les actions. Le portail ne peut
+  qu'être fermé par une automatisation, mais on peut demander s'il est ouvert.
 - Une condition du même genre que le déclencheur n'est pas proposée : « quand tout le monde est parti, si
   personne n'est à la maison » ne dit rien de plus. Un mode (bouton) n'a pas de condition : on a appuyé.
 - Pour une plage horaire, les conditions sont vérifiées au début. Si la plage ne démarre pas, rien ne se
   passe à la fin non plus ; si elle a démarré, elle se termine même si les conditions ont changé entre-temps.
 - Ce qui ne peut pas être su (une maison sans position, par exemple) compte comme faux : dans le doute,
   une automatisation ne fait rien.
-- Dans la liste, la condition est écrite sous le moment : *si personne à la maison*, *de nuit, entre 18:00 et 23:00*.
+- Dans la liste, les conditions sont écrites sous le moment : *si personne à la maison*,
+  *de nuit, Porte de garage : ouvert*, et avec « ou » quand une seule suffit.
 
 ## Ce que peuvent faire les appareils
 

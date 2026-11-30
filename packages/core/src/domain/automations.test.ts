@@ -8,6 +8,11 @@ import {
   automationProblems,
   conditionKinds,
   conditionOf,
+  conditionStates,
+  deviceConditionFor,
+  deviceConditions,
+  matchOf,
+  MAX_DEVICE_CONDITIONS,
   isMode,
   newAutomation,
   sameAction,
@@ -15,6 +20,7 @@ import {
   withAction,
   withCondition,
   withDay,
+  withDeviceCondition,
   withTrigger,
   type Automation,
 } from './automations'
@@ -111,9 +117,9 @@ describe('conditions', () => {
   const evening: Automation = { ...newAutomation('schedule'), name: 'Evening', trigger: { type: 'sun', event: 'sunset', offset: 0 }, actions: [{ entity: 'light.desk', do: 'on' }] }
 
   it('offers every kind but the one of the trigger, and none for a button', () => {
-    expect(conditionKinds(evening.trigger)).toEqual(['presence', 'time'])
-    expect(conditionKinds({ type: 'time', at: '07:00' })).toEqual(['presence', 'sun'])
-    expect(conditionKinds({ type: 'presence', event: 'someone_arrived' })).toEqual(['sun', 'time'])
+    expect(conditionKinds(evening.trigger)).toEqual(['presence', 'time', 'device'])
+    expect(conditionKinds({ type: 'time', at: '07:00' })).toEqual(['presence', 'sun', 'device'])
+    expect(conditionKinds({ type: 'presence', event: 'someone_arrived' })).toEqual(['sun', 'time', 'device'])
     expect(conditionKinds({ type: 'manual' })).toEqual([])
   })
 
@@ -140,5 +146,47 @@ describe('conditions', () => {
     expect(automationProblems(withCondition(evening, 'time', { type: 'time', after: '22:00', before: '06:00' }))).toEqual([])
     expect(automationProblems(withCondition(evening, 'time', { type: 'time', after: '22:00', before: '22:00' }))).toEqual(['condition'])
     expect(automationProblems(withCondition(evening, 'time', { type: 'time', after: '', before: '06:00' }))).toEqual(['condition'])
+  })
+
+  it('asks lights and switches to be on or off, shutters and the gate to be open or closed, scenes nothing', () => {
+    const states = Object.fromEntries(automatableDevices(config, groups).map((d) => [d.entity, conditionStates(d)]))
+    expect(states).toEqual({
+      'light.desk': ['on', 'off'],
+      'cover.living_room': ['open', 'closed'],
+      'scene.relax': [],
+      'switch.pool_pump': ['on', 'off'],
+      'switch.amplifier': ['on', 'off'],
+      'cover.garage_door': ['open', 'closed'],
+    })
+  })
+
+  it('keeps one condition per device, after the others', () => {
+    let a = withDeviceCondition(evening, 'cover.garage_door', 'open')
+    a = withDeviceCondition(a, 'light.desk', 'on')
+    a = withCondition(a, 'presence', { type: 'presence', state: 'nobody_home' })
+    a = withDeviceCondition(a, 'cover.garage_door', 'closed')
+    expect(a.conditions).toEqual([
+      { type: 'presence', state: 'nobody_home' },
+      { type: 'device', entity: 'cover.garage_door', state: 'closed' },
+      { type: 'device', entity: 'light.desk', state: 'on' },
+    ])
+    expect(deviceConditionFor(a, 'light.desk')?.state).toBe('on')
+    expect(deviceConditions(withDeviceCondition(a, 'light.desk', null)).map((c) => c.entity)).toEqual(['cover.garage_door'])
+    // a button has no conditions at all
+    expect(withTrigger(a, { type: 'manual' }).conditions).toEqual([])
+  })
+
+  it('refuses more devices than an automation may look at', () => {
+    let a = evening
+    for (let n = 0; n <= MAX_DEVICE_CONDITIONS; n++) a = withDeviceCondition(a, `light.lamp_${n}`, 'on')
+    expect(automationProblems(a)).toEqual(['conditions'])
+    expect(automationProblems(withDeviceCondition(a, 'light.lamp_0', null))).toEqual([])
+  })
+
+  it('needs two conditions before "one is enough" means anything', () => {
+    const one = withCondition({ ...evening, match: 'any' }, 'presence', { type: 'presence', state: 'nobody_home' })
+    expect(matchOf(one)).toBe('all')
+    expect(matchOf(withDeviceCondition(one, 'light.desk', 'off'))).toBe('any')
+    expect(matchOf(withDeviceCondition(evening, 'light.desk', 'off'))).toBe('all')
   })
 })

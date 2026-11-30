@@ -9,11 +9,13 @@ from custom_components.paddock.automations_model import (
     allowed_entities,
     clean,
     conditions_met,
+    device_states,
     people,
     presence_event,
     runs_on,
     service_calls,
     started_since,
+    watched_entities,
 )
 
 CONFIG = {
@@ -73,6 +75,11 @@ def test_clean_keeps_known_fields_and_gives_an_id():
         ({"conditions": [{"type": "sun", "state": "day"}, {"type": "sun", "state": "night"}]}, "conditions"),
         ({"conditions": [{"type": "time", "after": "22:00", "before": "22:00"}]}, "condition"),
         ({"conditions": [{"type": "time", "after": "22h", "before": "06:00"}]}, "condition"),
+        ({"conditions": [{"type": "device", "entity": "lock.front_door", "state": "on"}]}, "device"),
+        ({"conditions": [{"type": "device", "entity": "cover.bedroom", "state": "on"}]}, "device"),
+        ({"conditions": [{"type": "device", "entity": "scene.relax", "state": "on"}]}, "device"),
+        ({"conditions": [{"type": "device", "entity": "light.living_room", "state": "on"}, {"type": "device", "entity": "light.living_room", "state": "off"}]}, "conditions"),
+        ({"match": "most"}, "conditions"),
     ],
 )
 def test_clean_refuses(changes, code):
@@ -189,3 +196,67 @@ def test_the_end_of_a_range_knows_whether_its_start_ran():
     morning = datetime(2026, 6, 2, 6, 0, tzinfo=zone)
     assert started_since(ran(1, 22, 0), "22:00", morning)
     assert not started_since(ran(1, 21, 0), "22:00", morning)
+
+
+GARAGE_OPEN = {"type": "device", "entity": "cover.garage_door", "state": "open"}
+LAMP_OFF = {"type": "device", "entity": "light.living_room", "state": "off"}
+
+
+def test_a_condition_can_look_at_the_devices_of_paddock_yaml_only():
+    assert device_states(ALLOWED["light.living_room"]) == ("on", "off")
+    assert device_states(ALLOWED["cover.bedroom"]) == ("open", "closed")
+    # the gate can only be closed by an automation, but whether it is open can be asked
+    assert device_states(ALLOWED["cover.garage_door"]) == ("open", "closed")
+    assert device_states(ALLOWED["scene.relax"]) == () and device_states(None) == ()
+
+    kept = clean(automation(conditions=[LAMP_OFF, {**GARAGE_OPEN, "extra": 1}, NIGHT]), ALLOWED)
+    assert kept["conditions"] == [NIGHT, LAMP_OFF, GARAGE_OPEN]
+    # device conditions go with any trigger, except a button
+    assert clean(automation(trigger=SUNSET, conditions=[GARAGE_OPEN]), ALLOWED)["conditions"] == [GARAGE_OPEN]
+    assert "conditions" not in clean(automation(trigger={"type": "manual"}, conditions=[GARAGE_OPEN]), ALLOWED)
+
+
+def test_too_many_devices_are_refused():
+    config = {"lighting": {"lights": [{"entity": f"light.lamp_{n}"} for n in range(9)]}}
+    lamps = [{"type": "device", "entity": f"light.lamp_{n}", "state": "on"} for n in range(9)]
+    item = {"name": "Lamps", "trigger": {"type": "time", "at": "06:00"}, "actions": [{"entity": "light.lamp_0", "do": "off"}]}
+    assert len(clean({**item, "conditions": lamps[:8]}, allowed_entities(config))["conditions"]) == 8
+    with pytest.raises(Invalid, match="conditions"):
+        clean({**item, "conditions": lamps}, allowed_entities(config))
+
+
+def test_the_state_of_a_device():
+    met = lambda condition, state: conditions_met([condition], None, None, 0, {} if state is None else {condition["entity"]: state})  # noqa: E731
+    assert met(LAMP_OFF, "off") and not met(LAMP_OFF, "on")
+    assert met(GARAGE_OPEN, "open") and met(GARAGE_OPEN, "opening") and met(GARAGE_OPEN, "closing") and not met(GARAGE_OPEN, "closed")
+    closed = {**GARAGE_OPEN, "state": "closed"}
+    assert met(closed, "closed") and not met(closed, "closing") and not met(closed, "open")
+    # a device that does not answer, or that is not there, is in no state at all
+    for condition in (LAMP_OFF, GARAGE_OPEN, closed):
+        assert not met(condition, "unavailable") and not met(condition, "unknown") and not met(condition, None)
+
+
+def test_one_condition_can_be_enough():
+    states = {"cover.garage_door": "closed"}
+    both = [NOBODY, GARAGE_OPEN]
+    assert not conditions_met(both, 0, None, 0, states)
+    assert conditions_met(both, 0, None, 0, states, any_is_enough=True)
+    assert conditions_met(both, 1, None, 0, {"cover.garage_door": "open"}, any_is_enough=True)
+    assert not conditions_met(both, 1, None, 0, states, any_is_enough=True)
+    # nothing to check: it runs, whatever the mode
+    assert conditions_met([], None, None, 0, any_is_enough=True)
+
+
+def test_one_is_enough_is_only_kept_from_two_conditions():
+    assert clean(automation(conditions=[NIGHT, LAMP_OFF], match="any"), ALLOWED)["match"] == "any"
+    assert "match" not in clean(automation(conditions=[NIGHT, LAMP_OFF], match="all"), ALLOWED)
+    assert "match" not in clean(automation(conditions=[NIGHT], match="any"), ALLOWED)
+    # the time window goes away with a time trigger: one condition is left
+    assert "match" not in clean(automation(conditions=[EVENING, LAMP_OFF], match="any"), ALLOWED)
+
+
+def test_only_devices_still_in_paddock_yaml_are_looked_at():
+    conditions = [NIGHT, LAMP_OFF, GARAGE_OPEN]
+    assert watched_entities(conditions, ALLOWED) == ["light.living_room", "cover.garage_door"]
+    assert watched_entities(conditions, allowed_entities({"lighting": {"lights": [{"entity": "light.living_room"}]}})) == ["light.living_room"]
+    assert watched_entities(None, ALLOWED) == []

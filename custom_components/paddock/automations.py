@@ -36,6 +36,7 @@ from .automations_model import (
     runs_on,
     service_calls,
     started_since,
+    watched_entities,
 )
 from .const import DOMAIN
 
@@ -82,7 +83,7 @@ class Automations:
             # pauses or renames an automation without knowing about them: they stay
             known = next((i for i in self.items if i["id"] == item.get("id")), None)
             if known and "conditions" in known:
-                item = {**item, "conditions": known["conditions"]}
+                item = {**item, "conditions": known["conditions"], "match": known.get("match")}
         cleaned = clean(item, allowed_entities(await self._config()))
         previous = next((i for i in self.items if i["id"] == cleaned["id"]), None)
         if previous and "last_run" in previous:
@@ -120,8 +121,8 @@ class Automations:
             item["last_run"] = dt_util.utcnow().isoformat()
         await self._changed(reschedule=False)
 
-    def _due(self, item: dict[str, Any]) -> bool:
-        """Switched on, on one of its days, and with every condition holding right now."""
+    async def _due(self, item: dict[str, Any]) -> bool:
+        """Switched on, on one of its days, and with its conditions holding right now."""
         now = dt_util.now()
         if not item["enabled"] or not runs_on(item["trigger"], now.weekday()):
             return False
@@ -133,7 +134,14 @@ class Automations:
             sun_up: bool | None = is_up(self.hass)
         except Exception:  # noqa: BLE001 - no position set: day and night are unknown, such a condition does not hold
             sun_up = None
-        return conditions_met(conditions, self._count_home() if self._people else None, sun_up, now.hour * 60 + now.minute)
+        states: dict[str, str] = {}
+        if any(c["type"] == "device" for c in conditions):
+            # paddock.yaml as it is today: a device taken out of it is not looked at any more
+            for entity in watched_entities(conditions, allowed_entities(await self._config())):
+                if (state := self.hass.states.get(entity)) is not None:
+                    states[entity] = state.state
+        home = self._count_home() if self._people else None
+        return conditions_met(conditions, home, sun_up, now.hour * 60 + now.minute, states, item.get("match") == "any")
 
     def _ends(self, item: dict[str, Any]) -> bool:
         """Does the end of this time range run? It is not tied to the day (a range started on Friday evening
@@ -184,10 +192,15 @@ class Automations:
         @callback
         def fire() -> None:
             item = next((i for i in self.items if i["id"] == identifier), None)
-            if item is not None and (self._ends(item) if reverse else self._due(item)):
-                self.hass.async_create_task(self._run(item, reverse))
+            if item is not None:
+                self.hass.async_create_task(self._triggered(item, reverse))
 
         return fire
+
+    async def _triggered(self, item: dict[str, Any], reverse: bool = False) -> None:
+        """Its moment has come: runs it if it is due (or, at the end of a range, if the range is to end)."""
+        if self._ends(item) if reverse else await self._due(item):
+            await self._run(item, reverse)
 
     def _count_home(self) -> int:
         return sum(1 for entity in self._people if (state := self.hass.states.get(entity)) is not None and state.state == "home")
@@ -199,8 +212,8 @@ class Automations:
         if happened is None:
             return
         for item in self.items:
-            if item["trigger"]["type"] == "presence" and item["trigger"]["event"] == happened and self._due(item):
-                self.hass.async_create_task(self._run(item))
+            if item["trigger"]["type"] == "presence" and item["trigger"]["event"] == happened:
+                self.hass.async_create_task(self._triggered(item))
 
 
 # ---------- websocket commands (any signed-in user: see the security page of the documentation) ----------

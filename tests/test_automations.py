@@ -240,6 +240,77 @@ async def test_the_end_of_a_range_only_runs_when_its_start_ran(hass, hass_ws_cli
     assert (len(on), len(off)) == (1, 1)
 
 
+async def test_at_ten_only_if_the_garage_door_is_open(hass, hass_ws_client, paddock, freezer):
+    close = async_mock_service(hass, "cover", "close_cover")
+    client = await hass_ws_client(hass)
+    freezer.move_to(datetime(2026, 6, 1, 21, 0, 0, tzinfo=dt_util.DEFAULT_TIME_ZONE))
+    saved = await save(
+        client,
+        {
+            "name": "Garage at night",
+            "trigger": {"type": "time", "at": "22:00"},
+            "conditions": [{"type": "device", "entity": "cover.garage_door", "state": "open"}],
+            "actions": [{"entity": "cover.garage_door", "do": "close"}],
+        },
+    )
+    assert saved["success"]
+
+    # closed, then not answering, then open
+    for day, state, expected in ((1, "closed", 0), (2, "unavailable", 0), (3, "open", 1)):
+        hass.states.async_set("cover.garage_door", state)
+        moment = datetime(2026, 6, day, 22, 0, 0, tzinfo=dt_util.DEFAULT_TIME_ZONE)
+        freezer.move_to(moment)
+        async_fire_time_changed(hass, moment)
+        await hass.async_block_till_done()
+        assert len(close) == expected
+
+
+async def test_a_condition_cannot_look_outside_paddock_yaml(hass, hass_ws_client, paddock, freezer):
+    on = async_mock_service(hass, "homeassistant", "turn_on")
+    client = await hass_ws_client(hass)
+    refused = await save(client, {**PUMP, "conditions": [{"type": "device", "entity": "lock.front_door", "state": "on"}]})
+    assert refused["error"]["message"] == "device"
+
+    # accepted while the lamp was in paddock.yaml; taken out of it since, its state is not read any more
+    freezer.move_to(datetime(2026, 6, 1, 5, 0, 0, tzinfo=dt_util.DEFAULT_TIME_ZONE))
+    assert (await save(client, {**PUMP, "trigger": {"type": "time", "at": "06:00"}, "conditions": [{"type": "device", "entity": "light.living_room", "state": "on"}]}))["success"]
+    hass.states.async_set("light.living_room", "on")
+    without_lamp = {**CONFIG, "lighting": {"lights": [], "scenes": []}}
+    for day, config, expected in ((1, without_lamp, 0), (2, CONFIG, 1)):
+        moment = datetime(2026, 6, day, 6, 0, 0, tzinfo=dt_util.DEFAULT_TIME_ZONE)
+        freezer.move_to(moment)
+        with patch("custom_components.paddock._read", return_value=config):
+            async_fire_time_changed(hass, moment)
+            await hass.async_block_till_done()
+        assert len(on) == expected
+
+
+async def test_one_condition_out_of_two_is_enough_when_asked(hass, hass_ws_client, paddock, freezer):
+    on = async_mock_service(hass, "homeassistant", "turn_on")
+    client = await hass_ws_client(hass)
+    freezer.move_to(datetime(2026, 6, 1, 5, 0, 0, tzinfo=dt_util.DEFAULT_TIME_ZONE))
+    conditions = [{"type": "presence", "state": "nobody_home"}, {"type": "device", "entity": "light.living_room", "state": "on"}]
+    item = {**PUMP, "trigger": {"type": "time", "at": "06:00"}, "conditions": conditions}
+    every = (await save(client, {**item, "name": "Every"}))["result"]
+    one = (await save(client, {**item, "name": "One", "match": "any"}))["result"]
+    assert "match" not in every and one["match"] == "any"
+
+    # Alex is home and the lamp is on: one of the two conditions holds, so only "One" runs
+    hass.states.async_set("light.living_room", "on")
+    moment = datetime(2026, 6, 1, 6, 0, 0, tzinfo=dt_util.DEFAULT_TIME_ZONE)
+    freezer.move_to(moment)
+    async_fire_time_changed(hass, moment)
+    await hass.async_block_till_done()
+    assert len(on) == 1
+    ran = {i["name"]: "last_run" in i for i in hass.data["paddock"]["automations"].items}
+    assert ran == {"Every": False, "One": True}
+
+    # an older interface pauses "One": its conditions and "one is enough" both stay
+    older = {key: value for key, value in one.items() if key not in ("conditions", "match")}
+    kept = (await save(client, {**older, "enabled": False}))["result"]
+    assert kept["conditions"] == conditions and kept["match"] == "any"
+
+
 async def test_an_older_interface_does_not_erase_conditions(hass, hass_ws_client, paddock):
     client = await hass_ws_client(hass)
     night = [{"type": "sun", "state": "night"}]

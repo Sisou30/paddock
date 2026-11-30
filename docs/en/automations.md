@@ -26,23 +26,31 @@ Each of them can be limited to some days of the week, and paused with its switch
 
 ## Only if… (conditions)
 
-A schedule can carry one or several conditions: it only runs when **all** of them are true at the moment it
-fires. *At sunset, only if nobody is home*: close the shutters. *When someone comes home, only if it is dark*:
-switch the hallway on.
+A schedule can carry one or several conditions, checked at the moment it fires.
+*At sunset, only if nobody is home*: close the shutters. *When someone comes home, only if it is dark*:
+switch the hallway on. *At 22:00, only if the garage door is open*: close it.
 
 | | |
 |---|---|
 | **Nobody is home** / **Someone is home** | Counted over the people listed under `people` in `paddock.yaml`. With nobody in that file, the condition is not offered. |
 | **It is daytime** / **It is dark** | The sun above or below the horizon, at the position of the home in Home Assistant. |
 | **Between two times** | From the first to the second; *22:00 → 06:00* goes through midnight. |
+| **State of a device…** | The list of devices switches to "Only if these devices are…": *On* or *Off* for a light or a device, *Open* or *Closed* for a shutter, the gate or the garage door. Eight devices at most. **Back to actions** returns the list to what the devices do. |
 
+- **All of them** or **At least one**: from two conditions on, you choose whether all are needed
+  (*nobody is home AND it is dark*) or one is enough (*nobody is home OR the living-room shutter is open*).
+- A shutter that is ajar or still moving is not "closed". A device that does not answer is neither on nor off:
+  its condition is false.
+- Only the devices of `paddock.yaml` can be used in a condition, as for actions. The gate can only be closed by
+  an automation, but whether it is open can be asked.
 - A condition of the same kind as the trigger is not offered: "when everyone has left, if nobody is home" adds
   nothing. A mode (a button) has no condition: somebody pressed it.
 - For a time range, conditions are checked when it starts. If the range does not start, nothing happens at its
   end either; once started, it ends even if the conditions have changed in the meantime.
 - What cannot be known (a home without a position, for instance) counts as false: when in doubt, an automation
   does nothing.
-- In the list, the condition is written under the moment: *if nobody is home*, *at night, between 18:00 and 23:00*.
+- In the list, conditions are written under the moment: *if nobody is home*, *at night, Garage door: open*,
+  and with "or" when one is enough.
 
 ## What devices can do
 

@@ -2,7 +2,8 @@ import type { PaddockConfig } from '../config/schema'
 
 /**
  * Automations: schedules ("pool pump from 6 to 8") and modes ("Leaving": a button that sets several devices).
- * A schedule can carry conditions ("at sunset, only if nobody is home"): all of them must hold when it fires.
+ * A schedule can carry conditions ("at sunset, only if nobody is home"): all of them, or one of them
+ * (`match`), must hold when it fires.
  * They are kept and run by the Paddock integration in Home Assistant; the interface only edits them.
  * The same shapes are checked on that side in custom_components/paddock/automations_model.py: change both.
  */
@@ -20,7 +21,10 @@ export type Trigger =
   /** The last person leaves home / the first person comes back */
   | { type: 'presence'; event: 'everyone_left' | 'someone_arrived'; days?: Weekday[] }
 
-/** What has to be true when the trigger fires, or nothing happens. At most one of each kind. */
+/** What a condition can ask of a device: lights and switches are on or off, shutters and the gate open or closed. */
+export type DeviceState = 'on' | 'off' | 'open' | 'closed'
+
+/** What has to be true when the trigger fires, or nothing happens. At most one of each kind, except devices. */
 export type Condition =
   /** Counted over the people of paddock.yaml */
   | { type: 'presence'; state: 'nobody_home' | 'someone_home' }
@@ -28,8 +32,13 @@ export type Condition =
   | { type: 'sun'; state: 'day' | 'night' }
   /** From `after` to `before` ("22:00" to "06:00" goes through midnight) */
   | { type: 'time'; after: string; before: string }
+  /** A device of paddock.yaml in a given state; one condition per device */
+  | { type: 'device'; entity: string; state: DeviceState }
 
 export type ConditionKind = Condition['type']
+/** The kinds an automation has at most once. */
+export type SingleConditionKind = Exclude<ConditionKind, 'device'>
+export type DeviceCondition = Extract<Condition, { type: 'device' }>
 
 export type ActionKind = 'on' | 'off' | 'open' | 'close' | 'position' | 'scene'
 
@@ -47,8 +56,10 @@ export interface Automation {
   icon: string
   enabled: boolean
   trigger: Trigger
-  /** All must hold when the trigger fires; never on a mode. Absent = none. */
+  /** What must hold when the trigger fires; never on a mode. Absent = none. */
   conditions?: Condition[]
+  /** 'any': one condition holding is enough. Absent or 'all': every one of them. */
+  match?: 'all' | 'any'
   actions: AutomationAction[]
   /** ISO time of the last run */
   last_run?: string
@@ -121,7 +132,10 @@ export function withDay(trigger: Trigger, day: Weekday): Trigger {
 /** The whole week when no day is chosen. */
 export const activeDays = (trigger: Trigger): Weekday[] => (trigger.type === 'manual' ? [] : trigger.days?.length ? trigger.days : [0, 1, 2, 3, 4, 5, 6])
 
-const CONDITION_KINDS: ConditionKind[] = ['presence', 'sun', 'time']
+const CONDITION_KINDS: ConditionKind[] = ['presence', 'sun', 'time', 'device']
+
+/** Devices a single automation may look at. */
+export const MAX_DEVICE_CONDITIONS = 8
 
 /**
  * Conditions that make sense with a trigger: none for a button, and never the trigger's own kind
@@ -129,14 +143,34 @@ const CONDITION_KINDS: ConditionKind[] = ['presence', 'sun', 'time']
  */
 export const conditionKinds = (trigger: Trigger): ConditionKind[] => (trigger.type === 'manual' ? [] : CONDITION_KINDS.filter((kind) => kind !== trigger.type))
 
-export const conditionOf = <K extends ConditionKind>(a: Automation, kind: K) => (a.conditions?.find((c) => c.type === kind) as Extract<Condition, { type: K }> | undefined) ?? null
+export const conditionOf = <K extends SingleConditionKind>(a: Automation, kind: K) => (a.conditions?.find((c) => c.type === kind) as Extract<Condition, { type: K }> | undefined) ?? null
+
+const inOrder = (conditions: Condition[]) => [...conditions].sort((x, y) => CONDITION_KINDS.indexOf(x.type) - CONDITION_KINDS.indexOf(y.type))
 
 /** Sets, changes or removes (null) the condition of one kind; they stay in the same order whatever the order of the presses. */
-export function withCondition(a: Automation, kind: ConditionKind, condition: Condition | null): Automation {
-  const next = [...(a.conditions ?? []).filter((c) => c.type !== kind), ...(condition ? [condition] : [])]
-  next.sort((x, y) => CONDITION_KINDS.indexOf(x.type) - CONDITION_KINDS.indexOf(y.type))
-  return { ...a, conditions: next }
+export function withCondition(a: Automation, kind: SingleConditionKind, condition: Condition | null): Automation {
+  return { ...a, conditions: inOrder([...(a.conditions ?? []).filter((c) => c.type !== kind), ...(condition ? [condition] : [])]) }
 }
+
+/** States a condition can ask of a device; none for a scene, which has no state. */
+export const conditionStates = (device: AutomatableDevice): DeviceState[] => (device.kind === 'scene' ? [] : device.kind === 'cover' || device.kind === 'gate' ? ['open', 'closed'] : ['on', 'off'])
+
+export const deviceConditions = (a: Automation) => (a.conditions ?? []).filter((c): c is DeviceCondition => c.type === 'device')
+
+export const deviceConditionFor = (a: Automation, entity: string) => deviceConditions(a).find((c) => c.entity === entity) ?? null
+
+/** Sets, changes or removes (null) what an automation asks of one device. */
+export function withDeviceCondition(a: Automation, entity: string, state: DeviceState | null): Automation {
+  const kept = (a.conditions ?? []).map((c) => (c.type === 'device' && c.entity === entity ? null : c))
+  const at = kept.indexOf(null)
+  const next: Condition | null = state ? { type: 'device', entity, state } : null
+  // a changed state stays where it was, a new device goes last
+  const list = at >= 0 ? kept.map((c, index) => (index === at ? next : c)) : [...kept, next]
+  return { ...a, conditions: inOrder(list.filter((c): c is Condition => c !== null)) }
+}
+
+/** All of them, or one is enough; only means something from two conditions on. */
+export const matchOf = (a: Automation): 'all' | 'any' => (a.match === 'any' && (a.conditions?.length ?? 0) >= 2 ? 'any' : 'all')
 
 /** Changes when it runs; conditions the new trigger has no use for go away. */
 export function withTrigger(a: Automation, trigger: Trigger): Automation {
@@ -144,7 +178,7 @@ export function withTrigger(a: Automation, trigger: Trigger): Automation {
   return { ...a, trigger, conditions: (a.conditions ?? []).filter((c) => kinds.includes(c.type)) }
 }
 
-export type AutomationProblem = 'name' | 'actions' | 'time' | 'end' | 'condition'
+export type AutomationProblem = 'name' | 'actions' | 'time' | 'end' | 'condition' | 'conditions'
 
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/
 
@@ -159,6 +193,7 @@ export function automationProblems(a: Automation): AutomationProblem[] {
   }
   const between = conditionOf(a, 'time')
   if (between && (!CLOCK.test(between.after) || !CLOCK.test(between.before) || between.after === between.before)) out.push('condition')
+  if (deviceConditions(a).length > MAX_DEVICE_CONDITIONS) out.push('conditions')
   return out
 }
 

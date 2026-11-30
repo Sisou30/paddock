@@ -16,11 +16,12 @@ Triggers
   presence  everyone_left: the last person leaves home · someone_arrived: the first person comes back
 `days` (0 = Monday … 6 = Sunday) limits any of them to some days; absent or empty = every day.
 
-Conditions (optional, never on a manual trigger): all of them must hold when the trigger fires, or nothing happens.
-At most one of each kind, and never the kind of the trigger itself.
+Conditions (optional, never on a manual trigger): all of them must hold when the trigger fires, or nothing happens;
+with "match": "any", one of them is enough. Never the kind of the trigger itself, and one of each kind, except devices.
   presence  nobody_home · someone_home (counted over the people of paddock.yaml)
   sun       day · night (the sun above or below the horizon)
   time      from `after` to `before`; "22:00" to "06:00" goes through midnight
+  device    a device of paddock.yaml is on / off (lights, switches) or open / closed (shutters, the gate)
 The end of a time range is not checked again: it runs when the start ran.
 
 Actions: on, off (lights, switches), open, close, position (shutters), scene.
@@ -135,18 +136,39 @@ def _trigger(value: Any) -> dict[str, Any]:
 
 CONDITION_STATES = {"presence": ("nobody_home", "someone_home"), "sun": ("day", "night")}
 CONDITION_ORDER = ("presence", "sun", "time")
+MAX_DEVICE_CONDITIONS = 8
 
 
-def _conditions(value: Any, trigger_kind: str) -> list[dict[str, Any]]:
+def device_states(actions: set[str] | None) -> tuple[str, ...]:
+    """What a condition can ask of a device, from what an automation may do with it. A scene has no state."""
+    actions = actions or set()
+    if actions & {"on", "off"}:
+        return ("on", "off")
+    if actions & {"open", "close"}:
+        return ("open", "closed")
+    return ()
+
+
+def _conditions(value: Any, trigger_kind: str, allowed: dict[str, set[str]]) -> list[dict[str, Any]]:
     """Checked and in a fixed order. What the trigger has no use for is dropped rather than refused:
     a button has no conditions, and "when everyone has left, if nobody is home" says nothing."""
     if value in (None, []):
         return []
-    if not isinstance(value, list) or len(value) > len(CONDITION_ORDER):
+    if not isinstance(value, list) or len(value) > len(CONDITION_ORDER) + MAX_DEVICE_CONDITIONS:
         raise Invalid("conditions")
     found: dict[str, dict[str, Any]] = {}
+    devices: dict[str, dict[str, Any]] = {}
     for item in value:
         kind = item.get("type") if isinstance(item, dict) else None
+        if kind == "device":
+            entity, state = item.get("entity"), item.get("state")
+            # like actions: only the devices of paddock.yaml, so that an automation cannot be used to watch anything else
+            if not isinstance(entity, str) or state not in device_states(allowed.get(entity)):
+                raise Invalid("device")
+            if entity in devices or len(devices) == MAX_DEVICE_CONDITIONS:
+                raise Invalid("conditions")
+            devices[entity] = {"type": kind, "entity": entity, "state": state}
+            continue
         if kind not in CONDITION_ORDER or kind in found:
             raise Invalid("conditions")
         if kind == "time":
@@ -160,7 +182,7 @@ def _conditions(value: Any, trigger_kind: str) -> list[dict[str, Any]]:
             found[kind] = {"type": kind, "state": item["state"]}
     if trigger_kind == "manual":
         return []
-    return [found[kind] for kind in CONDITION_ORDER if kind in found and kind != trigger_kind]
+    return [found[kind] for kind in CONDITION_ORDER if kind in found and kind != trigger_kind] + list(devices.values())
 
 
 def _action(value: Any, allowed: dict[str, set[str]]) -> dict[str, Any]:
@@ -194,7 +216,10 @@ def clean(item: Any, allowed: dict[str, set[str]]) -> dict[str, Any]:
         raise Invalid("actions")
     identifier = item.get("id")
     trigger = _trigger(item.get("trigger"))
-    conditions = _conditions(item.get("conditions"), trigger["type"])
+    conditions = _conditions(item.get("conditions"), trigger["type"], allowed)
+    match = item.get("match")
+    if match not in (None, "all", "any"):
+        raise Invalid("conditions")
     return {
         "id": identifier if isinstance(identifier, str) and re.match(r"^[a-f0-9]{8,32}$", identifier) else uuid.uuid4().hex[:12],
         "name": name.strip(),
@@ -203,6 +228,8 @@ def clean(item: Any, allowed: dict[str, set[str]]) -> dict[str, Any]:
         "trigger": trigger,
         # absent when there is none: an automation without conditions is kept as it always was
         **({"conditions": conditions} if conditions else {}),
+        # "one is enough" only means something from two conditions on
+        **({"match": "any"} if match == "any" and len(conditions) >= 2 else {}),
         "actions": cleaned,
     }
 
@@ -259,28 +286,47 @@ def _minutes(clock: str) -> int:
     return int(hour) * 60 + int(minute)
 
 
-def conditions_met(conditions: list[dict[str, Any]] | None, home: int | None, sun_up: bool | None, minute_of_day: int) -> bool:
-    """Do all the conditions hold now?
+DEVICE_HOLDS = {"on": ("on",), "off": ("off",), "open": ("open", "opening", "closing"), "closed": ("closed",)}
+
+
+def _holds(condition: dict[str, Any], home: int | None, sun_up: bool | None, minute_of_day: int, states: dict[str, str]) -> bool:
+    kind = condition["type"]
+    if kind == "presence":
+        return home is not None and (home == 0) == (condition["state"] == "nobody_home")
+    if kind == "sun":
+        return sun_up is not None and sun_up == (condition["state"] == "day")
+    if kind == "time":
+        after, before = _minutes(condition["after"]), _minutes(condition["before"])
+        return after <= minute_of_day < before if after < before else minute_of_day >= after or minute_of_day < before
+    if kind == "device":
+        # a shutter half-way or still moving is not closed; a device that does not answer is in no state at all
+        return states.get(condition["entity"]) in DEVICE_HOLDS.get(condition["state"], ())
+    return False
+
+
+def conditions_met(
+    conditions: list[dict[str, Any]] | None,
+    home: int | None,
+    sun_up: bool | None,
+    minute_of_day: int,
+    states: dict[str, str] | None = None,
+    any_is_enough: bool = False,
+) -> bool:
+    """Do the conditions hold now? All of them, or one of them when `any_is_enough`.
 
     home: people at home, None when paddock.yaml lists nobody. sun_up: None when Home Assistant does not know.
+    states: entity id → state, for the devices the conditions may look at.
     What cannot be known does not hold: when in doubt, an automation does nothing.
     """
-    for condition in conditions or []:
-        kind = condition["type"]
-        if kind == "presence":
-            if home is None or (home == 0) != (condition["state"] == "nobody_home"):
-                return False
-        elif kind == "sun":
-            if sun_up is None or sun_up != (condition["state"] == "day"):
-                return False
-        elif kind == "time":
-            after, before = _minutes(condition["after"]), _minutes(condition["before"])
-            inside = after <= minute_of_day < before if after < before else minute_of_day >= after or minute_of_day < before
-            if not inside:
-                return False
-        else:
-            return False
-    return True
+    if not conditions:
+        return True
+    results = (_holds(condition, home, sun_up, minute_of_day, states or {}) for condition in conditions)
+    return any(results) if any_is_enough else all(results)
+
+
+def watched_entities(conditions: list[dict[str, Any]] | None, allowed: dict[str, set[str]]) -> list[str]:
+    """Devices whose state the conditions need, among those still in paddock.yaml with such a state."""
+    return [c["entity"] for c in conditions or [] if c["type"] == "device" and c["state"] in device_states(allowed.get(c["entity"]))]
 
 
 def started_since(last_run: Any, at: str, now: datetime) -> bool:

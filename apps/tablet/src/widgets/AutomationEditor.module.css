@@ -50,6 +50,30 @@
   flex: none;
 }
 
+/* the title of the device list and, while it shows conditions, the way back */
+.devicesHeader {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 30px;
+}
+
+.back {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--pd-control);
+  color: var(--pd-text);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.back:active {
+  transform: scale(0.96);
+}
+
 .label {
   margin-top: 6px;
   font-size: 13px;
