@@ -14,7 +14,8 @@
 | Réglage | | |
 |---|---|---|
 | `locale` | obligatoire | `fr` ou `en` : langue de l'interface. |
-| `idleMinutes` | obligatoire | Minutes sans toucher avant l'écran de veille (tablette seulement). |
+| `idleMinutes` | obligatoire | Minutes sans toucher avant l'écran de veille (tablette seulement). `0` : jamais d'écran de veille, la page affichée reste (le bouton horloge l'ouvre quand même à la demande). |
+| `homeAfterMinutes` | facultatif | Minutes sans toucher avant de revenir à l'accueil, panneaux fermés (tablette seulement). Sans ce réglage, la page affichée reste. |
 
 ## home — la page d'accueil
 

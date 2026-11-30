@@ -40,8 +40,22 @@ export const useUi = create<UiState>()((set) => ({
   touched: () => set({ lastTouch: Date.now() }),
 }))
 
-/** Screensaver after `idleMinutes` without a touch. */
+/**
+ * Back to the Home page (panels closed) after `minutes` without a touch, so the wall shows the dashboard again.
+ * The automation editor is left open: someone may be in the middle of a schedule.
+ */
+export function watchHome(minutes: number | undefined) {
+  if (!minutes || !(minutes > 0)) return
+  setInterval(() => {
+    const { saver, view, overlay, lastTouch } = useUi.getState()
+    if (saver || (view === 'home' && !overlay)) return
+    if (Date.now() - lastTouch > minutes * 60e3) useUi.setState({ view: 'home', overlay: null })
+  }, 5000)
+}
+
+/** Screensaver after `idleMinutes` without a touch; 0 = never (the screen stays on the page shown). */
 export function watchIdle(idleMinutes: number) {
+  if (!(idleMinutes > 0)) return
   setInterval(() => {
     const { saver, lastTouch } = useUi.getState()
     if (!saver && Date.now() - lastTouch > idleMinutes * 60e3) useUi.setState({ saver: true })

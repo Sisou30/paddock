@@ -14,7 +14,8 @@
 | Setting | | |
 |---|---|---|
 | `locale` | required | `en` or `fr`: language of the interface. |
-| `idleMinutes` | required | Minutes without a touch before the screensaver (tablet only). |
+| `idleMinutes` | required | Minutes without a touch before the screensaver (tablet only). `0`: never a screensaver, the page shown stays (the clock button still opens it on demand). |
+| `homeAfterMinutes` | optional | Minutes without a touch before going back to the Home page, panels closed (tablet only). Without it, the page shown stays. |
 
 ## home — the home page
 

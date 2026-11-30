@@ -54,6 +54,7 @@ const labelled = list(obj({ id: str, label: str, icon: opt(str) }))
 const SHAPE: Shape = {
   locale: choice('fr', 'en'),
   idleMinutes: num,
+  homeAfterMinutes: opt(num),
   home: obj({
     summary: opt(ent()),
     climate: opt(obj({ entity: ent('climate'), name: str, temperatureSensor: opt(ent('sensor')) })),

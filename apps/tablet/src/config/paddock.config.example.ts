@@ -8,6 +8,8 @@ import type { PaddockConfig } from '@paddock/core'
 export const config: PaddockConfig = {
   locale: 'en',
   idleMinutes: 2,
+  // Back to the Home page after 3 minutes without a touch
+  homeAfterMinutes: 3,
   home: {
     summary: 'input_text.daily_summary',
     climate: { entity: 'climate.office', name: 'Office heating' },
