@@ -15,7 +15,8 @@ export interface Robot {
 const SUPPORT_PAUSE = 4
 
 export function toRobot(cfg: RobotConfig, e?: HassEntity, battery?: HassEntity, mode?: HassEntity, error?: HassEntity): Robot {
-  const errorCode = error && !['no_error', 'unknown', 'unavailable', ''].includes(error.state) ? error.state : null
+  // The Roborock error sensor says "none" when all is well.
+  const errorCode = error && !['none', 'no_error', 'unknown', 'unavailable', ''].includes(error.state) ? error.state : null
   return {
     state: e?.state ?? 'unavailable',
     battery: e?.attributes.battery_level ?? numericState(battery),
