@@ -3,6 +3,7 @@ import { homeSummary, toPerson } from '@paddock/core'
 import { useShallow } from 'zustand/react/shallow'
 import { config } from '../config'
 import { t } from '../i18n'
+import { haImage } from '../ha'
 import { useHass } from '../stores/hass.store'
 import { overlays } from './SidebarOverlays'
 
@@ -11,6 +12,7 @@ export function PresenceWidget() {
   const people = config.people.map((cfg, i) => toPerson(cfg, entities[i]))
   const avatars: Avatar[] = people.map((p) => ({
     initial: p.initial,
+    picture: haImage(p.picture),
     title: `${p.name} · ${t(!p.tracked ? 'people.untracked' : p.home ? 'people.home' : 'people.away')}`,
     status: !p.tracked ? 'untracked' : p.home ? 'home' : 'away',
   }))

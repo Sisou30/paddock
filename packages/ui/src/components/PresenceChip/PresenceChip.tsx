@@ -2,6 +2,8 @@ import styles from './PresenceChip.module.css'
 
 export interface Avatar {
   initial: string
+  /** Photo shown instead of the initial, when there is one */
+  picture?: string | null
   title: string
   status: 'home' | 'away' | 'untracked'
 }
@@ -21,7 +23,7 @@ export function PresenceChip({ avatars, label, someoneHome, onPress }: PresenceC
       <div className={styles.avatars}>
         {avatars.map((a) => (
           <div key={a.title} title={a.title} className={`${styles.avatar} ${styles[a.status]}`}>
-            {a.initial}
+            {a.picture ? <img src={a.picture} alt="" className={styles.photo} /> : a.initial}
           </div>
         ))}
       </div>

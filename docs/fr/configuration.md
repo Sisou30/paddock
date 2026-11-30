@@ -60,7 +60,7 @@
 
 | Réglage | | |
 |---|---|---|
-| `people[]` | obligatoire, peut être vide | `name`, `entity` (`person`). |
+| `people[]` | obligatoire, peut être vide | `name`, `entity` (`person`) ; facultatif : `avatar`, `initials` (par défaut : l'initiale du prénom) ou `photo` (la photo de la personne dans Home Assistant si elle existe, sinon l'initiale). |
 | `calendars[]` | obligatoire, peut être vide | `entity` (`calendar`), `name` ; facultatifs : `source` (par exemple « iCloud ») et `people` (initiales affichées sur chaque événement). |
 | `sidebar.weather` | facultatif | Entité `weather`. |
 | `sidebar.sun` | facultatif | En général `sun.sun`. |

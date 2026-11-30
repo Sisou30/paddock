@@ -218,6 +218,7 @@ lighting:
 people:
   - name: Alex
     entity: person.alex
+    avatar: photo
   - name: Sam
     entity: person.sam
 calendars:

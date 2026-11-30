@@ -5,6 +5,8 @@ import styles from './PresencePanel.module.css'
 export interface PresenceRow {
   name: string
   initial: string
+  /** Photo shown instead of the initial, when there is one */
+  picture?: string | null
   status: string
   icon: string
   tone: 'home' | 'away' | 'untracked'
@@ -30,7 +32,7 @@ export function PresencePanel({ title, summary, someoneHome, people, onClose }: 
       </div>
       {people.map((p) => (
         <div key={p.name} className={`${styles.row} ${styles[p.tone]}`}>
-          <span className={styles.avatar}>{p.initial}</span>
+          <span className={styles.avatar}>{p.picture ? <img src={p.picture} alt="" className={styles.photo} /> : p.initial}</span>
           <div className={styles.text}>
             <div className={styles.name}>{p.name}</div>
             <div className={styles.status}>{p.status}</div>

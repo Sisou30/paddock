@@ -131,7 +131,7 @@ export const config: PaddockConfig = {
     ],
   },
   people: [
-    { name: 'Alex', entity: 'person.alex' },
+    { name: 'Alex', entity: 'person.alex', avatar: 'photo' },
     { name: 'Sam', entity: 'person.sam' },
   ],
   calendars: [{ entity: 'calendar.family', name: 'Family' }],

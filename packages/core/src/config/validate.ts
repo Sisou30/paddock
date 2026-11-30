@@ -172,7 +172,7 @@ const SHAPE: Shape = {
     lights: list(obj({ id: str, entity: ent('light', 'switch', 'input_boolean'), name: str, room: str, icon: str, presence: opt(ent('binary_sensor')), dimmable: opt(bool) })),
     scenes: list(obj({ id: str, entity: ent('scene'), name: str, icon: str })),
   }),
-  people: list(obj({ name: str, entity: ent('person') })),
+  people: list(obj({ name: str, entity: ent('person'), avatar: opt(choice('photo', 'initials')) })),
   calendars: list(obj({ entity: ent('calendar'), name: str, source: opt(str), people: opt(str) })),
   sidebar: obj({
     weather: opt(ent('weather')),
