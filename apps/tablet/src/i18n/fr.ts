@@ -577,6 +577,7 @@ export const fr = {
   'setup.continue': 'Continuer sur Home Assistant',
   'setup.verify': 'Valider',
   'setup.busy': 'Connexion…',
+  'setup.viaHomeAssistant': "Continuer sur la page de Home Assistant",
   'setup.useToken': "Utiliser un jeton d'accès",
   'setup.useAccount': 'Se connecter avec un compte',
   'setup.restart': 'Recommencer',

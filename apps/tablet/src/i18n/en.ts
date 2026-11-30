@@ -578,6 +578,7 @@ export const en: Record<MessageKey, string> = {
   'setup.continue': 'Continue on Home Assistant',
   'setup.verify': 'Verify',
   'setup.busy': 'Signing in…',
+  'setup.viaHomeAssistant': "Continue on Home Assistant's page",
   'setup.useToken': 'Use an access token',
   'setup.useAccount': 'Sign in with an account',
   'setup.restart': 'Start again',
