@@ -20,7 +20,11 @@ if [ -f "$DIR/paddock.yaml" ]; then
 fi
 
 ssh "${SSH[@]}" "$HA_HOST" "rm -rf /homeassistant/www/paddock.next && mkdir -p /homeassistant/www/paddock.next"
-scp -q -r "${SCP[@]}" "$DIST/index.html" "$DIST/assets" "$HA_HOST:/homeassistant/www/paddock.next/"
+# Everything the build produced (the page, its assets, the icons and the manifest of the home-screen app),
+# except the entry point, which lives one folder up
+FILES=()
+for f in "$DIST"/*; do [ "$(basename "$f")" = loader.html ] || FILES+=("$f"); done
+scp -q -r "${SCP[@]}" "${FILES[@]}" "$HA_HOST:/homeassistant/www/paddock.next/"
 scp -q "${SCP[@]}" "$DIST/loader.html" "$HA_HOST:/homeassistant/www/paddock.html"
 # Atomic switch: the tablet never sees a half-copied folder
 ssh "${SSH[@]}" "$HA_HOST" "rm -rf /homeassistant/www/paddock.prev; [ -d /homeassistant/www/paddock ] && mv /homeassistant/www/paddock /homeassistant/www/paddock.prev; mv /homeassistant/www/paddock.next /homeassistant/www/paddock && ls /homeassistant/www/paddock/assets | wc -l"

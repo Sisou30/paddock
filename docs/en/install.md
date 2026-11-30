@@ -79,7 +79,7 @@ pnpm build
 
 Then copy:
 
-- `apps/tablet/dist/index.html` and `apps/tablet/dist/assets/` → `/config/www/paddock/`
+- everything in `apps/tablet/dist/` except `loader.html` (the page, `assets/`, the icons, `manifest.webmanifest`) → `/config/www/paddock/`
 - `apps/tablet/dist/loader.html` → `/config/www/paddock.html`
 - `custom_components/paddock/` → `/config/custom_components/paddock/`
 - `paddock.yaml` → `/config/paddock.yaml`
