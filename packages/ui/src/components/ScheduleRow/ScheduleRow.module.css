@@ -48,8 +48,9 @@
 }
 
 .texts {
-  flex: 1;
-  min-width: 0;
+  /* the name keeps a good third of the row: a long moment goes on two lines instead of squeezing it */
+  flex: 1 1 38%;
+  min-width: 38%;
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -76,8 +77,27 @@
   text-overflow: ellipsis;
 }
 
+/* when it runs and, under it, what has to be true */
+.moment {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: right;
+  text-wrap: balance;
+}
+
+.condition {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--pd-text-3);
+}
+
 .when {
-  flex: none;
+  line-height: 1.25;
   font-size: 14px;
   font-weight: 700;
   color: var(--pd-text-2);
@@ -128,8 +148,18 @@
   grid-row: 1 / span 2;
 }
 
-:global([data-pd-layout='phone']) .when {
+:global([data-pd-layout='phone']) .texts {
+  min-width: 0;
+}
+
+:global([data-pd-layout='phone']) .moment {
   grid-column: 2;
+  align-items: flex-start;
+  text-align: left;
+  text-wrap: wrap;
+}
+
+:global([data-pd-layout='phone']) .when {
   font-size: 13px;
   color: var(--pd-accent-text);
 }

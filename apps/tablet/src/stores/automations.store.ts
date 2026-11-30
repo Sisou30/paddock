@@ -31,12 +31,16 @@ ha.onStatus(async (status) => {
   }
 })
 
-/** Saves; resolves to null, or to the reason Home Assistant refused it (name, actions, device, time…). */
+/**
+ * Saves; resolves to null, or to the reason Home Assistant refused it (name, actions, device, time…).
+ * 'outdated': saved, but by an integration from before conditions existed, which left them out.
+ */
 export async function saveAutomation(automation: Automation): Promise<string | null> {
   try {
     const { last_run: _lastRun, ...item } = automation
-    await ha.command({ type: 'paddock/automations/save', item })
-    return null
+    // always sent, even empty: an automation saved without the field keeps the conditions it had
+    const saved = await ha.command<Automation | null>({ type: 'paddock/automations/save', item: { ...item, conditions: item.conditions ?? [] } })
+    return item.conditions?.length && !saved?.conditions?.length ? 'outdated' : null
   } catch (error) {
     return (error as { message?: string }).message || 'unknown'
   }

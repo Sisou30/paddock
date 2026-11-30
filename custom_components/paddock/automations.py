@@ -23,9 +23,20 @@ from homeassistant.helpers.event import (
     async_track_time_change,
 )
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.sun import is_up
 from homeassistant.util import dt as dt_util
 
-from .automations_model import Invalid, allowed_entities, clean, people, presence_event, runs_on, service_calls
+from .automations_model import (
+    Invalid,
+    allowed_entities,
+    clean,
+    conditions_met,
+    people,
+    presence_event,
+    runs_on,
+    service_calls,
+    started_since,
+)
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -66,6 +77,12 @@ class Automations:
     # ---------- what the interface asks ----------
 
     async def async_save(self, item: Any) -> dict[str, Any]:
+        if isinstance(item, dict) and "conditions" not in item:
+            # an interface from before conditions existed (an app not yet updated, a page still cached)
+            # pauses or renames an automation without knowing about them: they stay
+            known = next((i for i in self.items if i["id"] == item.get("id")), None)
+            if known and "conditions" in known:
+                item = {**item, "conditions": known["conditions"]}
         cleaned = clean(item, allowed_entities(await self._config()))
         previous = next((i for i in self.items if i["id"] == cleaned["id"]), None)
         if previous and "last_run" in previous:
@@ -104,7 +121,26 @@ class Automations:
         await self._changed(reschedule=False)
 
     def _due(self, item: dict[str, Any]) -> bool:
-        return item["enabled"] and runs_on(item["trigger"], dt_util.now().weekday())
+        """Switched on, on one of its days, and with every condition holding right now."""
+        now = dt_util.now()
+        if not item["enabled"] or not runs_on(item["trigger"], now.weekday()):
+            return False
+        conditions = item.get("conditions")
+        if not conditions:
+            return True
+        try:
+            # from the position of the home, like the sunrise and sunset triggers: no sun entity is needed
+            sun_up: bool | None = is_up(self.hass)
+        except Exception:  # noqa: BLE001 - no position set: day and night are unknown, such a condition does not hold
+            sun_up = None
+        return conditions_met(conditions, self._count_home() if self._people else None, sun_up, now.hour * 60 + now.minute)
+
+    def _ends(self, item: dict[str, Any]) -> bool:
+        """Does the end of this time range run? It is not tied to the day (a range started on Friday evening
+        ends on Saturday morning); with conditions, only when the start ran."""
+        if not item["enabled"]:
+            return False
+        return not item.get("conditions") or started_since(item.get("last_run"), item["trigger"]["at"], dt_util.now())
 
     async def _changed(self, reschedule: bool) -> None:
         self._store.async_delay_save(lambda: {"items": self.items}, 1)
@@ -148,8 +184,7 @@ class Automations:
         @callback
         def fire() -> None:
             item = next((i for i in self.items if i["id"] == identifier), None)
-            # the end of a range is not tied to the day: a range started on Friday evening ends on Saturday morning
-            if item is not None and (self._due(item) if not reverse else item["enabled"]):
+            if item is not None and (self._ends(item) if reverse else self._due(item)):
                 self.hass.async_create_task(self._run(item, reverse))
 
         return fire

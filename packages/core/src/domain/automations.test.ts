@@ -1,6 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import type { PaddockConfig } from '../config/schema'
-import { actionFor, activeDays, automatableDevices, automationsFor, automationProblems, isMode, newAutomation, sameAction, sortAutomations, withAction, withDay, type Automation } from './automations'
+import {
+  actionFor,
+  activeDays,
+  automatableDevices,
+  automationsFor,
+  automationProblems,
+  conditionKinds,
+  conditionOf,
+  isMode,
+  newAutomation,
+  sameAction,
+  sortAutomations,
+  withAction,
+  withCondition,
+  withDay,
+  withTrigger,
+  type Automation,
+} from './automations'
 
 const config = {
   home: { gate: { entity: 'cover.garage_door', name: 'Garage door', alertAfterMinutes: 10 }, cinema: { amplifier: 'switch.amplifier' }, alerts: { batteries: [], batteryLow: 10 } },
@@ -87,5 +104,41 @@ describe('sortAutomations', () => {
       at('Away', { type: 'presence', event: 'everyone_left' }),
     ])
     expect(sorted.map((a) => a.name)).toEqual(['Leaving', 'Pump', 'Night', 'Evening', 'Away'])
+  })
+})
+
+describe('conditions', () => {
+  const evening: Automation = { ...newAutomation('schedule'), name: 'Evening', trigger: { type: 'sun', event: 'sunset', offset: 0 }, actions: [{ entity: 'light.desk', do: 'on' }] }
+
+  it('offers every kind but the one of the trigger, and none for a button', () => {
+    expect(conditionKinds(evening.trigger)).toEqual(['presence', 'time'])
+    expect(conditionKinds({ type: 'time', at: '07:00' })).toEqual(['presence', 'sun'])
+    expect(conditionKinds({ type: 'presence', event: 'someone_arrived' })).toEqual(['sun', 'time'])
+    expect(conditionKinds({ type: 'manual' })).toEqual([])
+  })
+
+  it('keeps one condition of each kind, in the same order', () => {
+    let a = withCondition(evening, 'time', { type: 'time', after: '17:00', before: '23:00' })
+    a = withCondition(a, 'presence', { type: 'presence', state: 'someone_home' })
+    a = withCondition(a, 'presence', { type: 'presence', state: 'nobody_home' })
+    expect(a.conditions).toEqual([
+      { type: 'presence', state: 'nobody_home' },
+      { type: 'time', after: '17:00', before: '23:00' },
+    ])
+    expect(conditionOf(a, 'presence')?.state).toBe('nobody_home')
+    expect(conditionOf(withCondition(a, 'presence', null), 'presence')).toBeNull()
+    expect(conditionOf(evening, 'time')).toBeNull()
+  })
+
+  it('drops what a new trigger has no use for', () => {
+    const a = withCondition(withCondition(evening, 'presence', { type: 'presence', state: 'nobody_home' }), 'time', { type: 'time', after: '17:00', before: '23:00' })
+    expect(withTrigger(a, { type: 'presence', event: 'everyone_left' }).conditions).toEqual([{ type: 'time', after: '17:00', before: '23:00' }])
+    expect(withTrigger(a, { type: 'manual' }).conditions).toEqual([])
+  })
+
+  it('refuses a window that is not one', () => {
+    expect(automationProblems(withCondition(evening, 'time', { type: 'time', after: '22:00', before: '06:00' }))).toEqual([])
+    expect(automationProblems(withCondition(evening, 'time', { type: 'time', after: '22:00', before: '22:00' }))).toEqual(['condition'])
+    expect(automationProblems(withCondition(evening, 'time', { type: 'time', after: '', before: '06:00' }))).toEqual(['condition'])
   })
 })

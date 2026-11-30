@@ -24,6 +24,26 @@ s'il y en a plusieurs, l'onglet s'ouvre sur celles de cet appareil.
 
 Chacun peut être limité à certains jours de la semaine, et mis en pause avec son interrupteur sans être supprimé.
 
+## Seulement si… (conditions)
+
+Un horaire peut porter une ou plusieurs conditions : il n'agit que si **toutes** sont vraies au moment où il
+se déclenche. *Au coucher du soleil, seulement si personne n'est à la maison* : fermer les volets.
+*Quand quelqu'un rentre, seulement s'il fait nuit* : allumer l'entrée.
+
+| | |
+|---|---|
+| **Personne à la maison** / **Quelqu'un à la maison** | Compté sur les personnes de `people` dans `paddock.yaml`. Sans personne dans ce fichier, la condition n'est pas proposée. |
+| **Il fait jour** / **Il fait nuit** | Le soleil au-dessus ou au-dessous de l'horizon, à la position de la maison dans Home Assistant. |
+| **Entre deux heures** | De la première à la seconde ; *22:00 → 06:00* passe par minuit. |
+
+- Une condition du même genre que le déclencheur n'est pas proposée : « quand tout le monde est parti, si
+  personne n'est à la maison » ne dit rien de plus. Un mode (bouton) n'a pas de condition : on a appuyé.
+- Pour une plage horaire, les conditions sont vérifiées au début. Si la plage ne démarre pas, rien ne se
+  passe à la fin non plus ; si elle a démarré, elle se termine même si les conditions ont changé entre-temps.
+- Ce qui ne peut pas être su (une maison sans position, par exemple) compte comme faux : dans le doute,
+  une automatisation ne fait rien.
+- Dans la liste, la condition est écrite sous le moment : *si personne à la maison*, *de nuit, entre 18:00 et 23:00*.
+
 ## Ce que peuvent faire les appareils
 
 | Appareil | Choix |
@@ -44,4 +64,5 @@ mais jamais l'ouvrir : rien n'ouvre la maison tout seul.
   Celles de Home Assistant continuent de fonctionner à côté.
 - Si Home Assistant est arrêté à l'heure d'un horaire, cette exécution est sautée.
 - Tout écran connecté peut les créer et les modifier : voir [security.md](security.md).
-- Il faut la version 0.4.0 ou plus de l'intégration (redémarrez Home Assistant après la mise à jour).
+- Il faut la version 0.4.0 ou plus de l'intégration, et la 0.5.0 pour les conditions (redémarrez Home Assistant
+  après la mise à jour). Avec une intégration plus ancienne, l'interface prévient que les conditions n'ont pas été gardées.

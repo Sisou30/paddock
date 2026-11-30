@@ -4,7 +4,7 @@ import { automationsFor, isMode, newAutomation, type Automation } from '@paddock
 import { t } from '../i18n'
 import { openAutomation, runAutomation, saveAutomation, showAutomationsOf, useAutomations } from '../stores/automations.store'
 import { automationDevices } from '../widgets/AutomationOverlays'
-import { whatText, whenText } from '../widgets/automationTexts'
+import { conditionsText, whatText, whenText } from '../widgets/automationTexts'
 import styles from './AutomationsPage.module.css'
 
 /** Modes (buttons) on the left, schedules and triggers on the right; both edited in place. */
@@ -77,6 +77,7 @@ export function AutomationsPage() {
                 name={a.name}
                 icon={a.icon}
                 when={whenText(a.trigger)}
+                condition={conditionsText(a)}
                 what={whatText(a, devices)}
                 enabled={a.enabled}
                 toggleLabel={t('automations.enabled')}

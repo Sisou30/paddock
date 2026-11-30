@@ -20,6 +20,10 @@ export function momentText(trigger: Trigger): string {
   return t(trigger.event === 'sunrise' ? 'automations.sunrise' : 'automations.sunset') + offset
 }
 
+/** "if nobody is home, at night, between 18:00 and 23:00"; nothing without conditions. */
+export const conditionsText = (automation: Automation): string =>
+  (automation.conditions ?? []).map((c) => (c.type === 'time' ? t('automations.conditionShort.time', { after: c.after, before: c.before }) : t(`automations.conditionShort.${c.state}`))).join(', ')
+
 export const whenText = (trigger: Trigger) => (trigger.type === 'manual' ? '' : `${daysText(trigger)} · ${momentText(trigger)}`)
 
 /** One device: "Pump · Turn on"; several: "3 shutters · 2 lights". */

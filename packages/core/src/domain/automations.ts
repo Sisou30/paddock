@@ -2,6 +2,7 @@ import type { PaddockConfig } from '../config/schema'
 
 /**
  * Automations: schedules ("pool pump from 6 to 8") and modes ("Leaving": a button that sets several devices).
+ * A schedule can carry conditions ("at sunset, only if nobody is home"): all of them must hold when it fires.
  * They are kept and run by the Paddock integration in Home Assistant; the interface only edits them.
  * The same shapes are checked on that side in custom_components/paddock/automations_model.py: change both.
  */
@@ -19,6 +20,17 @@ export type Trigger =
   /** The last person leaves home / the first person comes back */
   | { type: 'presence'; event: 'everyone_left' | 'someone_arrived'; days?: Weekday[] }
 
+/** What has to be true when the trigger fires, or nothing happens. At most one of each kind. */
+export type Condition =
+  /** Counted over the people of paddock.yaml */
+  | { type: 'presence'; state: 'nobody_home' | 'someone_home' }
+  /** The sun above or below the horizon */
+  | { type: 'sun'; state: 'day' | 'night' }
+  /** From `after` to `before` ("22:00" to "06:00" goes through midnight) */
+  | { type: 'time'; after: string; before: string }
+
+export type ConditionKind = Condition['type']
+
 export type ActionKind = 'on' | 'off' | 'open' | 'close' | 'position' | 'scene'
 
 export interface AutomationAction {
@@ -35,6 +47,8 @@ export interface Automation {
   icon: string
   enabled: boolean
   trigger: Trigger
+  /** All must hold when the trigger fires; never on a mode. Absent = none. */
+  conditions?: Condition[]
   actions: AutomationAction[]
   /** ISO time of the last run */
   last_run?: string
@@ -107,7 +121,30 @@ export function withDay(trigger: Trigger, day: Weekday): Trigger {
 /** The whole week when no day is chosen. */
 export const activeDays = (trigger: Trigger): Weekday[] => (trigger.type === 'manual' ? [] : trigger.days?.length ? trigger.days : [0, 1, 2, 3, 4, 5, 6])
 
-export type AutomationProblem = 'name' | 'actions' | 'time' | 'end'
+const CONDITION_KINDS: ConditionKind[] = ['presence', 'sun', 'time']
+
+/**
+ * Conditions that make sense with a trigger: none for a button, and never the trigger's own kind
+ * ("when everyone has left, if nobody is home" says nothing; "at 7, between 6 and 8" neither).
+ */
+export const conditionKinds = (trigger: Trigger): ConditionKind[] => (trigger.type === 'manual' ? [] : CONDITION_KINDS.filter((kind) => kind !== trigger.type))
+
+export const conditionOf = <K extends ConditionKind>(a: Automation, kind: K) => (a.conditions?.find((c) => c.type === kind) as Extract<Condition, { type: K }> | undefined) ?? null
+
+/** Sets, changes or removes (null) the condition of one kind; they stay in the same order whatever the order of the presses. */
+export function withCondition(a: Automation, kind: ConditionKind, condition: Condition | null): Automation {
+  const next = [...(a.conditions ?? []).filter((c) => c.type !== kind), ...(condition ? [condition] : [])]
+  next.sort((x, y) => CONDITION_KINDS.indexOf(x.type) - CONDITION_KINDS.indexOf(y.type))
+  return { ...a, conditions: next }
+}
+
+/** Changes when it runs; conditions the new trigger has no use for go away. */
+export function withTrigger(a: Automation, trigger: Trigger): Automation {
+  const kinds = conditionKinds(trigger)
+  return { ...a, trigger, conditions: (a.conditions ?? []).filter((c) => kinds.includes(c.type)) }
+}
+
+export type AutomationProblem = 'name' | 'actions' | 'time' | 'end' | 'condition'
 
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/
 
@@ -120,6 +157,8 @@ export function automationProblems(a: Automation): AutomationProblem[] {
     if (!CLOCK.test(a.trigger.at)) out.push('time')
     if (a.trigger.end !== undefined && (!CLOCK.test(a.trigger.end) || a.trigger.end === a.trigger.at)) out.push('end')
   }
+  const between = conditionOf(a, 'time')
+  if (between && (!CLOCK.test(between.after) || !CLOCK.test(between.before) || between.after === between.before)) out.push('condition')
   return out
 }
 

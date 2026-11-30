@@ -4,16 +4,22 @@ import {
   actionFor,
   activeDays,
   automationProblems,
+  conditionKinds,
+  conditionOf,
   COVER_POSITIONS,
   sameAction,
   withAction,
+  withCondition,
   withDay,
+  withTrigger,
   type ActionKind,
   type AutomatableDevice,
   type Automation,
+  type Condition,
   type Trigger,
   type Weekday,
 } from '@paddock/core'
+import { config } from '../config'
 import { t } from '../i18n'
 import { deleteAutomation, saveAutomation } from '../stores/automations.store'
 import styles from './AutomationEditor.module.css'
@@ -21,6 +27,15 @@ import styles from './AutomationEditor.module.css'
 const ICONS = ['bolt', 'logout', 'login', 'bedtime', 'wb_sunny', 'wb_twilight', 'schedule', 'blinds', 'lightbulb', 'valve', 'park', 'movie', 'flight_takeoff', 'home']
 const DAYS: Weekday[] = [0, 1, 2, 3, 4, 5, 6]
 const OFFSETS = [-60, -30, -15, 0, 15, 30, 60]
+
+/** One chip per condition; the two of a pair replace each other, a second press removes it. */
+const CONDITIONS: { id: 'nobody_home' | 'someone_home' | 'day' | 'night' | 'time'; condition: Condition }[] = [
+  { id: 'nobody_home', condition: { type: 'presence', state: 'nobody_home' } },
+  { id: 'someone_home', condition: { type: 'presence', state: 'someone_home' } },
+  { id: 'day', condition: { type: 'sun', state: 'day' } },
+  { id: 'night', condition: { type: 'sun', state: 'night' } },
+  { id: 'time', condition: { type: 'time', after: '18:00', before: '23:00' } },
+]
 
 interface Choice {
   id: string
@@ -61,7 +76,15 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
   const trigger = draft.trigger
   const groups = [...new Set(devices.map((d) => d.group))]
 
-  const setTrigger = (next: Trigger) => setDraft({ ...draft, trigger: next })
+  const setTrigger = (next: Trigger) => setDraft(withTrigger(draft, next))
+  // presence is counted over the people of the configuration: without them such a condition would never hold
+  const kinds = conditionKinds(trigger).filter((kind) => kind !== 'presence' || config.people.length > 0)
+  const offered = CONDITIONS.filter((c) => kinds.includes(c.condition.type))
+  const chosen = offered.filter((c) => {
+    const current = conditionOf(draft, c.condition.type)
+    return !!current && (current.type === 'time' || current.state === (c.condition as { state?: string }).state)
+  })
+  const between = conditionOf(draft, 'time')
   const days = trigger.type === 'manual' ? undefined : trigger.days
   const setKind = (kind: string) => {
     if (kind === trigger.type) return
@@ -77,7 +100,7 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
     setSaving(true)
     const refused = await saveAutomation({ ...draft, name: draft.name.trim() })
     setSaving(false)
-    if (refused) return setError(t('automations.problem.refused', { reason: refused }))
+    if (refused) return setError(refused === 'outdated' ? t('automations.problem.outdated') : t('automations.problem.refused', { reason: refused }))
     onClose()
   }
 
@@ -187,6 +210,35 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
                 selected={activeDays(trigger).map(String)}
                 onPress={(id) => setTrigger(withDay(trigger.days?.length ? trigger : { ...trigger, days: [...DAYS] }, Number(id) as Weekday))}
               />
+            </>
+          )}
+
+          {offered.length > 0 && (
+            <>
+              <span className={styles.label}>{t('automations.onlyIf')}</span>
+              <ChipChoice
+                options={offered.map((c) => ({ id: c.id, label: t(`automations.condition.${c.id}`) }))}
+                selected={chosen.map((c) => c.id)}
+                onPress={(id) => {
+                  const pressed = offered.find((c) => c.id === id)!
+                  setDraft(withCondition(draft, pressed.condition.type, chosen.includes(pressed) ? null : pressed.condition))
+                }}
+              />
+              {between && (
+                <div className={styles.times}>
+                  <label className={styles.time}>
+                    <span>{t('automations.condition.after')}</span>
+                    <input type="time" className={styles.input} value={between.after} onChange={(e) => setDraft(withCondition(draft, 'time', { ...between, after: e.target.value }))} />
+                  </label>
+                  <label className={styles.time}>
+                    <span>{t('automations.condition.before')}</span>
+                    <input type="time" className={styles.input} value={between.before} onChange={(e) => setDraft(withCondition(draft, 'time', { ...between, before: e.target.value }))} />
+                  </label>
+                </div>
+              )}
+              <p className={styles.hint}>
+                {t(!draft.conditions?.length ? 'automations.hint.noCondition' : trigger.type === 'time' && trigger.end ? 'automations.hint.conditionsRange' : 'automations.hint.conditions')}
+              </p>
             </>
           )}
         </section>

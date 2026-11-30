@@ -24,6 +24,26 @@ the tab opens on the ones of that device.
 
 Each of them can be limited to some days of the week, and paused with its switch without being deleted.
 
+## Only if… (conditions)
+
+A schedule can carry one or several conditions: it only runs when **all** of them are true at the moment it
+fires. *At sunset, only if nobody is home*: close the shutters. *When someone comes home, only if it is dark*:
+switch the hallway on.
+
+| | |
+|---|---|
+| **Nobody is home** / **Someone is home** | Counted over the people listed under `people` in `paddock.yaml`. With nobody in that file, the condition is not offered. |
+| **It is daytime** / **It is dark** | The sun above or below the horizon, at the position of the home in Home Assistant. |
+| **Between two times** | From the first to the second; *22:00 → 06:00* goes through midnight. |
+
+- A condition of the same kind as the trigger is not offered: "when everyone has left, if nobody is home" adds
+  nothing. A mode (a button) has no condition: somebody pressed it.
+- For a time range, conditions are checked when it starts. If the range does not start, nothing happens at its
+  end either; once started, it ends even if the conditions have changed in the meantime.
+- What cannot be known (a home without a position, for instance) counts as false: when in doubt, an automation
+  does nothing.
+- In the list, the condition is written under the moment: *if nobody is home*, *at night, between 18:00 and 23:00*.
+
 ## What devices can do
 
 | Device | Choices |
@@ -44,4 +64,5 @@ nothing opens the house on its own.
   automations keep working next to them.
 - If Home Assistant is stopped at the time a schedule should run, that run is skipped.
 - Any signed-in screen can create and change them: see [security.md](security.md).
-- They need version 0.4.0 or later of the integration (restart Home Assistant after updating it).
+- They need version 0.4.0 or later of the integration, and 0.5.0 for conditions (restart Home Assistant after
+  updating it). With an older integration, the interface says that the conditions were not kept.

@@ -6,6 +6,8 @@ export interface ScheduleRowProps {
   icon: string
   /** When it runs, e.g. "Every day · 06:00 → 08:00" */
   when: string
+  /** What has to be true for it to run, e.g. "if nobody is home"; nothing when it always runs */
+  condition?: string
   /** What it does, e.g. "Pump on" */
   what: string
   enabled: boolean
@@ -15,7 +17,7 @@ export interface ScheduleRowProps {
 }
 
 /** A schedule or trigger: tap the row to change it, the switch to pause it. */
-export function ScheduleRow({ name, icon, when, what, enabled, toggleLabel, onToggle, onEdit }: ScheduleRowProps) {
+export function ScheduleRow({ name, icon, when, condition, what, enabled, toggleLabel, onToggle, onEdit }: ScheduleRowProps) {
   return (
     <div className={enabled ? styles.row : `${styles.row} ${styles.paused}`}>
       <button className={styles.main} onClick={onEdit}>
@@ -26,7 +28,10 @@ export function ScheduleRow({ name, icon, when, what, enabled, toggleLabel, onTo
           <span className={styles.name}>{name}</span>
           <span className={styles.what}>{what}</span>
         </span>
-        <span className={styles.when}>{when}</span>
+        <span className={styles.moment}>
+          <span className={styles.when}>{when}</span>
+          {condition && <span className={styles.condition}>{condition}</span>}
+        </span>
       </button>
       <button className={styles.switch} role="switch" aria-checked={enabled} title={toggleLabel} onClick={onToggle}>
         <span className={styles.knob} />

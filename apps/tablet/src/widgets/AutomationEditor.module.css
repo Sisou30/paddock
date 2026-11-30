@@ -39,6 +39,10 @@
 .settings {
   overflow-y: auto;
   scrollbar-width: none;
+  /* what continues below fades out instead of being cut; the last field clears the fade */
+  padding-bottom: 26px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent);
 }
 
 /* a scrolling column: its fields keep their height */
@@ -245,6 +249,12 @@
 :global([data-pd-layout='phone']) .devices {
   flex: none;
   overflow: visible;
+}
+
+:global([data-pd-layout='phone']) .settings {
+  padding-bottom: 0;
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 :global([data-pd-layout='phone']) .list {

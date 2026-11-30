@@ -5,6 +5,7 @@ An automation is plain data, written by the Paddock interface and kept by the in
     {
       "id": "…", "name": "Pool pump", "icon": "valve", "enabled": true,
       "trigger": {"type": "time", "at": "06:00", "end": "08:00", "days": [0, 1, 2, 3, 4]},
+      "conditions": [{"type": "presence", "state": "someone_home"}],
       "actions": [{"entity": "switch.pool_pump", "do": "on"}],
     }
 
@@ -15,12 +16,20 @@ Triggers
   presence  everyone_left: the last person leaves home · someone_arrived: the first person comes back
 `days` (0 = Monday … 6 = Sunday) limits any of them to some days; absent or empty = every day.
 
+Conditions (optional, never on a manual trigger): all of them must hold when the trigger fires, or nothing happens.
+At most one of each kind, and never the kind of the trigger itself.
+  presence  nobody_home · someone_home (counted over the people of paddock.yaml)
+  sun       day · night (the sun above or below the horizon)
+  time      from `after` to `before`; "22:00" to "06:00" goes through midnight
+The end of a time range is not checked again: it runs when the start ran.
+
 Actions: on, off (lights, switches), open, close, position (shutters), scene.
 The same shapes are described for the interface in packages/core/src/domain/automations.ts: change both.
 """
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta
 import re
 import uuid
 from typing import Any
@@ -124,6 +133,36 @@ def _trigger(value: Any) -> dict[str, Any]:
     return out
 
 
+CONDITION_STATES = {"presence": ("nobody_home", "someone_home"), "sun": ("day", "night")}
+CONDITION_ORDER = ("presence", "sun", "time")
+
+
+def _conditions(value: Any, trigger_kind: str) -> list[dict[str, Any]]:
+    """Checked and in a fixed order. What the trigger has no use for is dropped rather than refused:
+    a button has no conditions, and "when everyone has left, if nobody is home" says nothing."""
+    if value in (None, []):
+        return []
+    if not isinstance(value, list) or len(value) > len(CONDITION_ORDER):
+        raise Invalid("conditions")
+    found: dict[str, dict[str, Any]] = {}
+    for item in value:
+        kind = item.get("type") if isinstance(item, dict) else None
+        if kind not in CONDITION_ORDER or kind in found:
+            raise Invalid("conditions")
+        if kind == "time":
+            after, before = item.get("after"), item.get("before")
+            if not isinstance(after, str) or not isinstance(before, str) or not CLOCK.match(after) or not CLOCK.match(before) or after == before:
+                raise Invalid("condition")
+            found[kind] = {"type": kind, "after": after, "before": before}
+        else:
+            if item.get("state") not in CONDITION_STATES[kind]:
+                raise Invalid("conditions")
+            found[kind] = {"type": kind, "state": item["state"]}
+    if trigger_kind == "manual":
+        return []
+    return [found[kind] for kind in CONDITION_ORDER if kind in found and kind != trigger_kind]
+
+
 def _action(value: Any, allowed: dict[str, set[str]]) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise Invalid("action")
@@ -154,12 +193,16 @@ def clean(item: Any, allowed: dict[str, set[str]]) -> dict[str, Any]:
     if len({a["entity"] for a in cleaned}) != len(cleaned):
         raise Invalid("actions")
     identifier = item.get("id")
+    trigger = _trigger(item.get("trigger"))
+    conditions = _conditions(item.get("conditions"), trigger["type"])
     return {
         "id": identifier if isinstance(identifier, str) and re.match(r"^[a-f0-9]{8,32}$", identifier) else uuid.uuid4().hex[:12],
         "name": name.strip(),
         "icon": icon,
         "enabled": item.get("enabled") is not False,
-        "trigger": _trigger(item.get("trigger")),
+        "trigger": trigger,
+        # absent when there is none: an automation without conditions is kept as it always was
+        **({"conditions": conditions} if conditions else {}),
         "actions": cleaned,
     }
 
@@ -209,3 +252,52 @@ def presence_event(home_before: int, home_now: int) -> str | None:
     if home_before == 0 and home_now > 0:
         return "someone_arrived"
     return None
+
+
+def _minutes(clock: str) -> int:
+    hour, minute = clock.split(":")
+    return int(hour) * 60 + int(minute)
+
+
+def conditions_met(conditions: list[dict[str, Any]] | None, home: int | None, sun_up: bool | None, minute_of_day: int) -> bool:
+    """Do all the conditions hold now?
+
+    home: people at home, None when paddock.yaml lists nobody. sun_up: None when Home Assistant does not know.
+    What cannot be known does not hold: when in doubt, an automation does nothing.
+    """
+    for condition in conditions or []:
+        kind = condition["type"]
+        if kind == "presence":
+            if home is None or (home == 0) != (condition["state"] == "nobody_home"):
+                return False
+        elif kind == "sun":
+            if sun_up is None or sun_up != (condition["state"] == "day"):
+                return False
+        elif kind == "time":
+            after, before = _minutes(condition["after"]), _minutes(condition["before"])
+            inside = after <= minute_of_day < before if after < before else minute_of_day >= after or minute_of_day < before
+            if not inside:
+                return False
+        else:
+            return False
+    return True
+
+
+def started_since(last_run: Any, at: str, now: datetime) -> bool:
+    """Has this time range run since its last start time? (`now` is local and aware, `last_run` an ISO time.)
+
+    Asked at the end of a range that has conditions: what the start left alone, the end leaves alone too.
+    """
+    if not isinstance(last_run, str):
+        return False
+    try:
+        ran = datetime.fromisoformat(last_run)
+    except ValueError:
+        return False
+    if ran.tzinfo is None:
+        return False
+    hour, minute = (int(part) for part in at.split(":"))
+    start = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    if start > now:
+        start -= timedelta(days=1)
+    return ran >= start

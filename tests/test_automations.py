@@ -156,6 +156,113 @@ async def test_sunset_with_offset(hass, hass_ws_client, paddock, freezer):
         assert len(close) == expected
 
 
+async def test_at_sunset_only_if_nobody_is_home(hass, hass_ws_client, paddock, freezer):
+    hass.config.latitude, hass.config.longitude = 48.85, 2.35
+    close = async_mock_service(hass, "cover", "close_cover")
+    client = await hass_ws_client(hass)
+    freezer.move_to(datetime(2026, 6, 1, 12, 0, 0, tzinfo=dt_util.UTC))
+    saved = await save(
+        client,
+        {
+            "name": "Away at dusk",
+            "trigger": {"type": "sun", "event": "sunset", "offset": 0},
+            "conditions": [{"type": "presence", "state": "nobody_home"}],
+            "actions": [{"entity": "cover.bedroom", "do": "close"}],
+        },
+    )
+    assert saved["result"]["conditions"] == [{"type": "presence", "state": "nobody_home"}]
+
+    from homeassistant.helpers.sun import get_astral_event_next
+
+    # Alex is home at the first sunset, everyone is out at the second
+    for expected in (0, 1):
+        sunset = get_astral_event_next(hass, "sunset", dt_util.utcnow()).replace(microsecond=0) + dt_util.dt.timedelta(seconds=1)
+        freezer.move_to(sunset)
+        async_fire_time_changed(hass, sunset)
+        await hass.async_block_till_done()
+        assert len(close) == expected
+        hass.states.async_set("person.alex", "not_home")
+        await hass.async_block_till_done()
+
+
+async def test_someone_comes_back_only_at_night(hass, hass_ws_client, paddock, freezer):
+    # the test home keeps its own position, the one its clock belongs to: day and night follow the local hours
+    on = async_mock_service(hass, "homeassistant", "turn_on")
+    client = await hass_ws_client(hass)
+    hass.states.async_set("person.alex", "not_home")
+    await save(
+        client,
+        {
+            "name": "Welcome",
+            "trigger": {"type": "presence", "event": "someone_arrived"},
+            "conditions": [{"type": "sun", "state": "night"}, {"type": "time", "after": "17:00", "before": "02:00"}],
+            "actions": [{"entity": "light.living_room", "do": "on"}],
+        },
+    )
+    # noon in June: daylight · 23:30 local: dark, inside the window · 03:00: dark, outside the window
+    for moment, expected in ((datetime(2026, 6, 1, 12, 0), 0), (datetime(2026, 6, 1, 23, 30), 1), (datetime(2026, 6, 2, 3, 0), 1)):
+        freezer.move_to(moment.replace(tzinfo=dt_util.DEFAULT_TIME_ZONE))
+        hass.states.async_set("person.alex", "home")
+        await hass.async_block_till_done()
+        assert len(on) == expected
+        hass.states.async_set("person.alex", "not_home")
+        await hass.async_block_till_done()
+
+
+async def test_the_end_of_a_range_only_runs_when_its_start_ran(hass, hass_ws_client, paddock, freezer):
+    on = async_mock_service(hass, "homeassistant", "turn_on")
+    off = async_mock_service(hass, "homeassistant", "turn_off")
+    client = await hass_ws_client(hass)
+    freezer.move_to(datetime(2026, 6, 1, 5, 0, 0, tzinfo=dt_util.DEFAULT_TIME_ZONE))
+    await save(client, {**PUMP, "conditions": [{"type": "presence", "state": "nobody_home"}]})
+
+    async def at(day, hour):
+        moment = datetime(2026, 6, day, hour, 0, 0, tzinfo=dt_util.DEFAULT_TIME_ZONE)
+        freezer.move_to(moment)
+        async_fire_time_changed(hass, moment)
+        await hass.async_block_till_done()
+
+    # Monday: Alex is home, the pump is left alone at 6 and at 8
+    await at(1, 6)
+    await at(1, 8)
+    assert (len(on), len(off)) == (0, 0)
+
+    # Tuesday: everyone is out at 6; coming back at 7 does not stop the range from ending
+    hass.states.async_set("person.alex", "not_home")
+    await at(2, 6)
+    hass.states.async_set("person.alex", "home")
+    await at(2, 8)
+    assert (len(on), len(off)) == (1, 1)
+
+    # Wednesday: home again at 6, nothing; Tuesday's run does not count for Wednesday's end
+    await at(3, 6)
+    await at(3, 8)
+    assert (len(on), len(off)) == (1, 1)
+
+
+async def test_an_older_interface_does_not_erase_conditions(hass, hass_ws_client, paddock):
+    client = await hass_ws_client(hass)
+    night = [{"type": "sun", "state": "night"}]
+    saved = (await save(client, {**PUMP, "conditions": night}))["result"]
+
+    # paused from an app that has never heard of conditions: it sends the automation without the field
+    older = {key: value for key, value in saved.items() if key != "conditions"}
+    assert (await save(client, {**older, "enabled": False}))["result"]["conditions"] == night
+    # the interface of today always sends the field: an empty list removes them
+    assert "conditions" not in (await save(client, {**saved, "conditions": []}))["result"]
+
+
+async def test_a_mode_runs_whatever_the_conditions_say(hass, hass_ws_client, paddock):
+    close = async_mock_service(hass, "cover", "close_cover")
+    client = await hass_ws_client(hass)
+    saved = (await save(client, {**LEAVING, "actions": [{"entity": "cover.living_room", "do": "close"}], "conditions": [{"type": "presence", "state": "nobody_home"}]}))["result"]
+    assert "conditions" not in saved
+    await client.send_json_auto_id({"type": "paddock/automations/run", "automation": saved["id"]})
+    assert (await client.receive_json())["success"]
+    await hass.async_block_till_done()
+    assert len(close) == 1
+
+
 async def test_automations_survive_a_restart(hass, hass_ws_client, paddock, hass_storage):
     saved = (await save(await hass_ws_client(hass), PUMP))["result"]
     manager = hass.data["paddock"]["automations"]

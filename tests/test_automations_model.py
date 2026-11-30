@@ -2,7 +2,19 @@
 
 import pytest
 
-from custom_components.paddock.automations_model import Invalid, allowed_entities, clean, people, presence_event, runs_on, service_calls
+from datetime import datetime, timedelta, timezone
+
+from custom_components.paddock.automations_model import (
+    Invalid,
+    allowed_entities,
+    clean,
+    conditions_met,
+    people,
+    presence_event,
+    runs_on,
+    service_calls,
+    started_since,
+)
 
 CONFIG = {
     "home": {"gate": {"entity": "cover.garage_door"}, "cinema": {"amplifier": "switch.amplifier"}},
@@ -55,6 +67,12 @@ def test_clean_keeps_known_fields_and_gives_an_id():
         ({"trigger": {"type": "sun", "event": "sunset", "offset": 600}}, "offset"),
         ({"trigger": {"type": "presence", "event": "nobody"}}, "trigger"),
         ({"trigger": {"type": "webhook"}}, "trigger"),
+        ({"conditions": "night"}, "conditions"),
+        ({"conditions": [{"type": "weather", "state": "rain"}]}, "conditions"),
+        ({"conditions": [{"type": "presence", "state": "alone"}]}, "conditions"),
+        ({"conditions": [{"type": "sun", "state": "day"}, {"type": "sun", "state": "night"}]}, "conditions"),
+        ({"conditions": [{"type": "time", "after": "22:00", "before": "22:00"}]}, "condition"),
+        ({"conditions": [{"type": "time", "after": "22h", "before": "06:00"}]}, "condition"),
     ],
 )
 def test_clean_refuses(changes, code):
@@ -108,3 +126,66 @@ def test_presence():
     assert presence_event(1, 0) == "everyone_left"
     assert presence_event(0, 1) == "someone_arrived"
     assert presence_event(2, 1) is None and presence_event(1, 2) is None and presence_event(0, 0) is None
+
+
+NOBODY = {"type": "presence", "state": "nobody_home"}
+SOMEONE = {"type": "presence", "state": "someone_home"}
+NIGHT = {"type": "sun", "state": "night"}
+EVENING = {"type": "time", "after": "17:00", "before": "23:00"}
+OVERNIGHT = {"type": "time", "after": "22:00", "before": "06:00"}
+SUNSET = {"type": "sun", "event": "sunset", "offset": 0}
+
+
+def test_conditions_are_kept_in_order_with_nothing_else():
+    kept = clean(automation(trigger=SUNSET, conditions=[{**EVENING, "extra": 1}, NOBODY]), ALLOWED)
+    assert kept["conditions"] == [NOBODY, EVENING]
+    # none: the automation is kept exactly as before conditions existed
+    assert "conditions" not in clean(automation(conditions=[]), ALLOWED)
+
+
+def test_conditions_the_trigger_has_no_use_for_are_dropped():
+    assert clean(automation(trigger=SUNSET, conditions=[NIGHT, NOBODY]), ALLOWED)["conditions"] == [NOBODY]
+    assert clean(automation(conditions=[EVENING, NIGHT]), ALLOWED)["conditions"] == [NIGHT]
+    assert clean(automation(trigger={"type": "presence", "event": "someone_arrived"}, conditions=[SOMEONE, NIGHT]), ALLOWED)["conditions"] == [NIGHT]
+    assert "conditions" not in clean(automation(trigger={"type": "manual"}, conditions=[NOBODY]), ALLOWED)
+
+
+def test_every_condition_has_to_hold():
+    noon, late = 12 * 60, 23 * 60 + 30
+    assert conditions_met(None, None, None, noon)
+    assert conditions_met([NOBODY], 0, True, noon) and not conditions_met([NOBODY], 1, True, noon)
+    assert conditions_met([SOMEONE], 2, True, noon) and not conditions_met([SOMEONE], 0, True, noon)
+    assert conditions_met([NIGHT], 0, False, noon) and not conditions_met([NIGHT], 0, True, noon)
+    assert conditions_met([{"type": "sun", "state": "day"}], 0, True, noon)
+    assert conditions_met([NOBODY, NIGHT], 0, False, late)
+    assert not conditions_met([NOBODY, NIGHT], 0, True, late)
+    assert not conditions_met([NOBODY, NIGHT], 1, False, late)
+
+
+def test_a_window_can_go_through_midnight():
+    assert conditions_met([EVENING], None, None, 17 * 60) and conditions_met([EVENING], None, None, 22 * 60 + 59)
+    assert not conditions_met([EVENING], None, None, 23 * 60) and not conditions_met([EVENING], None, None, 16 * 60 + 59)
+    assert conditions_met([OVERNIGHT], None, None, 23 * 60) and conditions_met([OVERNIGHT], None, None, 5 * 60 + 59)
+    assert not conditions_met([OVERNIGHT], None, None, 6 * 60) and not conditions_met([OVERNIGHT], None, None, 12 * 60)
+
+
+def test_what_cannot_be_known_does_not_hold():
+    # nobody listed in paddock.yaml, a home without a position, a kind from a later version
+    assert not conditions_met([NOBODY], None, True, 0)
+    assert not conditions_met([SOMEONE], None, True, 0)
+    assert not conditions_met([NIGHT], 0, None, 0)
+    assert not conditions_met([{"type": "weather", "state": "rain"}], 0, True, 0)
+
+
+def test_the_end_of_a_range_knows_whether_its_start_ran():
+    zone = timezone(timedelta(hours=2))
+    now = datetime(2026, 6, 2, 8, 0, tzinfo=zone)
+    ran = lambda *clock: datetime(2026, 6, *clock, tzinfo=zone).astimezone(timezone.utc).isoformat()  # noqa: E731
+    assert started_since(ran(2, 6, 0), "06:00", now)
+    assert not started_since(ran(1, 6, 0), "06:00", now)
+    assert not started_since(None, "06:00", now)
+    assert not started_since("yesterday", "06:00", now)
+    # 22:00 → 06:00: the start was yesterday evening
+    morning = datetime(2026, 6, 2, 6, 0, tzinfo=zone)
+    assert started_since(ran(1, 22, 0), "22:00", morning)
+    assert not started_since(ran(1, 21, 0), "22:00", morning)
