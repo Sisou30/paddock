@@ -41,9 +41,8 @@ interface StageMetrics {
   layer?: HTMLElement | null
 }
 
-function measure(): StageMetrics {
-  const w = window.innerWidth
-  const h = window.innerHeight
+/** `w` × `h`: the room the page really has. The window's own figures only serve before the first measure. */
+function measure(w = window.innerWidth, h = window.innerHeight): StageMetrics {
   if (layoutFor(w, h) === 'phone') {
     // fixed width, the height follows the phone: the page scrolls inside
     const scale = w / PHONE_WIDTH
@@ -72,10 +71,30 @@ export function Stage({ theme, dimmed = false, background, onActivity, children 
   const [layer, setLayer] = useState<HTMLDivElement | null>(null)
 
   useEffect(() => {
-    const onResize = () => setMetrics(measure())
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
+    if (!layer) return
+    // The size of the element that covers the screen, not `window.innerHeight`: on a phone (page added to the
+    // home screen, toolbars that come and go) the window can report less than what is painted, and the stage
+    // then stopped short of the bottom.
+    const update = () => setMetrics(measure(layer.clientWidth, layer.clientHeight))
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(layer)
+    window.addEventListener('resize', update)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', update)
+    }
+  }, [layer])
+
+  // On a phone the browser shows the page's own background around what is painted (under its toolbar, past the
+  // rounded corners): it takes the colour of the interface, so that nothing looks cut off. A tablet keeps its black bars.
+  useEffect(() => {
+    if (!layer) return
+    const colour = metrics.layout === 'phone' ? getComputedStyle(layer).getPropertyValue('--pd-bg').trim() : ''
+    document.documentElement.style.background = colour
+    document.body.style.background = colour
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colour || '#0b0a08')
+  }, [layer, metrics.layout, theme])
 
   return (
     <StageContext.Provider value={{ ...metrics, layer }}>

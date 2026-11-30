@@ -6,6 +6,7 @@
 
 export interface LightConfig {
   id: string
+  /** A `light.` entity, or a `switch.` / `input_boolean.` for a lamp on a plain relay (shown as a simple switch). */
   entity: string
   name: string
   room: string
@@ -13,6 +14,11 @@ export interface LightConfig {
   icon: string
   /** Optional occupancy sensor shown as "· presence" on the tile. */
   presence?: string
+  /**
+   * `false`: a simple switch on the wall, even for a lamp that could dim.
+   * Without it, Paddock looks at what Home Assistant says the lamp can do.
+   */
+  dimmable?: boolean
 }
 
 export interface SceneConfig {
@@ -145,6 +151,11 @@ export interface EnergyConfig {
   batteryCapacityKwh?: number
   /** Shown under the battery when there is no capacity, e.g. "Virtual battery" */
   batteryNote?: string
+  /**
+   * For a battery without capacity: the kWh at which its card looks full (the level is drawn in its background).
+   * Default 100.
+   */
+  batteryScaleKwh?: number
   /** Cumulative energy sensors (kWh) */
   solar?: string
   grid?: string
@@ -160,6 +171,11 @@ export interface DeviceConfig {
   /** Status texts, e.g. "Filtering" / "Stopped" */
   on: string
   off: string
+  /**
+   * A `select` or `input_select` with two to five options (e.g. On / Auto / Off): the tile then shows them as one
+   * button with several states, in place of its switch. What each state does is set up in Home Assistant.
+   */
+  mode?: string
 }
 
 export interface OutdoorConfig {

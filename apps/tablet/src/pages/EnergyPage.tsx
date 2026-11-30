@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { BatteryCard, EnergyChart, ENERGY_CHART, PowerStat, RingGauge, useTween } from '@paddock/ui'
-import { chartPaths, numericState, sumKwh } from '@paddock/core'
+import { batteryLevel, chartPaths, numericState, sumKwh } from '@paddock/core'
 import { config } from '../config'
 import { decimal, t } from '../i18n'
 import { useMinute } from '../stores/clock.store'
@@ -25,13 +25,14 @@ export function EnergyPage() {
   const gridNow = useTween(chart.gridNow, 200, 0.005, 0).value
   const capacity = cfg.batteryCapacityKwh
   const percent = capacity ? Math.max(0, Math.min(100, Math.round((batteryKwh / capacity) * 100))) : undefined
+  const level = batteryLevel(batteryKwh, cfg)
 
   return (
     <div className={styles.page}>
       <div className={styles.top}>
         <RingGauge label={t('energy.autonomy')} value={day?.autonomy ?? autonomySensor} />
         <RingGauge label={t('energy.selfConsumption')} value={day?.selfConsumption ?? selfSensor} />
-        <BatteryCard title={t('energy.battery')} kwh={decimal(batteryKwh)} note={capacity ? t('energy.capacity', { n: capacity }) : (cfg.batteryNote ?? '')} percent={percent} />
+        <BatteryCard title={t('energy.battery')} kwh={decimal(batteryKwh)} note={capacity ? t('energy.capacity', { n: capacity }) : (cfg.batteryNote ?? '')} level={level} percent={percent} />
         <div className={styles.stats}>
           <PowerStat title={t('energy.solar')} icon="solar_power" tone="accent" value={decimal(solarNow)} unit="kW" detail={t('energy.today', { n: decimal(day ? sumKwh(day.solar) : 0) })} />
           <PowerStat title={t('energy.grid')} icon="electric_bolt" tone="blue" value={decimal(gridNow)} unit="kW" detail={t('energy.today', { n: decimal(day ? sumKwh(day.grid) : 0) })} />

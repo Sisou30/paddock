@@ -9,15 +9,40 @@
   padding: 0 6px 0 16px;
 }
 
+/* every alert, on one row that slides sideways; the page itself keeps the up-and-down */
 .chips {
   display: flex;
   gap: 6px;
   flex: 1;
   min-width: 0;
-  overflow: hidden;
+  height: 100%;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  border-radius: 999px;
+  --fade-before: #000;
+  --fade-after: #000;
+  -webkit-mask-image: linear-gradient(to right, var(--fade-before), #000 34px, #000 calc(100% - 46px), var(--fade-after));
+  mask-image: linear-gradient(to right, var(--fade-before), #000 34px, #000 calc(100% - 46px), var(--fade-after));
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+/* the end that hides more alerts fades out */
+.chips[data-before] {
+  --fade-before: transparent;
+}
+
+.chips[data-after] {
+  --fade-after: transparent;
 }
 
 .chip {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 8px;

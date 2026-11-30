@@ -93,8 +93,6 @@ export const fr = {
   'alert.raining': 'Il pleut',
   'alert.rainIn': 'Pluie dans {n} min',
   'alert.person': 'Personne',
-  'alert.more': '+ {n}',
-  'alert.moreDetail': 'autres alertes',
 
   'climate.heat': 'Chauffe',
   'climate.off': 'Arrêt',

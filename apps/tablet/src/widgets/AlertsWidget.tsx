@@ -70,7 +70,6 @@ export function AlertsWidget() {
     gateAlertAfter: config.home.gate?.alertAfterMinutes ?? 10,
   }).map(chip)
 
-  // At most 3 chips: 2 + "+ N more"
-  const shown = alerts.length > 3 ? [...alerts.slice(0, 2), { icon: 'more_horiz', title: t('alert.more', { n: alerts.length - 2 }), detail: t('alert.moreDetail') }] : alerts
-  return <AlertBar alerts={shown} />
+  // every alert: the bar slides when they do not fit
+  return <AlertBar alerts={alerts} />
 }

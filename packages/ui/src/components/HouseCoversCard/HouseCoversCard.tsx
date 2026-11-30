@@ -10,7 +10,7 @@ export interface HouseCoversCardProps {
   onClose: () => void
 }
 
-/** "Whole house": open / close every cover. */
+/** "Whole house": open / close every cover. A bar across the top of the page, what one reaches for first. */
 export function HouseCoversCard({ title, summary, openLabel, closeLabel, onOpen, onClose }: HouseCoversCardProps) {
   return (
     <div className={styles.card}>

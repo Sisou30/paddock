@@ -21,6 +21,11 @@
   transition: transform 0.18s var(--pd-ease-out), box-shadow 0.18s;
 }
 
+/* A plain switch: nothing to slide, so the page may scroll from it */
+.plain {
+  touch-action: manipulation;
+}
+
 /* States */
 .on {
   background: var(--pd-on);
@@ -120,17 +125,25 @@
   min-width: 0;
 }
 
+/* two lines at most, then an ellipsis */
 .name {
   font-size: 17px;
   font-weight: 700;
   line-height: 1.2;
   text-wrap: pretty;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .status {
   font-size: 13px;
   font-weight: 600;
   color: var(--status);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .percent {

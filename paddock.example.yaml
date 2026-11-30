@@ -74,6 +74,7 @@ outdoor:
     icon: valve
     "on": Filtering
     "off": Stopped
+    mode: input_select.pool_pump_mode
   devices:
     - entity: switch.garden_lights
       name: Garden lights
@@ -195,7 +196,7 @@ lighting:
       room: Office
       icon: wb_iridescent
     - id: pantry
-      entity: light.pantry
+      entity: switch.pantry_light
       name: Pantry
       room: Other
       icon: lightbulb

@@ -48,7 +48,7 @@
 
 | Réglage | | |
 |---|---|---|
-| `lighting.lights[]` | obligatoire | `id` (court, unique), `entity`, `name`, `room`, `icon` ; `presence` facultatif (capteur de présence affiché sur la tuile). |
+| `lighting.lights[]` | obligatoire | `id` (court, unique), `entity`, `name`, `room`, `icon` ; facultatifs : `presence` (capteur de présence affiché sur la tuile) et `dimmable: false` (simple interrupteur, même pour une lampe qui pourrait varier). `entity` est une `light`, ou un `switch` / `input_boolean` pour une lampe sur un simple relais : la tuile est alors un interrupteur, sans pourcentage. Une `light` que Home Assistant ne sait qu'allumer et éteindre est reconnue toute seule. |
 | `lighting.scenes[]` | obligatoire, peut être vide | `id`, `entity` (`scene`), `name`, `icon`. |
 | `lighting.rows[]` | obligatoire | Disposition de la page, de haut en bas : `{ type: room, room: <nom> }` pour une rangée de lumières, `{ type: scenes }` pour la rangée des scènes et de « tout éteindre ». |
 
@@ -109,6 +109,7 @@
 
 Tout est facultatif : `solar`, `grid`, `green`, `charge`, `discharge` (capteurs en kWh cumulés), `battery` (kWh),
 `batteryCapacityKwh` (nombre ; à omettre pour une batterie virtuelle), `batteryNote` (texte affiché à la place),
+`batteryScaleKwh` (sans capacité : les kWh pour lesquels la carte paraît pleine, son fond dessinant le niveau ; 100 par défaut),
 `autonomy`, `selfConsumption` (capteurs en % instantanés).
 
 ## outdoor — l'extérieur (bloc facultatif)
@@ -116,7 +117,7 @@ Tout est facultatif : `solar`, `grid`, `green`, `charge`, `discharge` (capteurs 
 | Réglage | | |
 |---|---|---|
 | `outdoor.pool` | facultatif | Capteur de température de la piscine. |
-| `outdoor.poolDevice` | facultatif | Grande tuile sous la piscine : `entity`, `name`, `icon`, `on` et `off` (textes d'état, par exemple « Filtration en cours » / « Arrêtée »). |
+| `outdoor.poolDevice` | facultatif | Grande tuile sous la piscine : `entity`, `name`, `icon`, `on` et `off` (textes d'état, par exemple « Filtration en cours » / « Arrêtée »). Facultatif : `mode`, un `select` ou `input_select` de deux à cinq options (par exemple Marche / Auto / Arrêt), affiché comme un bouton à plusieurs états à la place de l'interrupteur ; voir [modules.md](modules.md). |
 | `outdoor.devices[]` | obligatoire, peut être vide | Mêmes champs, une tuile chacun. |
 
 ## cleaning — le ménage (bloc facultatif)

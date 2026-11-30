@@ -4,12 +4,21 @@
   justify-content: center;
   gap: 10px;
   padding-left: 4px;
+  min-width: 0;
 }
 
 .titles {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
+}
+
+.title,
+.summary {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .title {

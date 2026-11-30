@@ -25,8 +25,16 @@ export function CoversPage() {
   const open = covers.filter(isOpen).length
 
   return (
-    <div className={styles.page} style={{ gridTemplateRows: `repeat(${groups.length}, minmax(0, 1fr))` }}>
-      {groups.map((group, gi) => (
+    <div className={styles.page} style={{ gridTemplateRows: `auto repeat(${groups.length}, minmax(0, 1fr))` }}>
+      <HouseCoversCard
+        title={t('covers.house')}
+        summary={t('covers.houseOpen', { n: open, total: covers.length })}
+        openLabel={t('covers.openAll')}
+        closeLabel={t('covers.closeAll')}
+        onOpen={() => moveCovers(covers, 'up')}
+        onClose={() => moveCovers(covers, 'down')}
+      />
+      {groups.map((group) => (
         <div key={group.name} className={styles.row}>
           <CoverGroupHeader title={group.name} summary={groupSummary(group.covers)} controls={group.covers.length > 1} onCommand={(cmd) => moveCovers(group.covers, cmd)} />
           {group.covers.map((cover) => (
@@ -46,16 +54,6 @@ export function CoversPage() {
             />
             </WithAutomations>
           ))}
-          {gi === groups.length - 1 && (
-            <HouseCoversCard
-              title={t('covers.house')}
-              summary={t('covers.houseOpen', { n: open, total: covers.length })}
-              openLabel={t('covers.openAll')}
-              closeLabel={t('covers.closeAll')}
-              onOpen={() => moveCovers(covers, 'up')}
-              onClose={() => moveCovers(covers, 'down')}
-            />
-          )}
         </div>
       ))}
     </div>

@@ -24,6 +24,8 @@ export interface LightTileProps {
   onLevelChange: (level: number, phase: 'preview' | 'commit') => void
   /** 'large': roomier padding and title (cinema page). */
   size?: 'normal' | 'large'
+  /** False for what can only be switched (a relay, a lamp without brightness): no level, no slide, a touch toggles. */
+  dimmable?: boolean
 }
 
 const tile = cva(styles.tile, {
@@ -44,7 +46,7 @@ function levelAt(x: number, rect: DOMRect): number {
   return Math.max(1, Math.min(100, Math.round(ratio * 100)))
 }
 
-export function LightTile({ name, icon, status, state, level, onToggle, onLevelChange, size = 'normal' }: LightTileProps) {
+export function LightTile({ name, icon, status, state, level, onToggle, onLevelChange, size = 'normal', dimmable = true }: LightTileProps) {
   const { scale } = useStage()
   const [lifted, setLifted] = useState(false)
   const drag = useRef<{ x0: number; rect: DOMRect; moved: boolean; level: number } | null>(null)
@@ -62,7 +64,7 @@ export function LightTile({ name, icon, status, state, level, onToggle, onLevelC
 
   function move(e: PointerEvent<HTMLDivElement>) {
     const d = drag.current
-    if (!d) return
+    if (!d || !dimmable) return
     if (!d.moved && Math.abs(e.clientX - d.x0) < DRAG_THRESHOLD) return
     if (!d.moved) setLifted(true)
     d.moved = true
@@ -94,7 +96,7 @@ export function LightTile({ name, icon, status, state, level, onToggle, onLevelC
   /** With a keyboard: Enter or Space switches the light, the arrows change its brightness by ten. */
   function key(e: KeyboardEvent<HTMLDivElement>) {
     if (state === 'offline') return
-    const step = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 10 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -10 : 0
+    const step = !dimmable ? 0 : e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 10 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -10 : 0
     if (e.key === 'Enter' || e.key === ' ') onToggle()
     else if (step) onLevelChange(Math.max(0, Math.min(100, (on ? Math.round(level) : 0) + step)), 'commit')
     else return
@@ -103,20 +105,17 @@ export function LightTile({ name, icon, status, state, level, onToggle, onLevelC
 
   return (
     <div
-      role="slider"
+      {...(dimmable ? { role: 'slider', 'aria-valuenow': on ? Math.round(level) : 0, 'aria-valuemin': 0, 'aria-valuemax': 100 } : { role: 'switch', 'aria-checked': on })}
       aria-label={name}
-      aria-valuenow={on ? Math.round(level) : 0}
-      aria-valuemin={0}
-      aria-valuemax={100}
       tabIndex={state === 'offline' ? -1 : 0}
       onKeyDown={key}
-      className={tile({ state, lifted, size })}
+      className={dimmable ? tile({ state, lifted, size }) : `${tile({ state, lifted, size })} ${styles.plain}`}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
       onPointerCancel={cancel}
     >
-      <div className={styles.fill} style={{ width: `${percent}%` }} />
+      {dimmable && <div className={styles.fill} style={{ width: `${percent}%` }} />}
       <div className={styles.content}>
         <div className={styles.top}>
           <div className={styles.iconCircle}>
@@ -131,9 +130,11 @@ export function LightTile({ name, icon, status, state, level, onToggle, onLevelC
             <div className={styles.name}>{name}</div>
             <div className={styles.status}>{status}</div>
           </div>
-          <span className={styles.percent} style={{ transform: bumpScale(shown.distance, 25, 0.16) }}>
-            {on ? `${Math.round(percent)}%` : ''}
-          </span>
+          {dimmable && (
+            <span className={styles.percent} style={{ transform: bumpScale(shown.distance, 25, 0.16) }}>
+              {on ? `${Math.round(percent)}%` : ''}
+            </span>
+          )}
         </div>
       </div>
     </div>

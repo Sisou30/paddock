@@ -48,7 +48,7 @@ const map = (of: Rule): Rule => ({ kind: 'map', of })
 const obj = (shape: Shape): Rule => ({ kind: 'object', shape })
 const opt = (rule: Rule): Rule => ({ kind: 'optional', rule })
 
-const device = obj({ entity: ent(), name: str, icon: str, on: str, off: str })
+const device = obj({ entity: ent(), name: str, icon: str, on: str, off: str, mode: opt(ent('select', 'input_select')) })
 const labelled = list(obj({ id: str, label: str, icon: opt(str) }))
 
 const SHAPE: Shape = {
@@ -125,6 +125,7 @@ const SHAPE: Shape = {
       battery: opt(ent('sensor')),
       batteryCapacityKwh: opt(num),
       batteryNote: opt(str),
+      batteryScaleKwh: opt(num),
       solar: opt(ent('sensor')),
       grid: opt(ent('sensor')),
       green: opt(ent('sensor')),
@@ -168,7 +169,7 @@ const SHAPE: Shape = {
   ),
   lighting: obj({
     rows: list(obj({ type: choice('room', 'scenes'), room: opt(str) })),
-    lights: list(obj({ id: str, entity: ent('light'), name: str, room: str, icon: str, presence: opt(ent('binary_sensor')) })),
+    lights: list(obj({ id: str, entity: ent('light', 'switch', 'input_boolean'), name: str, room: str, icon: str, presence: opt(ent('binary_sensor')), dimmable: opt(bool) })),
     scenes: list(obj({ id: str, entity: ent('scene'), name: str, icon: str })),
   }),
   people: list(obj({ name: str, entity: ent('person') })),

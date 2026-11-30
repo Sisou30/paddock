@@ -1,10 +1,72 @@
 .card {
+  position: relative;
+  overflow: hidden;
   border-radius: 28px;
   background: var(--pd-surface);
   padding: 18px 20px 20px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+}
+
+/* The charge, as the level of the card itself: it rises from the bottom like the fill of a light tile from the left */
+.level {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--pd-done);
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--pd-green) 45%, transparent);
+  transition: height 0.9s var(--pd-ease-out);
+}
+
+.level[data-empty],
+.level[data-full] {
+  box-shadow: none;
+}
+
+.title,
+.body,
+.percent {
+  position: relative;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.big {
+  font-size: 54px;
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.unit {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--pd-text-2);
+}
+
+.note {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pd-text-2);
+  margin-top: 6px;
+}
+
+.percent {
+  position: relative;
 }
 
 .title {
@@ -55,9 +117,12 @@
 }
 
 .percent {
-  font-size: 14px;
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  font-size: 15px;
   font-weight: 700;
-  margin-top: 8px;
+  color: var(--pd-green-text);
 }
 
 /* ---- Phone layout (stage 393 px wide, pages scroll) ---- */

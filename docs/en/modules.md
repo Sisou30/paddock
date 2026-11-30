@@ -33,6 +33,12 @@ integration. Elsewhere, leave them out.
 **Daily summary.** `home.summary` is an `input_text` (or any entity whose state is a sentence) that your own
 automation fills, for example with an AI summary of the day. Paddock only displays it.
 
+**A pump with several states.** `outdoor.poolDevice.mode` (and `mode` on any tile of `outdoor.devices`) is a
+`select` or an `input_select` with two to five options, for instance a helper created in Home Assistant with
+*On*, *Auto*, *Off*. Paddock shows the options as one button, in their own words, and writes the chosen one back;
+it does not decide what they do. An automation of yours does: in *Auto* the pump follows its schedule, *On* and
+*Off* force it. The tile keeps showing whether the pump runs from `entity`.
+
 **Trailer sound.** `gaming.trailerSound` raises the tablet's volume while a game trailer plays and puts it
 back afterwards. It needs the **Fully Kiosk Browser** integration (the tablet's `media_player`). Some tablets
 stutter when a video plays with sound; in that case leave it out.

@@ -48,7 +48,7 @@
 
 | Setting | | |
 |---|---|---|
-| `lighting.lights[]` | required | `id` (short, unique), `entity`, `name`, `room`, `icon`; optional `presence` (occupancy sensor shown on the tile). |
+| `lighting.lights[]` | required | `id` (short, unique), `entity`, `name`, `room`, `icon`; optional `presence` (occupancy sensor shown on the tile) and `dimmable: false` (a plain switch, even for a lamp that could dim). `entity` is a `light`, or a `switch` / `input_boolean` for a lamp on a plain relay: the tile is then a switch, without a percentage. A `light` Home Assistant can only turn on and off is recognised by itself. |
 | `lighting.scenes[]` | required, may be empty | `id`, `entity` (`scene`), `name`, `icon`. |
 | `lighting.rows[]` | required | Layout of the page, top to bottom: `{ type: room, room: <name> }` for a row of lights, `{ type: scenes }` for the scenes and "all off" row. |
 
@@ -109,6 +109,7 @@
 
 All optional: `solar`, `grid`, `green`, `charge`, `discharge` (cumulative kWh sensors), `battery` (kWh),
 `batteryCapacityKwh` (number; leave out for a virtual battery), `batteryNote` (text shown instead),
+`batteryScaleKwh` (without a capacity: the kWh at which the card looks full, its background drawing the level; default 100),
 `autonomy`, `selfConsumption` (live % sensors).
 
 ## outdoor (optional block)
@@ -116,7 +117,7 @@ All optional: `solar`, `grid`, `green`, `charge`, `discharge` (cumulative kWh se
 | Setting | | |
 |---|---|---|
 | `outdoor.pool` | optional | Pool temperature sensor. |
-| `outdoor.poolDevice` | optional | Big tile under the pool: `entity`, `name`, `icon`, `on` and `off` (status texts, e.g. "Filtering" / "Stopped"). |
+| `outdoor.poolDevice` | optional | Big tile under the pool: `entity`, `name`, `icon`, `on` and `off` (status texts, e.g. "Filtering" / "Stopped"). Optional: `mode`, a `select` or `input_select` with two to five options (e.g. On / Auto / Off), shown as one button with several states in place of the switch; see [modules.md](modules.md). |
 | `outdoor.devices[]` | required, may be empty | Same fields, one tile each. |
 
 ## cleaning (optional block)

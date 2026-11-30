@@ -50,7 +50,7 @@ export const config: PaddockConfig = {
   },
   outdoor: {
     pool: 'sensor.pool_temperature',
-    poolDevice: { entity: 'switch.pool_pump', name: 'Pump', icon: 'valve', on: 'Filtering', off: 'Stopped' },
+    poolDevice: { entity: 'switch.pool_pump', name: 'Pump', icon: 'valve', on: 'Filtering', off: 'Stopped', mode: 'input_select.pool_pump_mode' },
     devices: [{ entity: 'switch.garden_lights', name: 'Garden lights', icon: 'park', on: 'On', off: 'Off' }],
   },
   cleaning: {
@@ -122,7 +122,7 @@ export const config: PaddockConfig = {
       { id: 'tv', entity: 'light.tv', name: 'TV backlight', room: 'Living room', icon: 'tv' },
       { id: 'desk', entity: 'light.desk', name: 'Desk lamp', room: 'Office', icon: 'table_lamp' },
       { id: 'shelf', entity: 'light.shelf', name: 'Shelf', room: 'Office', icon: 'wb_iridescent' },
-      { id: 'pantry', entity: 'light.pantry', name: 'Pantry', room: 'Other', icon: 'lightbulb', presence: 'binary_sensor.pantry_occupancy' },
+      { id: 'pantry', entity: 'switch.pantry_light', name: 'Pantry', room: 'Other', icon: 'lightbulb', presence: 'binary_sensor.pantry_occupancy' },
     ],
     scenes: [
       { id: 'relax', entity: 'scene.relax', name: 'Relax', icon: 'wb_twilight' },

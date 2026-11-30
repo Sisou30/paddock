@@ -7,8 +7,22 @@ export interface Light extends LightConfig {
   available: boolean
   /** Last known brightness, 1–100 %. Kept while the light is off so it comes back at the same level. */
   brightness: number
+  /** False for what can only be switched: a `switch.` entity, a lamp without brightness, or `dimmable: false`. */
+  dimmable: boolean
   /** Occupancy sensor of the room is on. */
   occupied: boolean
+}
+
+const domainOf = (entity: string) => entity.split('.')[0]
+
+/**
+ * Can its brightness be set? Not when paddock.yaml says `dimmable: false`, not for a switch,
+ * and not for a lamp Home Assistant only knows as on/off.
+ */
+function canDim(cfg: LightConfig, entity: HassEntity | undefined): boolean {
+  if (cfg.dimmable === false || domainOf(cfg.entity) !== 'light') return false
+  const modes = entity?.attributes.supported_color_modes as string[] | undefined
+  return !modes?.length || modes.some((mode) => mode !== 'onoff')
 }
 
 /** Raw Home Assistant entity → clean Light. `previous` keeps the brightness memory. */
@@ -19,6 +33,7 @@ export function toLight(cfg: LightConfig, entity: HassEntity | undefined, previo
     on: entity?.state === 'on',
     available: isAvailable(entity),
     brightness: raw ? Math.max(1, Math.round(raw / 2.55)) : (previous?.brightness ?? 100),
+    dimmable: canDim(cfg, entity),
     occupied: presence?.state === 'on',
   }
 }
@@ -46,18 +61,22 @@ export function lightingRows(rows: LightingRow[], lights: Light[]) {
 /* ---- Actions: we only DESCRIBE what to send, the store sends it ---- */
 
 export function toggleCall(light: Light): ServiceCall {
-  return { domain: 'light', service: 'toggle', target: light.entity }
+  return { domain: domainOf(light.entity), service: 'toggle', target: light.entity }
 }
 
-/** 0 % turns the light off; anything else sets the brightness (1–100 %). */
+/** 0 % turns the light off; anything else sets the brightness (1–100 %), or just turns on what cannot dim. */
 export function brightnessCall(light: Light, percent: number): ServiceCall {
-  if (percent <= 0) return { domain: 'light', service: 'turn_off', target: light.entity }
-  return { domain: 'light', service: 'turn_on', target: light.entity, data: { brightness_pct: Math.max(1, Math.min(100, Math.round(percent))) } }
+  const domain = domainOf(light.entity)
+  if (percent <= 0) return { domain, service: 'turn_off', target: light.entity }
+  if (!light.dimmable) return { domain, service: 'turn_on', target: light.entity }
+  return { domain, service: 'turn_on', target: light.entity, data: { brightness_pct: Math.max(1, Math.min(100, Math.round(percent))) } }
 }
 
 export function allOffCall(lights: Light[]): ServiceCall | null {
   const lit = lights.filter(isLit).map((l) => l.entity)
-  return lit.length ? { domain: 'light', service: 'turn_off', target: lit } : null
+  if (!lit.length) return null
+  // lamps and switches together: Home Assistant's own service turns off both kinds
+  return { domain: lit.every((entity) => domainOf(entity) === 'light') ? 'light' : 'homeassistant', service: 'turn_off', target: lit }
 }
 
 export function sceneCall(entity: string): ServiceCall {

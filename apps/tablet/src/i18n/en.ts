@@ -94,8 +94,6 @@ export const en: Record<MessageKey, string> = {
   'alert.raining': 'Raining',
   'alert.rainIn': 'Rain in {n} min',
   'alert.person': 'Person',
-  'alert.more': '+ {n}',
-  'alert.moreDetail': 'more alerts',
 
   'climate.heat': 'Heat',
   'climate.off': 'Off',

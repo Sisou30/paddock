@@ -33,6 +33,12 @@ Ailleurs, laissez-les de côté.
 **Résumé du jour.** `home.summary` est un `input_text` (ou toute entité dont l'état est une phrase) que votre
 propre automatisation remplit, par exemple avec un résumé de la journée écrit par une IA. Paddock se contente de l'afficher.
 
+**Une pompe à plusieurs états.** `outdoor.poolDevice.mode` (et `mode` sur n'importe quelle tuile de
+`outdoor.devices`) est un `select` ou un `input_select` de deux à cinq options, par exemple une entrée créée dans
+Home Assistant avec *Marche*, *Auto*, *Arrêt*. Paddock affiche les options en un seul bouton, avec leurs propres
+mots, et y écrit le choix ; il ne décide pas de ce qu'elles font. C'est votre automatisation qui le fait : en *Auto*
+la pompe suit son horaire, *Marche* et *Arrêt* la forcent. La tuile continue d'indiquer si la pompe tourne d'après `entity`.
+
 **Son des bandes-annonces.** `gaming.trailerSound` monte le volume de la tablette pendant une bande-annonce de jeu
 et le remet ensuite. Il faut l'intégration **Fully Kiosk Browser** (le `media_player` de la tablette). Certaines
 tablettes saccadent quand une vidéo joue avec le son ; dans ce cas, laissez ce réglage de côté.

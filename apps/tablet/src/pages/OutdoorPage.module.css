@@ -27,7 +27,8 @@
   display: grid;
 }
 
-.pump button[aria-pressed] {
+.pump button[aria-pressed],
+.pump [role='group'] {
   border-radius: 24px;
 }
 
@@ -36,7 +37,8 @@
   display: grid;
 }
 
-.device button[aria-pressed] {
+.device button[aria-pressed],
+.device [role='group'] {
   border-radius: 24px;
 }
 
@@ -65,4 +67,10 @@
 :global([data-pd-layout='phone']) .device {
   flex: none;
   height: 132px;
+}
+
+/* a tile with several states has one more line */
+:global([data-pd-layout='phone']) .pump:has([role='group']),
+:global([data-pd-layout='phone']) .device:has([role='group']) {
+  height: 154px;
 }

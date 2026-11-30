@@ -1,5 +1,6 @@
 import { cva } from 'class-variance-authority'
 import { Icon } from '../Icon/Icon'
+import { Segmented, type SegmentOption } from '../Segmented/Segmented'
 import styles from './SwitchTile.module.css'
 
 export interface SwitchTileProps {
@@ -10,12 +11,40 @@ export interface SwitchTileProps {
   onToggle: () => void
   /** 'large': bigger icon and title (outdoor page). */
   size?: 'normal' | 'large'
+  /**
+   * A device with more than on and off (a pump: on, auto, off): its states, shown as one button with several
+   * positions in place of the switch. The tile itself then no longer toggles.
+   */
+  modes?: SegmentOption[]
+  mode?: string
+  onMode?: (id: string) => void
 }
 
 const tile = cva(styles.tile, { variants: { on: { true: styles.on, false: styles.off }, size: { normal: '', large: styles.large } } })
 
-/** On/off device (projector, amplifier, plug…). */
-export function SwitchTile({ name, icon, status, on, onToggle, size = 'normal' }: SwitchTileProps) {
+/** On/off device (projector, amplifier, plug…), or one with a few states. */
+export function SwitchTile({ name, icon, status, on, onToggle, size = 'normal', modes, mode, onMode }: SwitchTileProps) {
+  const text = (
+    <div className={styles.text}>
+      <div className={styles.name}>{name}</div>
+      <div className={styles.status}>{status}</div>
+    </div>
+  )
+  if (modes?.length) {
+    return (
+      <div role="group" aria-label={name} className={`${tile({ on, size })} ${styles.withModes}`}>
+        <div className={styles.top}>
+          <div className={styles.iconCircle}>
+            <Icon name={icon} size={size === 'large' ? 30 : 26} filled={on} />
+          </div>
+          <div className={styles.modes}>
+            <Segmented options={modes} value={mode ?? ''} onChange={(id) => onMode?.(id)} compact={modes.length > 2} />
+          </div>
+        </div>
+        {text}
+      </div>
+    )
+  }
   return (
     <button className={tile({ on, size })} onClick={onToggle} aria-pressed={on}>
       <div className={styles.top}>
@@ -26,10 +55,7 @@ export function SwitchTile({ name, icon, status, on, onToggle, size = 'normal' }
           <span className={styles.knob} />
         </div>
       </div>
-      <div>
-        <div className={styles.name}>{name}</div>
-        <div className={styles.status}>{status}</div>
-      </div>
+      {text}
     </button>
   )
 }

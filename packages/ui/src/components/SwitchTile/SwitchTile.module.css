@@ -1,4 +1,5 @@
 .tile {
+  min-width: 0;
   border-radius: var(--pd-radius-tile);
   padding: 16px 18px 16px 16px;
   display: flex;
@@ -36,10 +37,33 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   width: 100%;
 }
 
+.text {
+  min-width: 0;
+  width: 100%;
+}
+
+/* Several states: the button with its positions takes the place of the switch, and the tile no longer presses */
+.withModes:active {
+  transform: none;
+}
+
+.modes {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: 999px;
+}
+
+.modes::-webkit-scrollbar {
+  display: none;
+}
+
 .iconCircle {
+  flex: none;
   width: 48px;
   height: 48px;
   border-radius: 999px;
@@ -69,6 +93,13 @@
   transition: transform 0.26s var(--pd-ease-spring), background 0.2s;
 }
 
+.name,
+.status {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .name {
   font-size: 18px;
   font-weight: 700;
@@ -96,4 +127,40 @@
 
 .large .status {
   font-size: 14px;
+}
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+/* several states: the icon and the name on one line, the button with its positions across the tile below */
+:global([data-pd-layout='phone']) .withModes {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'icon text' 'modes modes';
+  align-items: center;
+  gap: 10px 12px;
+  padding-top: 20px;
+}
+
+:global([data-pd-layout='phone']) .withModes .top {
+  display: contents;
+}
+
+:global([data-pd-layout='phone']) .withModes .iconCircle {
+  grid-area: icon;
+  width: 48px;
+  height: 48px;
+}
+
+:global([data-pd-layout='phone']) .withModes .text {
+  grid-area: text;
+}
+
+:global([data-pd-layout='phone']) .withModes .modes {
+  grid-area: modes;
+}
+
+:global([data-pd-layout='phone']) .withModes .modes button {
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+  padding: 0 6px;
 }

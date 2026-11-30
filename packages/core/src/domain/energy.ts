@@ -17,6 +17,15 @@ export interface EnergyDay {
   selfConsumption: number | null
 }
 
+/** A battery without capacity (a virtual one) still shows a level: against this many kWh, unless paddock.yaml says otherwise. */
+export const DEFAULT_BATTERY_SCALE_KWH = 100
+
+/** How full the battery card is drawn, 0–100: against the real capacity, else against the scale. */
+export function batteryLevel(kwh: number, cfg: Pick<EnergyConfig, 'batteryCapacityKwh' | 'batteryScaleKwh'>): number {
+  const full = cfg.batteryCapacityKwh || cfg.batteryScaleKwh || DEFAULT_BATTERY_SCALE_KWH
+  return Math.max(0, Math.min(100, (kwh / full) * 100))
+}
+
 export const SLOTS = 48
 const SLOT_MS = 1800e3
 
