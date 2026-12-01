@@ -47,7 +47,10 @@ export function PhoneShell() {
 
   // every screen starts at its top
   const scroll = useRef<HTMLElement>(null)
-  useEffect(() => scroll.current?.scrollTo({ top: 0 }), [view])
+  // a block, not an expression: scrollTo returns a promise in recent browsers, and React would call it as a cleanup
+  useEffect(() => {
+    scroll.current?.scrollTo({ top: 0 })
+  }, [view])
 
   const Page = view === 'home' ? PhoneHome : PAGES[view]
   const tab = TABS.find((x) => x.id === view)
