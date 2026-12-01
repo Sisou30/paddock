@@ -9,7 +9,8 @@
   flex: none;
   height: 272px;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* as many columns as blocks shown (four with solar and a battery) */
+  grid-template-columns: repeat(var(--blocks, 4), minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -34,6 +35,11 @@
 
 :global([data-pd-layout='phone']) .stats {
   gap: 12px;
+}
+
+/* two per row: a last block alone on its row takes the whole row */
+:global([data-pd-layout='phone']) .top > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 /* the chart keeps the tablet's drawing, in a card of its own height */

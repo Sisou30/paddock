@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, type CSSProperties } from 'react'
 import { BatteryCard, EnergyChart, ENERGY_CHART, PowerStat, RingGauge, useTween } from '@paddock/ui'
 import { batteryLevel, chartPaths, numericState, sumKwh } from '@paddock/core'
 import { config } from '../config'
@@ -13,6 +13,14 @@ export function EnergyPage() {
   const day = useEnergy((s) => s.day)
   const now = new Date(useMinute() * 60000)
   useEffect(refreshEnergy, [])
+
+  // Only what the home has: a home without solar panels or a battery is not shown a page of zeros
+  const hasSolar = !!cfg.solar
+  const hasRates = hasSolar || !!cfg.autonomy || !!cfg.selfConsumption
+  const hasBattery = !!cfg.battery
+  const hasStats = hasSolar || !!cfg.grid
+  // the row shares its width between the blocks shown (two gauges count for two)
+  const blocks = (hasRates ? 2 : 0) + (hasBattery ? 1 : 0) + (hasStats ? 1 : 0)
 
   const autonomySensor = numericState(useEntity(cfg.autonomy)) ?? 0
   const selfSensor = numericState(useEntity(cfg.selfConsumption)) ?? 0
@@ -29,18 +37,28 @@ export function EnergyPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.top}>
-        <RingGauge label={t('energy.autonomy')} value={day?.autonomy ?? autonomySensor} />
-        <RingGauge label={t('energy.selfConsumption')} value={day?.selfConsumption ?? selfSensor} />
-        <BatteryCard title={t('energy.battery')} kwh={decimal(batteryKwh)} note={capacity ? t('energy.capacity', { n: capacity }) : (cfg.batteryNote ?? '')} level={level} percent={percent} />
-        <div className={styles.stats}>
-          <PowerStat title={t('energy.solar')} icon="solar_power" tone="accent" value={decimal(solarNow)} unit="kW" detail={t('energy.today', { n: decimal(day ? sumKwh(day.solar) : 0) })} />
-          <PowerStat title={t('energy.grid')} icon="electric_bolt" tone="blue" value={decimal(gridNow)} unit="kW" detail={t('energy.today', { n: decimal(day ? sumKwh(day.grid) : 0) })} />
+      {blocks > 0 && (
+        <div className={styles.top} style={{ '--blocks': blocks } as CSSProperties}>
+          {hasRates && <RingGauge label={t('energy.autonomy')} value={day?.autonomy ?? autonomySensor} />}
+          {hasRates && <RingGauge label={t('energy.selfConsumption')} value={day?.selfConsumption ?? selfSensor} />}
+          {hasBattery && (
+            <BatteryCard title={t('energy.battery')} kwh={decimal(batteryKwh)} note={capacity ? t('energy.capacity', { n: capacity }) : (cfg.batteryNote ?? '')} level={level} percent={percent} />
+          )}
+          {hasStats && (
+            <div className={styles.stats}>
+              {hasSolar && (
+                <PowerStat title={t('energy.solar')} icon="solar_power" tone="accent" value={decimal(solarNow)} unit="kW" detail={t('energy.today', { n: decimal(day ? sumKwh(day.solar) : 0) })} />
+              )}
+              {cfg.grid && (
+                <PowerStat title={t('energy.grid')} icon="electric_bolt" tone="blue" value={decimal(gridNow)} unit="kW" detail={t('energy.today', { n: decimal(day ? sumKwh(day.grid) : 0) })} />
+              )}
+            </div>
+          )}
         </div>
-      </div>
+      )}
       <EnergyChart
         title={t('energy.chartTitle')}
-        productionLabel={t('energy.production')}
+        productionLabel={hasSolar ? t('energy.production') : undefined}
         consumptionLabel={t('energy.consumption')}
         scaleLabel={`${chart.maxKw} kW`}
         production={chart.production}

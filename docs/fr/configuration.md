@@ -112,6 +112,8 @@ Tout est facultatif : `solar`, `grid`, `green`, `charge`, `discharge` (capteurs 
 `batteryCapacityKwh` (nombre ; à omettre pour une batterie virtuelle), `batteryNote` (texte affiché à la place),
 `batteryScaleKwh` (sans capacité : les kWh pour lesquels la carte paraît pleine, son fond dessinant le niveau ; 100 par défaut),
 `autonomy`, `selfConsumption` (capteurs en % instantanés).
+Seuls les blocs configurés s'affichent, et la rangée du haut se partage entre eux : sans `solar`, `autonomy` ni `selfConsumption`, pas de jauges ;
+sans `battery`, pas de batterie ; sans `solar`, le graphique ne trace que la consommation.
 
 ## outdoor — l'extérieur (bloc facultatif)
 

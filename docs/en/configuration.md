@@ -112,6 +112,8 @@ All optional: `solar`, `grid`, `green`, `charge`, `discharge` (cumulative kWh se
 `batteryCapacityKwh` (number; leave out for a virtual battery), `batteryNote` (text shown instead),
 `batteryScaleKwh` (without a capacity: the kWh at which the card looks full, its background drawing the level; default 100),
 `autonomy`, `selfConsumption` (live % sensors).
+Only what is configured is shown, and the top row is shared between them: without `solar`, `autonomy` and `selfConsumption`, no gauges;
+without `battery`, no battery; without `solar`, the chart only draws the consumption.
 
 ## outdoor (optional block)
 
