@@ -2,7 +2,8 @@ import styles from './EnergyChart.module.css'
 
 export interface EnergyChartProps {
   title: string
-  productionLabel: string
+  /** Omit for a home without production: only consumption is drawn. */
+  productionLabel?: string
   consumptionLabel: string
   scaleLabel: string
   /** SVG paths in a 824 × 230 box */
@@ -22,10 +23,12 @@ export function EnergyChart(p: EnergyChartProps) {
     <div className={styles.card}>
       <div className={styles.legend}>
         <span className={styles.title}>{p.title}</span>
-        <span className={styles.key}>
-          <span className={styles.swatchProd} />
-          {p.productionLabel}
-        </span>
+        {p.productionLabel && (
+          <span className={styles.key}>
+            <span className={styles.swatchProd} />
+            {p.productionLabel}
+          </span>
+        )}
         <span className={styles.key}>
           <span className={styles.swatchCons} />
           {p.consumptionLabel}
@@ -35,8 +38,8 @@ export function EnergyChart(p: EnergyChartProps) {
       <div className={styles.plot}>
         <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className={styles.svg}>
           <path d={`M0 0 H${width} M0 ${(height / 3).toFixed(1)} H${width} M0 ${((height * 2) / 3).toFixed(1)} H${width} M0 ${height} H${width}`} className={styles.grid} />
-          <path d={p.area} className={styles.area} />
-          <path d={p.production} pathLength={1} className={styles.prod} />
+          {p.productionLabel && <path d={p.area} className={styles.area} />}
+          {p.productionLabel && <path d={p.production} pathLength={1} className={styles.prod} />}
           <path d={p.consumption} pathLength={1} className={styles.cons} />
           <path d={p.now} className={styles.now} />
         </svg>
