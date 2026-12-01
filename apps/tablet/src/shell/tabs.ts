@@ -18,6 +18,8 @@ const ALL: { id: ViewId; label: MessageKey; icon: string }[] = [
 ]
 
 const ENABLED: Partial<Record<ViewId, boolean>> = {
+  // the Lighting screen also holds the scenes
+  lights: config.lighting.lights.length > 0 || config.lighting.scenes.length > 0,
   cinema: !!config.home.cinema || !!config.movies,
   gaming: !!config.gaming,
   music: !!config.music,

@@ -1,6 +1,6 @@
 # What each screen needs
 
-A screen appears when its part of `paddock.yaml` is filled in. Home, Lighting and Shutters are always there;
+A screen appears when its part of `paddock.yaml` is filled in. Home and Shutters are always there, Lighting as soon as there is a light or a scene;
 the others are optional. This page says what each one expects from Home Assistant.
 
 | Screen | Setting | Needs in Home Assistant |

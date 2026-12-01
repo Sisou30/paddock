@@ -38,15 +38,20 @@ export function QuickActionsWidget() {
     done.hold('off', true, 1800)
   }
 
+  // nothing it could turn off: no lights, no cinema, no music
+  const canTurnOff = lights.length > 0 || !!config.home.cinema || !!config.music
+
   return (
     <>
-      <QuickAction
-        icon="power_settings_new"
-        label={t('quick.allOff')}
-        detail={offDone ? t('quick.done') : devicesOn ? t('quick.devicesOn', { n: devicesOn }) : t('quick.nothingOn')}
-        state={offDone ? 'done' : devicesOn ? 'ready' : 'quiet'}
-        onPress={allOff}
-      />
+      {canTurnOff && (
+        <QuickAction
+          icon="power_settings_new"
+          label={t('quick.allOff')}
+          detail={offDone ? t('quick.done') : devicesOn ? t('quick.devicesOn', { n: devicesOn }) : t('quick.nothingOn')}
+          state={offDone ? 'done' : devicesOn ? 'ready' : 'quiet'}
+          onPress={allOff}
+        />
+      )}
       <QuickAction
         icon="blinds_closed"
         label={t('quick.closeCovers')}
