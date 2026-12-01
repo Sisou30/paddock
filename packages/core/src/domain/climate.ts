@@ -12,6 +12,10 @@ export interface Thermostat {
   preset: string | null
   /** The thermostat has no target temperature: it is driven with presets (comfort, eco…). */
   usesPresets: boolean
+  /** It can be given a target temperature. */
+  setsTemperature: boolean
+  /** The modes it has (heat, off, auto…), as Home Assistant names them. */
+  modes: string[]
 }
 
 /** Presets shown, in this order, when the thermostat supports them. */
@@ -25,6 +29,7 @@ const SUPPORTS_TARGET_TEMPERATURE = 1
 export function toThermostat(entity: HassEntity | undefined, sensor?: HassEntity, previousTarget = 19): Thermostat {
   const a = entity?.attributes ?? {}
   const presets: string[] = Array.isArray(a.preset_modes) ? a.preset_modes : []
+  const setsTemperature = !!entity && !!((a.supported_features ?? 0) & SUPPORTS_TARGET_TEMPERATURE)
   return {
     available: isAvailable(entity),
     mode: entity?.state ?? 'off',
@@ -35,7 +40,9 @@ export function toThermostat(entity: HassEntity | undefined, sensor?: HassEntity
     max: a.max_temp ?? RULER.max,
     presets,
     preset: a.preset_mode ?? null,
-    usesPresets: !!entity && !((a.supported_features ?? 0) & SUPPORTS_TARGET_TEMPERATURE) && presets.length > 0,
+    usesPresets: !!entity && !setsTemperature && presets.length > 0,
+    setsTemperature,
+    modes: Array.isArray(a.hvac_modes) ? a.hvac_modes : [],
   }
 }
 

@@ -4,12 +4,14 @@ import {
   actionFor,
   activeDays,
   automationProblems,
+  availablePresets,
   conditionKinds,
   conditionOf,
   conditionStates,
   COVER_POSITIONS,
   deviceConditionFor,
   deviceConditions,
+  heatTemperature,
   matchOf,
   MAX_DEVICE_CONDITIONS,
   MAX_SENSOR_CONDITIONS,
@@ -32,12 +34,13 @@ import {
   type Weekday,
 } from '@paddock/core'
 import { config } from '../config'
-import { t } from '../i18n'
+import { decimal, t } from '../i18n'
 import { deleteAutomation, saveAutomation } from '../stores/automations.store'
-import { automationSensorList, sensorName, sensorStateText } from './automationTexts'
+import { useThermostat } from '../stores/climate.store'
+import { automationSensorList, presetLabel, sensorName, sensorStateText } from './automationTexts'
 import styles from './AutomationEditor.module.css'
 
-const ICONS = ['bolt', 'logout', 'login', 'bedtime', 'wb_sunny', 'wb_twilight', 'schedule', 'blinds', 'lightbulb', 'valve', 'park', 'movie', 'flight_takeoff', 'home']
+const ICONS = ['bolt', 'logout', 'login', 'bedtime', 'wb_sunny', 'wb_twilight', 'schedule', 'blinds', 'lightbulb', 'local_fire_department', 'valve', 'park', 'movie', 'flight_takeoff', 'home']
 const DAYS: Weekday[] = [0, 1, 2, 3, 4, 5, 6]
 const OFFSETS = [-60, -30, -15, 0, 15, 30, 60]
 
@@ -93,6 +96,9 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
   const groups = [...new Set(devices.map((d) => d.group))]
   // the sensors paddock.yaml names: a presence detector, a person seen by a camera…
   const sensors = automationSensorList()
+  // what the heating accepts (its modes, presets or a temperature) is only known while it answers
+  const thermostat = useThermostat()
+  const heating = thermostat?.available ? thermostat : null
 
   const setTrigger = (next: Trigger) => setDraft(withTrigger(draft, next))
   // presence is counted over the people of the configuration: without them such a condition would never hold
@@ -147,6 +153,8 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
     const refused = await saveAutomation({ ...draft, name: draft.name.trim() })
     setSaving(false)
     if (!refused) return onClose()
+    // an integration from before the heating does not know the thermostat as a device
+    if (refused === 'device' && draft.actions.some((a) => devices.find((d) => d.entity === a.entity)?.kind === 'climate')) return setError(t('automations.problem.heatingOutdated'))
     // an integration from before sensors refuses the trigger or the condition it does not know
     if (usesSensor && (refused === 'trigger' || refused === 'conditions')) return setError(t('automations.problem.sensorsOutdated'))
     if (refused === 'sensor') return setError(t('automations.problem.sensorGone'))
@@ -390,6 +398,63 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
                       )
                     }
                     const current = actionFor(draft, device.entity)
+                    if (device.kind === 'climate') {
+                      // only the modes the thermostat has; switching it off is always possible
+                      const modes = choices(device).filter((o) => o.do === 'off' || !heating || heating.modes.includes(o.do))
+                      const presets = heating?.usesPresets ? availablePresets(heating) : []
+                      const degrees = heating?.setsTemperature ? heating : null
+                      const heats = current?.do === 'heat'
+                      // a preset or a temperature saved earlier stays shown, even if the thermostat no longer says it has it
+                      const offered = [...new Set([...presets, ...(heats && current.preset ? [current.preset] : [])])]
+                      const asked = heats && current.value !== undefined ? current.value : null
+                      const step = (dir: 1 | -1) => {
+                        const from = asked ?? degrees?.target ?? 20
+                        setDraft(withAction(draft, device.entity, { do: 'heat', value: heatTemperature(asked === null ? from : from + dir * 0.5, degrees?.min, degrees?.max) }))
+                      }
+                      return (
+                        <div key={device.entity} className={current ? `${styles.device} ${styles.deviceOn} ${styles.deviceTall}` : `${styles.device} ${styles.deviceTall}`}>
+                          <Icon name={device.icon} size={22} filled={!!current} />
+                          <span className={styles.deviceName}>{device.name}</span>
+                          <ChipChoice
+                            options={modes}
+                            selected={modes.filter((o) => sameAction(current, o.do)).map((o) => o.id)}
+                            onPress={(id) => {
+                              const o = modes.find((x) => x.id === id)!
+                              if (sameAction(current, o.do)) return setDraft(withAction(draft, device.entity, null))
+                              if (o.do !== 'heat') return setDraft(withAction(draft, device.entity, { do: o.do }))
+                              // heating starts with a setting: comfort when it has presets, else the temperature it is set to
+                              const preset = presets.includes('comfort') ? 'comfort' : presets[0]
+                              setDraft(withAction(draft, device.entity, { do: 'heat', preset, value: !preset && degrees ? heatTemperature(degrees.target, degrees.min, degrees.max) : undefined }))
+                            }}
+                          />
+                          {heats && offered.length > 0 && (
+                            <div className={styles.setting}>
+                              <span className={styles.settingName}>{t('automations.heat.preset')}</span>
+                              <ChipChoice
+                                options={offered.map((preset) => ({ id: preset, label: presetLabel(preset) }))}
+                                selected={current.preset ? [current.preset] : []}
+                                // a second press leaves the heating on the setting it has
+                                onPress={(preset) => setDraft(withAction(draft, device.entity, { do: 'heat', preset: current.preset === preset ? undefined : preset }))}
+                              />
+                            </div>
+                          )}
+                          {heats && offered.length === 0 && (degrees || asked !== null) && (
+                            <div className={styles.setting}>
+                              <span className={styles.settingName}>{t('automations.heat.temperature')}</span>
+                              <div className={styles.stepper}>
+                                <button className={styles.step} aria-label={t('automations.heat.less')} onClick={() => step(-1)}>
+                                  <Icon name="remove" size={20} />
+                                </button>
+                                <span className={styles.degrees}>{asked === null ? t('automations.heat.unchanged') : t('automations.heat.degrees', { n: decimal(asked) })}</span>
+                                <button className={styles.step} aria-label={t('automations.heat.more')} onClick={() => step(1)}>
+                                  <Icon name="add" size={20} />
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )
+                    }
                     const options = choices(device)
                     return (
                       <div key={device.entity} className={current ? `${styles.device} ${styles.deviceOn}` : styles.device}>

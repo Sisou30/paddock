@@ -186,6 +186,57 @@
   color: var(--pd-text);
 }
 
+/* the heating: its modes on the first line, what it is asked for under them */
+.deviceTall {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+.setting {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0 4px 34px;
+}
+
+.settingName {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pd-text-3);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.step {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--pd-control);
+  color: var(--pd-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.step:active {
+  transform: scale(0.94);
+}
+
+.degrees {
+  min-width: 84px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--pd-text);
+  font-variant-numeric: tabular-nums;
+}
+
 .deviceName {
   flex: 1;
   min-width: 90px;
@@ -303,4 +354,12 @@
 
 :global([data-pd-layout='phone']) .count {
   display: none;
+}
+
+/* the setting of the heating goes under its name, on the whole width */
+:global([data-pd-layout='phone']) .setting {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-left: 0;
 }

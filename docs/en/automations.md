@@ -36,7 +36,7 @@ switch the hallway on. *At 22:00, only if the garage door is open*: close it.
 | **Nobody is home** / **Someone is home** | Counted over the people listed under `people` in `paddock.yaml`. With nobody in that file, the condition is not offered. |
 | **It is daytime** / **It is dark** | The sun above or below the horizon, at the position of the home in Home Assistant. |
 | **Between two times** | From the first to the second; *22:00 → 06:00* goes through midnight. |
-| **Device or sensor…** | The list of devices switches to "Only if these devices are…": *On* or *Off* for a light or a device, *Open* or *Closed* for a shutter, the gate or the garage door. Eight devices at most. **Back to actions** returns the list to what the devices do. |
+| **Device or sensor…** | The list of devices switches to "Only if these devices are…": *On* or *Off* for a light, a device or the heating, *Open* or *Closed* for a shutter, the gate or the garage door. Eight devices at most. **Back to actions** returns the list to what the devices do. |
 
 - **All of them** or **At least one**: from two conditions on, you choose whether all are needed
   (*nobody is home AND it is dark*) or one is enough (*nobody is home OR the living-room shutter is open*).
@@ -73,6 +73,7 @@ Changing an automation resets the delays that are running.
 
 | Device | Choices |
 |---|---|
+| Heating (the thermostat of `home.climate`) | Heat, Auto (its own programme), turn off. With *Heat*: one of its presets (Frost, Eco, Comfort, Boost) or a temperature, whichever the thermostat accepts. |
 | Lights, outdoor devices, the amplifier | Turn on, turn off |
 | Shutters | Open, ajar (20 %), 50 %, close |
 | Scenes | Activate |
@@ -80,6 +81,10 @@ Changing an automation resets the delays that are running.
 
 Only devices already in `paddock.yaml` are offered. An automation can close the gate but never open it:
 nothing opens the house on its own.
+
+*Office, Wednesdays at 06:30*: Heat, Comfort. With an end time, the heating that was started stops at the end of
+the range (and a heating stopped for the range heats again afterwards, with the setting it has). As a condition,
+the heating is *On* in any of its modes but off.
 
 ## Good to know
 
@@ -89,5 +94,5 @@ nothing opens the house on its own.
   automations keep working next to them.
 - If Home Assistant is stopped at the time a schedule should run, that run is skipped.
 - Any signed-in screen can create and change them: see [security.md](security.md).
-- They need version 0.4.0 or later of the integration, 0.5.0 for conditions and 0.7.0 for sensors (restart Home
+- They need version 0.4.0 or later of the integration, 0.5.0 for conditions, 0.7.0 for sensors and 0.8.0 for the heating (restart Home
   Assistant after updating it). With an older integration, the interface says that the conditions were not kept.

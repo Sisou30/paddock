@@ -7,6 +7,7 @@ import { AutomationEditor } from './AutomationEditor'
 /** Devices automations can act on, with the translated names of the families that have no room. */
 export const automationDevices = () =>
   automatableDevices(config, {
+    heating: t('automations.group.heating'),
     scenes: t('automations.group.scenes'),
     outdoor: t('automations.group.outdoor'),
     cinema: t('automations.group.amplifier'),

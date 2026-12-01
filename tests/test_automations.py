@@ -499,3 +499,30 @@ async def test_automations_survive_a_restart(hass, hass_ws_client, paddock, hass
     with patch("custom_components.paddock._read", return_value=CONFIG):
         assert await hass.config_entries.async_setup(paddock.entry_id)
     assert [i["name"] for i in hass.data["paddock"]["automations"].items] == ["Pool pump"]
+
+
+HEATED_HOME = {**CONFIG, "home": {**CONFIG["home"], "climate": {"entity": "climate.office", "name": "Office heating"}}}
+
+
+async def test_on_wednesdays_the_office_is_heated_from_half_past_six(hass, hass_ws_client, paddock, freezer):
+    modes = async_mock_service(hass, "climate", "set_hvac_mode")
+    presets = async_mock_service(hass, "climate", "set_preset_mode")
+    client = await hass_ws_client(hass)
+    freezer.move_to(datetime(2026, 6, 2, 6, 0, 0, tzinfo=dt_util.DEFAULT_TIME_ZONE))
+    heating = {"name": "Office, Wednesday", "trigger": {"type": "time", "at": "06:30", "days": [2]}, "actions": [{"entity": "climate.office", "do": "heat", "preset": "comfort"}]}
+
+    # the thermostat is not in paddock.yaml: refused
+    assert (await save(client, heating))["error"]["message"] == "device"
+    with patch("custom_components.paddock._read", return_value=HEATED_HOME):
+        saved = await save(client, heating)
+        assert saved["result"]["actions"] == [{"entity": "climate.office", "do": "heat", "preset": "comfort"}]
+
+        # 2 June 2026 is a Tuesday: nothing; the 3rd is the Wednesday; nothing more on the Thursday
+        for day, expected in ((2, 0), (3, 1), (4, 1)):
+            moment = datetime(2026, 6, day, 6, 30, 0, tzinfo=dt_util.DEFAULT_TIME_ZONE)
+            freezer.move_to(moment)
+            async_fire_time_changed(hass, moment)
+            await hass.async_block_till_done()
+            assert len(modes) == expected, moment
+    assert modes[0].data == {"entity_id": "climate.office", "hvac_mode": "heat"}
+    assert presets[0].data == {"entity_id": "climate.office", "preset_mode": "comfort"}

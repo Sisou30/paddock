@@ -341,3 +341,82 @@ def test_what_a_change_of_a_sensor_means():
     assert sensor_event("on", "on") is None
     # it stopped answering, or it is seen for the first time: no change to tell
     assert sensor_event("on", "unavailable") is None and sensor_event(None, "on") is None and sensor_event("off", None) is None
+
+
+HEATED = {**CONFIG, "home": {**CONFIG["home"], "climate": {"entity": "climate.office", "name": "Office heating"}}}
+HEATING = allowed_entities(HEATED)
+OFFICE = "climate.office"
+
+
+def test_the_thermostat_of_the_home_can_heat_follow_its_programme_or_stop():
+    assert HEATING[OFFICE] == {"heat", "auto", "off"}
+    assert OFFICE not in ALLOWED
+    # a thermostat that is not a climate entity has no modes to set
+    assert "switch.heater" not in allowed_entities({"home": {"climate": {"entity": "switch.heater"}}})
+    # asked like a light: on or off
+    assert device_states(HEATING[OFFICE]) == ("on", "off")
+
+
+def test_heating_keeps_a_preset_or_a_temperature():
+    def kept(action):
+        return clean(automation(actions=[{"entity": OFFICE, **action}]), HEATING)["actions"][0]
+
+    assert kept({"do": "heat"}) == {"entity": OFFICE, "do": "heat"}
+    assert kept({"do": "heat", "preset": "comfort"}) == {"entity": OFFICE, "do": "heat", "preset": "comfort"}
+    assert kept({"do": "heat", "value": 20.3}) == {"entity": OFFICE, "do": "heat", "value": 20.5}
+    # nothing more is kept once it is switched off or left to its programme
+    assert kept({"do": "off", "preset": "comfort", "value": 20}) == {"entity": OFFICE, "do": "off"}
+    assert kept({"do": "auto", "value": 20}) == {"entity": OFFICE, "do": "auto"}
+
+
+@pytest.mark.parametrize(
+    "action, code",
+    [
+        ({"do": "on"}, "device"),
+        ({"do": "heat", "value": 60}, "temperature"),
+        ({"do": "heat", "value": "20"}, "temperature"),
+        ({"do": "heat", "value": True}, "temperature"),
+        ({"do": "heat", "preset": "comfort; rm"}, "preset"),
+        ({"do": "heat", "preset": 3}, "preset"),
+    ],
+)
+def test_heating_is_refused(action, code):
+    with pytest.raises(Invalid, match=code):
+        clean(automation(actions=[{"entity": OFFICE, **action}]), HEATING)
+    # and a light cannot be asked to heat
+    with pytest.raises(Invalid, match="device"):
+        clean(automation(actions=[{"entity": "light.living_room", "do": "heat"}]), HEATING)
+
+
+def test_heating_sets_the_mode_then_what_it_is_asked_for():
+    assert service_calls([{"entity": OFFICE, "do": "heat", "preset": "comfort"}], HEATING) == [
+        ("climate", "set_hvac_mode", {"entity_id": OFFICE, "hvac_mode": "heat"}),
+        ("climate", "set_preset_mode", {"entity_id": OFFICE, "preset_mode": "comfort"}),
+    ]
+    assert service_calls([{"entity": OFFICE, "do": "heat", "value": 20.5}, {"entity": "light.living_room", "do": "on"}], HEATING) == [
+        ("homeassistant", "turn_on", {"entity_id": ["light.living_room"]}),
+        ("climate", "set_hvac_mode", {"entity_id": OFFICE, "hvac_mode": "heat"}),
+        ("climate", "set_temperature", {"entity_id": OFFICE, "temperature": 20.5}),
+    ]
+    assert service_calls([{"entity": OFFICE, "do": "auto"}], HEATING) == [("climate", "set_hvac_mode", {"entity_id": OFFICE, "hvac_mode": "auto"})]
+    assert service_calls([{"entity": OFFICE, "do": "off"}], HEATING) == [("climate", "set_hvac_mode", {"entity_id": OFFICE, "hvac_mode": "off"})]
+    # taken out of paddock.yaml, it is left alone
+    assert service_calls([{"entity": OFFICE, "do": "heat"}], ALLOWED) == []
+
+
+def test_the_end_of_a_range_stops_the_heating_it_started_and_the_reverse():
+    off = [("climate", "set_hvac_mode", {"entity_id": OFFICE, "hvac_mode": "off"})]
+    assert service_calls([{"entity": OFFICE, "do": "heat", "preset": "comfort"}], HEATING, reverse=True) == off
+    assert service_calls([{"entity": OFFICE, "do": "auto"}], HEATING, reverse=True) == off
+    # stopped for a while, it heats again with the setting it has
+    assert service_calls([{"entity": OFFICE, "do": "off"}], HEATING, reverse=True) == [("climate", "set_hvac_mode", {"entity_id": OFFICE, "hvac_mode": "heat"})]
+
+
+def test_the_heating_is_on_in_any_mode_but_off():
+    on = [{"type": "device", "entity": OFFICE, "state": "on"}]
+    off = [{"type": "device", "entity": OFFICE, "state": "off"}]
+    for state, expected in (("heat", True), ("auto", True), ("off", False), ("unavailable", False)):
+        assert conditions_met(on, 1, True, 600, {OFFICE: state}) is expected
+    assert conditions_met(off, 1, True, 600, {OFFICE: "off"}) is True
+    assert conditions_met(off, 1, True, 600, {OFFICE: "heat"}) is False
+    assert conditions_met(off, 1, True, 600, {OFFICE: "unavailable"}) is False

@@ -37,7 +37,7 @@ Un horaire peut porter une ou plusieurs conditions, vérifiées au moment où il
 | **Personne à la maison** / **Quelqu'un à la maison** | Compté sur les personnes de `people` dans `paddock.yaml`. Sans personne dans ce fichier, la condition n'est pas proposée. |
 | **Il fait jour** / **Il fait nuit** | Le soleil au-dessus ou au-dessous de l'horizon, à la position de la maison dans Home Assistant. |
 | **Entre deux heures** | De la première à la seconde ; *22:00 → 06:00* passe par minuit. |
-| **Appareil ou capteur…** | La liste des appareils passe en mode « Seulement si ces appareils sont… » : *Allumé* ou *Éteint* pour une lumière ou un appareil, *Ouvert* ou *Fermé* pour un volet, le portail ou la porte de garage. Huit appareils au plus. **Retour aux actions** ramène la liste à ce que font les appareils. |
+| **Appareil ou capteur…** | La liste des appareils passe en mode « Seulement si ces appareils sont… » : *Allumé* ou *Éteint* pour une lumière, un appareil ou le chauffage, *Ouvert* ou *Fermé* pour un volet, le portail ou la porte de garage. Huit appareils au plus. **Retour aux actions** ramène la liste à ce que font les appareils. |
 
 - **Toutes à la fois** ou **Au moins une** : à partir de deux conditions, vous choisissez s'il les faut toutes
   (*personne à la maison ET il fait nuit*) ou si une seule suffit (*personne à la maison OU volet du salon ouvert*).
@@ -74,6 +74,7 @@ Modifier une automatisation remet à zéro les délais en cours.
 
 | Appareil | Choix |
 |---|---|
+| Chauffage (le thermostat de `home.climate`) | Chauffer, Auto (son propre programme), éteindre. Avec *Chauffer* : un de ses réglages (Hors-gel, Éco, Confort, Boost) ou une température, selon ce que le thermostat accepte. |
 | Lumières, appareils extérieurs, ampli | Allumer, éteindre |
 | Volets | Ouvrir, entrouvert (20 %), 50 %, fermer |
 | Scènes | Activer |
@@ -81,6 +82,10 @@ Modifier une automatisation remet à zéro les délais en cours.
 
 Seuls les appareils déjà présents dans `paddock.yaml` sont proposés. Une automatisation peut fermer le portail
 mais jamais l'ouvrir : rien n'ouvre la maison tout seul.
+
+*Bureau, le mercredi à 06:30* : Chauffer, Confort. Avec une heure de fin, le chauffage démarré s'arrête à la fin
+de la plage (et un chauffage arrêté pour la plage rechauffe ensuite, avec le réglage qu'il a). Comme condition,
+le chauffage est *Allumé* dans tous ses modes sauf l'arrêt.
 
 ## Bon à savoir
 
@@ -90,5 +95,5 @@ mais jamais l'ouvrir : rien n'ouvre la maison tout seul.
   Celles de Home Assistant continuent de fonctionner à côté.
 - Si Home Assistant est arrêté à l'heure d'un horaire, cette exécution est sautée.
 - Tout écran connecté peut les créer et les modifier : voir [security.md](security.md).
-- Il faut la version 0.4.0 ou plus de l'intégration, la 0.5.0 pour les conditions et la 0.7.0 pour les capteurs
+- Il faut la version 0.4.0 ou plus de l'intégration, la 0.5.0 pour les conditions, la 0.7.0 pour les capteurs et la 0.8.0 pour le chauffage
   (redémarrez Home Assistant après la mise à jour). Avec une intégration plus ancienne, l'interface prévient que les conditions n'ont pas été gardées.

@@ -1,6 +1,7 @@
-import { activeDays, automationSensors, matchOf, type AutomatableDevice, type Automation, type AutomationSensor, type Trigger } from '@paddock/core'
+import { activeDays, automationSensors, matchOf, type AutomatableDevice, type Automation, type AutomationAction, type AutomationSensor, type Trigger } from '@paddock/core'
 import { config } from '../config'
-import { t } from '../i18n'
+import { decimal, t } from '../i18n'
+import type { MessageKey } from '../i18n/fr'
 
 /** Sensors automations can use, with the names of those that have none of their own ("Presence Office"). */
 export const automationSensorList = (): AutomationSensor[] =>
@@ -63,19 +64,38 @@ export function whenText(trigger: Trigger): string {
   return `${daysText(trigger)}\u00a0· ${momentText(trigger)}`
 }
 
-/** One device: "Pump · Turn on"; several: "3 shutters · 2 lights". */
+/** A preset of the thermostat in words: "Comfort"; one the interface has no word for keeps its own name. */
+export function presetLabel(preset: string): string {
+  const key = `preset.${preset}` as MessageKey
+  const label = t(key)
+  return label === key ? preset.charAt(0).toUpperCase() + preset.slice(1) : label
+}
+
+/** What the heating is asked for: "Comfort", "20.5°", "Heat", "Auto", "Turn off". */
+export function heatText(action: Pick<AutomationAction, 'do' | 'value' | 'preset'>): string {
+  if (action.do !== 'heat') return t(`automations.do.${action.do}`)
+  if (action.preset) return presetLabel(action.preset)
+  return action.value !== undefined ? t('automations.heat.degrees', { n: decimal(action.value) }) : t('automations.do.heat')
+}
+
+/** One device: "Pump · Turn on", "Office heating · Comfort"; several: "3 shutters · 2 lights". */
 export function whatText(automation: Automation, devices: AutomatableDevice[]): string {
   const known = automation.actions.map((a) => ({ action: a, device: devices.find((d) => d.entity === a.entity) })).filter((x) => x.device)
   if (!known.length) return t('automations.nothing')
   if (known.length === 1) {
     const { action, device } = known[0]
-    const what = action.do === 'position' ? t((action.value ?? 0) <= 20 ? 'automations.do.ajar' : 'automations.do.position', { n: action.value ?? 0 }) : t(`automations.do.${action.do}`)
+    const what =
+      device!.kind === 'climate'
+        ? heatText(action)
+        : action.do === 'position'
+          ? t((action.value ?? 0) <= 20 ? 'automations.do.ajar' : 'automations.do.position', { n: action.value ?? 0 })
+          : t(`automations.do.${action.do}`)
     return `${device!.name} · ${what}`
   }
   const count = (kinds: AutomatableDevice['kind'][]) => known.filter((x) => kinds.includes(x.device!.kind)).length
   const parts: string[] = []
   if (count(['cover', 'gate'])) parts.push(t('automations.covers', { n: count(['cover', 'gate']) }))
   if (count(['light'])) parts.push(t('automations.lights', { n: count(['light']) }))
-  if (count(['switch', 'scene'])) parts.push(t('automations.others', { n: count(['switch', 'scene']) }))
+  if (count(['switch', 'scene', 'climate'])) parts.push(t('automations.others', { n: count(['switch', 'scene', 'climate']) }))
   return parts.join(' · ')
 }

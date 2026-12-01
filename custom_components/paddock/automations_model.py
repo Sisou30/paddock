@@ -23,13 +23,14 @@ and sensors (one per device, one per sensor).
   presence  nobody_home · someone_home (counted over the people of paddock.yaml)
   sun       day · night (the sun above or below the horizon)
   time      from `after` to `before`; "22:00" to "06:00" goes through midnight
-  device    a device of paddock.yaml is on / off (lights, switches) or open / closed (shutters, the gate)
+  device    a device of paddock.yaml is on / off (lights, switches, the heating) or open / closed (shutters, the gate)
   sensor    a sensor of paddock.yaml is on (it detects) / off
 Sensors are those paddock.yaml names: `automations.sensors`, the presence detectors of the lights, the "person"
 sensors of the cameras. An automation cannot listen to anything else.
 The end of a time range is not checked again: it runs when the start ran.
 
-Actions: on, off (lights, switches), open, close, position (shutters), scene.
+Actions: on, off (lights, switches), open, close, position (shutters), scene, and for the thermostat of the home
+(`home.climate`): heat (with `preset`: one of its presets, or `value`: a temperature), auto, off.
 The same shapes are described for the interface in packages/core/src/domain/automations.ts: change both.
 """
 
@@ -46,6 +47,9 @@ MAX_ACTIONS = 60
 MAX_OFFSET = 180
 SENSOR_DOMAINS = ("binary_sensor", "input_boolean")
 MAX_SENSOR_DELAY = 120
+# what the heating can be asked for: a temperature on the half degree, or one of its presets by name
+HEAT_MIN, HEAT_MAX = 5, 35
+PRESET = re.compile(r"^[A-Za-z0-9_ ]{1,32}$")
 
 
 class Invalid(ValueError):
@@ -83,6 +87,9 @@ def allowed_entities(config: dict[str, Any] | None) -> dict[str, set[str]]:
         add(device.get("entity"), "on", "off")
     home = block(config.get("home"))
     add(block(home.get("cinema")).get("amplifier"), "on", "off")
+    climate = block(home.get("climate")).get("entity")
+    if isinstance(climate, str) and climate.startswith("climate."):
+        add(climate, "heat", "auto", "off")
     gate = block(home.get("gate")).get("entity")
     if isinstance(gate, str):
         out.pop(gate, None)
@@ -260,6 +267,16 @@ def _action(value: Any, allowed: dict[str, set[str]]) -> dict[str, Any]:
         if not isinstance(position, int) or isinstance(position, bool) or not 0 <= position <= 100:
             raise Invalid("position")
         out["value"] = position
+    if do == "heat":
+        temperature, preset = value.get("value"), value.get("preset")
+        if temperature is not None:
+            if not isinstance(temperature, (int, float)) or isinstance(temperature, bool) or not HEAT_MIN <= temperature <= HEAT_MAX:
+                raise Invalid("temperature")
+            out["value"] = round(temperature * 2) / 2
+        if preset is not None:
+            if not isinstance(preset, str) or not PRESET.match(preset):
+                raise Invalid("preset")
+            out["preset"] = preset
     return out
 
 
@@ -309,12 +326,23 @@ def service_calls(actions: list[dict[str, Any]], allowed: dict[str, set[str]], r
     """Home Assistant service calls for the actions still allowed today.
 
     reverse: the end of a time range — what was switched on goes off and the reverse; shutters and scenes are left alone.
+    The heating that was started stops, and the one that was stopped heats again, with the setting it has.
     """
     groups: dict[tuple[str, str], list[str]] = {}
     out: list[Call] = []
     for action in actions:
         entity, do = action["entity"], action["do"]
         if do not in allowed.get(entity, ()):
+            continue
+        if "heat" in allowed[entity]:
+            # a thermostat: its mode first (many ignore a setting while off), then what it is asked for
+            mode = do if not reverse else "heat" if do == "off" else "off"
+            out.append(("climate", "set_hvac_mode", {"entity_id": entity, "hvac_mode": mode}))
+            if do == "heat" and not reverse:
+                if "preset" in action:
+                    out.append(("climate", "set_preset_mode", {"entity_id": entity, "preset_mode": action["preset"]}))
+                if "value" in action:
+                    out.append(("climate", "set_temperature", {"entity_id": entity, "temperature": action["value"]}))
             continue
         if reverse:
             if do not in ("on", "off"):
@@ -354,7 +382,13 @@ def _minutes(clock: str) -> int:
     return int(hour) * 60 + int(minute)
 
 
-DEVICE_HOLDS = {"on": ("on",), "off": ("off",), "open": ("open", "opening", "closing"), "closed": ("closed",)}
+# a thermostat is "on" in any of its modes but off
+DEVICE_HOLDS = {
+    "on": ("on", "heat", "auto", "cool", "heat_cool", "dry", "fan_only"),
+    "off": ("off",),
+    "open": ("open", "opening", "closing"),
+    "closed": ("closed",),
+}
 
 
 def _holds(condition: dict[str, Any], home: int | None, sun_up: bool | None, minute_of_day: int, states: dict[str, str]) -> bool:

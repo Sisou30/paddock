@@ -4,6 +4,7 @@ import {
   actionFor,
   activeDays,
   automatableDevices,
+  heatTemperature,
   automationSensors,
   automationsFor,
   automationProblems,
@@ -39,7 +40,7 @@ const config = {
   },
   outdoor: { poolDevice: { entity: 'switch.pool_pump', name: 'Pump', icon: 'valve', on: 'Filtering', off: 'Stopped' }, devices: [] },
 } as unknown as PaddockConfig
-const groups = { scenes: 'Scenes', outdoor: 'Outdoor', cinema: 'Amplifier', gate: 'Entrance' }
+const groups = { heating: 'Heating', scenes: 'Scenes', outdoor: 'Outdoor', cinema: 'Amplifier', gate: 'Entrance' }
 
 describe('automatableDevices', () => {
   const devices = automatableDevices(config, groups)
@@ -58,6 +59,18 @@ describe('automatableDevices', () => {
   it('lets an automation close the gate, never open it', () => {
     expect(devices.find((d) => d.kind === 'gate')?.choices).toEqual(['close'])
   })
+
+  it('offers the heating of the home first, to heat, leave to its own programme or switch off', () => {
+    const heated = { ...config, home: { ...config.home, climate: { entity: 'climate.office', name: 'Office heating' } } } as PaddockConfig
+    const [first, second] = automatableDevices(heated, groups)
+    expect(first).toEqual({ entity: 'climate.office', name: 'Office heating', group: 'Heating', icon: 'thermostat', kind: 'climate', choices: ['heat', 'auto', 'off'] })
+    expect(second.entity).toBe('light.desk')
+    // asked "on?" like a light: on in any mode but off
+    expect(conditionStates(first)).toEqual(['on', 'off'])
+    // a thermostat that is not a climate entity is left out
+    const other = { ...config, home: { ...config.home, climate: { entity: 'switch.heater', name: 'Heater' } } } as PaddockConfig
+    expect(automatableDevices(other, groups).some((d) => d.kind === 'climate')).toBe(false)
+  })
 })
 
 describe('editing', () => {
@@ -75,6 +88,20 @@ describe('editing', () => {
     expect(sameAction(actionFor(ajar, 'cover.living_room'), 'position', 20)).toBe(true)
     expect(sameAction(actionFor(ajar, 'cover.living_room'), 'position', 50)).toBe(false)
     expect(withAction(ajar, 'cover.living_room', null).actions).toEqual([])
+  })
+
+  it('asks the heating for a preset or a temperature, only when it heats', () => {
+    const comfort = withAction(leaving, 'climate.office', { do: 'heat', preset: 'comfort' })
+    expect(comfort.actions).toEqual([{ entity: 'climate.office', do: 'heat', preset: 'comfort' }])
+    expect(withAction(comfort, 'climate.office', { do: 'heat', value: 20.5 }).actions).toEqual([{ entity: 'climate.office', do: 'heat', value: 20.5 }])
+    // switched off or left to its programme, it is asked nothing more
+    expect(withAction(comfort, 'climate.office', { do: 'off', preset: 'comfort', value: 20 }).actions).toEqual([{ entity: 'climate.office', do: 'off' }])
+    expect(withAction(comfort, 'climate.office', { do: 'auto', value: 20 }).actions).toEqual([{ entity: 'climate.office', do: 'auto' }])
+    // on the half degree, within what the thermostat and the automations accept
+    expect(heatTemperature(20.3)).toBe(20.5)
+    expect(heatTemperature(40, 7, 30)).toBe(30)
+    expect(heatTemperature(2, 7, 30)).toBe(7)
+    expect(heatTemperature(2)).toBe(5)
   })
 
   it('treats no day and all seven days as every day', () => {

@@ -47,14 +47,22 @@ export type SingleConditionKind = Exclude<ConditionKind, 'device' | 'sensor'>
 export type DeviceCondition = Extract<Condition, { type: 'device' }>
 export type SensorCondition = Extract<Condition, { type: 'sensor' }>
 
-export type ActionKind = 'on' | 'off' | 'open' | 'close' | 'position' | 'scene'
+export type ActionKind = 'on' | 'off' | 'open' | 'close' | 'position' | 'scene' | 'heat' | 'auto'
 
 export interface AutomationAction {
   entity: string
   do: ActionKind
-  /** Shutter position in % (do: position) */
+  /** Shutter position in % (do: position), or the temperature asked of the heating in °C (do: heat) */
   value?: number
+  /** Preset asked of the heating (do: heat): "comfort", "eco"… Absent = the one it has. */
+  preset?: string
 }
+
+/** What an automation sets on a device, besides the device itself. */
+export type ActionChoice = Omit<AutomationAction, 'entity'>
+
+/** Temperatures an automation may ask of the heating (°C); the editor keeps to what the thermostat accepts. */
+export const HEAT_RANGE = { min: 5, max: 35, step: 0.5 }
 
 export interface Automation {
   /** Given by Home Assistant when first saved */
@@ -79,7 +87,7 @@ export interface AutomatableDevice {
   /** Room or family, for grouping in the editor */
   group: string
   icon: string
-  kind: 'light' | 'switch' | 'cover' | 'scene' | 'gate'
+  kind: 'light' | 'switch' | 'cover' | 'scene' | 'gate' | 'climate'
   choices: ActionKind[]
 }
 
@@ -122,12 +130,18 @@ export function automationSensors(config: PaddockConfig, names: { presence: (pla
 export const COVER_POSITIONS = [20, 50] as const
 
 /**
- * Devices of the configuration that automations may use: lights, shutters, scenes, outdoor devices, the amplifier.
+ * Devices of the configuration that automations may use: the heating, lights, shutters, scenes, outdoor devices, the amplifier.
  * The gate can be closed, never opened: nothing opens the house on its own.
  * `groups` names the families that have no room of their own.
  */
-export function automatableDevices(config: PaddockConfig, groups: { scenes: string; outdoor: string; cinema: string; gate: string }): AutomatableDevice[] {
+export function automatableDevices(
+  config: PaddockConfig,
+  groups: { heating: string; scenes: string; outdoor: string; cinema: string; gate: string },
+): AutomatableDevice[] {
   const out: AutomatableDevice[] = []
+  const climate = config.home.climate
+  // what "auto" means, and whether it takes a temperature or a preset, is the thermostat's: the editor asks it
+  if (climate?.entity.startsWith('climate.')) out.push({ entity: climate.entity, name: climate.name, group: groups.heating, icon: 'thermostat', kind: 'climate', choices: ['heat', 'auto', 'off'] })
   for (const light of config.lighting.lights) out.push({ entity: light.entity, name: light.name, group: light.room, icon: light.icon, kind: 'light', choices: ['on', 'off'] })
   for (const cover of config.covers) out.push({ entity: cover.entity, name: cover.name, group: cover.group, icon: 'blinds', kind: 'cover', choices: ['open', 'position', 'close'] })
   for (const scene of config.lighting.scenes) out.push({ entity: scene.entity, name: scene.name, group: groups.scenes, icon: scene.icon, kind: 'scene', choices: ['scene'] })
@@ -153,10 +167,18 @@ export function newAutomation(kind: 'mode' | 'schedule'): Automation {
 export const isMode = (a: Automation) => a.trigger.type === 'manual'
 
 /** Sets, changes or removes (do: null) what an automation does with one device. */
-export function withAction(a: Automation, entity: string, action: { do: ActionKind; value?: number } | null): Automation {
+export function withAction(a: Automation, entity: string, action: ActionChoice | null): Automation {
   const others = a.actions.filter((x) => x.entity !== entity)
-  return { ...a, actions: action ? [...others, { entity, ...action }] : others }
+  if (!action) return { ...a, actions: others }
+  const next: AutomationAction = { entity, do: action.do }
+  if (action.value !== undefined && (action.do === 'position' || action.do === 'heat')) next.value = action.value
+  if (action.preset && action.do === 'heat') next.preset = action.preset
+  return { ...a, actions: [...others, next] }
 }
+
+/** A temperature the heating can be asked for: on the half degree, within what automations accept. */
+export const heatTemperature = (value: number, min = HEAT_RANGE.min, max = HEAT_RANGE.max) =>
+  Math.max(Math.max(min, HEAT_RANGE.min), Math.min(Math.min(max, HEAT_RANGE.max), Math.round(value / HEAT_RANGE.step) * HEAT_RANGE.step))
 
 export const actionFor = (a: Automation, entity: string) => a.actions.find((x) => x.entity === entity) ?? null
 
@@ -200,6 +222,7 @@ export function withCondition(a: Automation, kind: SingleConditionKind, conditio
 }
 
 /** States a condition can ask of a device; none for a scene, which has no state. */
+// the heating is "on" in any mode but off
 export const conditionStates = (device: AutomatableDevice): DeviceState[] => (device.kind === 'scene' ? [] : device.kind === 'cover' || device.kind === 'gate' ? ['open', 'closed'] : ['on', 'off'])
 
 export const deviceConditions = (a: Automation) => (a.conditions ?? []).filter((c): c is DeviceCondition => c.type === 'device')
