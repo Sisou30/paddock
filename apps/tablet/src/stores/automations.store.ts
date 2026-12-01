@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { sortAutomations, type Automation } from '@paddock/core'
+import { automationsEnabled } from '../config'
 import { ha } from '../ha'
 import { useUi } from './ui.store'
 
@@ -18,7 +19,8 @@ export const useAutomations = create<AutomationsState>()(() => ({ items: [], sta
 
 let subscribed = false
 ha.onStatus(async (status) => {
-  if (status !== 'live' || subscribed) return
+  // turned off in paddock.yaml: no list, so no badge on the tiles (the tab is hidden too)
+  if (status !== 'live' || subscribed || !automationsEnabled()) return
   subscribed = true
   try {
     await ha.subscribe<{ items: Automation[] }>({ type: 'paddock/automations/subscribe' }, ({ items }) =>

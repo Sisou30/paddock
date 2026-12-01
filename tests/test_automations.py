@@ -116,6 +116,56 @@ async def test_days_and_switched_off_automations_do_not_run(hass, hass_ws_client
     assert len(on) == 1
 
 
+async def test_nothing_is_saved_or_started_once_paddock_yaml_turns_them_off(hass, hass_ws_client, paddock, freezer):
+    on = async_mock_service(hass, "homeassistant", "turn_on")
+    client = await hass_ws_client(hass)
+    freezer.move_to(datetime(2026, 6, 1, 5, 59, 30, tzinfo=dt_util.DEFAULT_TIME_ZONE))
+    saved = (await save(client, PUMP))["result"]
+
+    # paddock.yaml now says `automations: {enabled: false}`: no restart needed, it is read each time
+    with patch("custom_components.paddock._read", return_value={**CONFIG, "automations": {"enabled": False}}):
+        answer = await save(client, {**PUMP, "name": "Another"})
+        assert answer["error"] == {"code": "invalid_automation", "message": "disabled"}
+
+        await client.send_json_auto_id({"type": "paddock/automations/run", "automation": saved["id"]})
+        assert (await client.receive_json())["error"]["code"] == "invalid_automation"
+
+        six = datetime(2026, 6, 1, 6, 0, 0, tzinfo=dt_util.DEFAULT_TIME_ZONE)
+        freezer.move_to(six)
+        async_fire_time_changed(hass, six)
+        await hass.async_block_till_done()
+        assert on == []
+
+
+async def test_a_range_started_before_they_were_turned_off_still_ends(hass, hass_ws_client, paddock, freezer):
+    on = async_mock_service(hass, "homeassistant", "turn_on")
+    off = async_mock_service(hass, "homeassistant", "turn_off")
+    client = await hass_ws_client(hass)
+    freezer.move_to(datetime(2026, 6, 1, 5, 59, 30, tzinfo=dt_util.DEFAULT_TIME_ZONE))
+    await save(client, PUMP)
+
+    six = datetime(2026, 6, 1, 6, 0, 0, tzinfo=dt_util.DEFAULT_TIME_ZONE)
+    freezer.move_to(six)
+    async_fire_time_changed(hass, six)
+    await hass.async_block_till_done()
+    assert len(on) == 1
+
+    # turned off at 7:00, in the middle of the range: the pump is still switched off at 8:00
+    with patch("custom_components.paddock._read", return_value={**CONFIG, "automations": {"enabled": False}}):
+        eight = datetime(2026, 6, 1, 8, 0, 0, tzinfo=dt_util.DEFAULT_TIME_ZONE)
+        freezer.move_to(eight)
+        async_fire_time_changed(hass, eight)
+        await hass.async_block_till_done()
+        assert len(off) == 1
+
+        # the next morning, nothing starts
+        tomorrow = datetime(2026, 6, 2, 6, 0, 0, tzinfo=dt_util.DEFAULT_TIME_ZONE)
+        freezer.move_to(tomorrow)
+        async_fire_time_changed(hass, tomorrow)
+        await hass.async_block_till_done()
+        assert len(on) == 1
+
+
 async def test_everyone_left_and_someone_arrived(hass, hass_ws_client, paddock):
     close = async_mock_service(hass, "cover", "close_cover")
     opened = async_mock_service(hass, "cover", "open_cover")

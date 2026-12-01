@@ -1,6 +1,8 @@
 # Paddock — example settings. Copy to paddock.yaml next to configuration.yaml and put your own entity ids.
 locale: en
 idleMinutes: 2
+automations:
+  enabled: true
 homeAfterMinutes: 3
 home:
   summary: input_text.daily_summary

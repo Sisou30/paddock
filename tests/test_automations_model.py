@@ -9,6 +9,7 @@ from custom_components.paddock.automations_model import (
     allowed_entities,
     clean,
     conditions_met,
+    enabled,
     device_states,
     people,
     presence_event,
@@ -260,3 +261,10 @@ def test_only_devices_still_in_paddock_yaml_are_looked_at():
     assert watched_entities(conditions, ALLOWED) == ["light.living_room", "cover.garage_door"]
     assert watched_entities(conditions, allowed_entities({"lighting": {"lights": [{"entity": "light.living_room"}]}})) == ["light.living_room"]
     assert watched_entities(None, ALLOWED) == []
+
+
+def test_automations_are_on_unless_paddock_yaml_turns_them_off():
+    assert enabled(CONFIG)
+    assert enabled(None)
+    assert enabled({**CONFIG, "automations": {"enabled": True}})
+    assert not enabled({**CONFIG, "automations": {"enabled": False}})
