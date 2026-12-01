@@ -2,6 +2,8 @@
   border-radius: var(--pd-radius-tile);
   background: var(--pd-surface);
   padding: 14px 14px 12px 16px;
+  /* air between the name, the bar and the buttons: the tile is only as tall as its content */
+  gap: 12px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -113,5 +115,6 @@
 /* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
 /* the page scrolls up and down; only a sideways drag belongs to the tile */
 :global([data-pd-layout='phone']) .tile {
+  gap: 0;
   touch-action: pan-y;
 }

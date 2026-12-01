@@ -1,7 +1,11 @@
 .page {
   height: 100%;
+  min-height: 0;
   display: grid;
   gap: 12px;
+  /* more sections than fit: the page scrolls instead of squeezing them */
+  overflow-y: auto;
+  scrollbar-width: none;
 }
 
 .row {

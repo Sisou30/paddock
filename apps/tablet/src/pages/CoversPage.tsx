@@ -28,7 +28,8 @@ export function CoversPage() {
   const open = bulk.filter(isOpen).length
 
   return (
-    <div className={styles.page} style={{ gridTemplateRows: `auto repeat(${groups.length}, minmax(0, 1fr))` }}>
+    // Four sections share the screen; with more, each keeps its own height (min-content) and the page scrolls
+    <div className={styles.page} style={{ gridTemplateRows: `auto repeat(${groups.length}, minmax(min-content, 1fr))` }}>
       <HouseCoversCard
         title={t('covers.house')}
         summary={t('covers.houseOpen', { n: open, total: bulk.length })}
