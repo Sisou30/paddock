@@ -3,6 +3,12 @@ locale: en
 idleMinutes: 2
 automations:
   enabled: true
+  sensors:
+    - entity: binary_sensor.front_door
+      name: Front door
+      icon: door_front
+      "on": Open
+      "off": Closed
 homeAfterMinutes: 3
 home:
   summary: input_text.daily_summary

@@ -361,6 +361,111 @@ async def test_one_condition_out_of_two_is_enough_when_asked(hass, hass_ws_clien
     assert kept["conditions"] == conditions and kept["match"] == "any"
 
 
+SENSOR_HOME = {
+    **CONFIG,
+    "lighting": {"lights": [{"entity": "light.living_room", "presence": "binary_sensor.living_room_presence"}], "scenes": [{"entity": "scene.relax"}]},
+    "cameras": {"list": [{"entity": "camera.front_door", "person": "binary_sensor.front_door_person"}]},
+}
+ROOM = "binary_sensor.living_room_presence"
+
+
+@pytest.fixture
+async def sensors(hass: HomeAssistant, paddock):
+    """The same home, whose paddock.yaml also names a presence detector and a camera's person sensor."""
+    hass.states.async_set(ROOM, "off")
+    hass.states.async_set("binary_sensor.front_door_person", "off")
+    with patch("custom_components.paddock._read", return_value=SENSOR_HOME):
+        yield
+
+
+async def test_a_presence_detector_switches_the_light_on_then_off_after_a_while(hass, hass_ws_client, sensors, freezer):
+    on = async_mock_service(hass, "homeassistant", "turn_on")
+    off = async_mock_service(hass, "homeassistant", "turn_off")
+    client = await hass_ws_client(hass)
+    start = datetime(2026, 6, 1, 20, 0, 0, tzinfo=dt_util.DEFAULT_TIME_ZONE)
+    freezer.move_to(start)
+    lamp = [{"entity": "light.living_room", "do": "on"}]
+    assert (await save(client, {"name": "Someone in", "trigger": {"type": "sensor", "entity": ROOM, "event": "on"}, "actions": lamp}))["success"]
+    assert (await save(client, {"name": "Nobody for five minutes", "trigger": {"type": "sensor", "entity": ROOM, "event": "off", "for": 5}, "actions": [{"entity": "light.living_room", "do": "off"}]}))["success"]
+
+    async def clock_reaches(minutes):
+        # the test Home Assistant fires the delays that end before that moment, counted from the frozen clock
+        async_fire_time_changed(hass, start + dt_util.dt.timedelta(minutes=minutes))
+        await hass.async_block_till_done()
+
+    hass.states.async_set(ROOM, "on")
+    await hass.async_block_till_done()
+    assert (len(on), len(off)) == (1, 0)
+
+    # empty for three minutes, then somebody again: the five minutes are forgotten, the light stays
+    hass.states.async_set(ROOM, "off")
+    await clock_reaches(3)
+    hass.states.async_set(ROOM, "on")
+    await clock_reaches(6)
+    assert (len(on), len(off)) == (2, 0)
+
+    # empty for good from 20:06: off five minutes later, not before
+    freezer.move_to(start + dt_util.dt.timedelta(minutes=6))
+    hass.states.async_set(ROOM, "off")
+    await clock_reaches(10)
+    assert len(off) == 0
+    await clock_reaches(11.1)
+    assert len(off) == 1
+
+
+async def test_a_sensor_that_stops_answering_starts_nothing(hass, hass_ws_client, sensors):
+    on = async_mock_service(hass, "homeassistant", "turn_on")
+    client = await hass_ws_client(hass)
+    await save(client, {"name": "Someone in", "trigger": {"type": "sensor", "entity": ROOM, "event": "on"}, "actions": [{"entity": "light.living_room", "do": "on"}]})
+
+    hass.states.async_set(ROOM, "on")
+    await hass.async_block_till_done()
+    assert len(on) == 1
+    # it drops off the network and comes back still detecting: nothing new happened
+    hass.states.async_set(ROOM, "unavailable")
+    await hass.async_block_till_done()
+    hass.states.async_set(ROOM, "on")
+    await hass.async_block_till_done()
+    assert len(on) == 1
+    # it comes back empty, then detects: that one is real
+    hass.states.async_set(ROOM, "unavailable")
+    hass.states.async_set(ROOM, "off")
+    hass.states.async_set(ROOM, "on")
+    await hass.async_block_till_done()
+    assert len(on) == 2
+
+
+async def test_a_sensor_as_a_condition_and_only_those_of_paddock_yaml(hass, hass_ws_client, sensors, freezer):
+    on = async_mock_service(hass, "homeassistant", "turn_on")
+    client = await hass_ws_client(hass)
+    freezer.move_to(datetime(2026, 6, 1, 5, 0, 0, tzinfo=dt_util.DEFAULT_TIME_ZONE))
+    refused = await save(client, {**PUMP, "trigger": {"type": "sensor", "entity": "binary_sensor.neighbour", "event": "on"}})
+    assert refused["error"]["message"] == "sensor"
+    refused = await save(client, {**PUMP, "conditions": [{"type": "sensor", "entity": "binary_sensor.neighbour", "state": "on"}]})
+    assert refused["error"]["message"] == "sensor"
+
+    # the pump at six, only if nobody is seen at the front door
+    item = {**PUMP, "trigger": {"type": "time", "at": "06:00"}, "conditions": [{"type": "sensor", "entity": "binary_sensor.front_door_person", "state": "off"}]}
+    assert (await save(client, item))["success"]
+    for day, state, expected in ((1, "on", 0), (2, "unavailable", 0), (3, "off", 1)):
+        hass.states.async_set("binary_sensor.front_door_person", state)
+        moment = datetime(2026, 6, day, 6, 0, 0, tzinfo=dt_util.DEFAULT_TIME_ZONE)
+        freezer.move_to(moment)
+        async_fire_time_changed(hass, moment)
+        await hass.async_block_till_done()
+        assert len(on) == expected
+
+
+async def test_a_sensor_taken_out_of_paddock_yaml_no_longer_starts_anything(hass, hass_ws_client, sensors):
+    on = async_mock_service(hass, "homeassistant", "turn_on")
+    client = await hass_ws_client(hass)
+    await save(client, {"name": "Someone in", "trigger": {"type": "sensor", "entity": ROOM, "event": "on"}, "actions": [{"entity": "light.living_room", "do": "on"}]})
+    with patch("custom_components.paddock._read", return_value=CONFIG):
+        hass.states.async_set(ROOM, "on")
+        await hass.async_block_till_done()
+    assert on == []
+
+
 async def test_an_older_interface_does_not_erase_conditions(hass, hass_ws_client, paddock):
     client = await hass_ws_client(hass)
     night = [{"type": "sun", "state": "night"}]

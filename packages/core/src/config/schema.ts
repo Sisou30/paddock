@@ -286,8 +286,15 @@ export interface AutomationsConfig {
    * false: no schedules or modes made on the wall. The Automations tab and the badges on the tiles disappear,
    * and Home Assistant refuses to save or run any (useful when Home Assistant's own automations already drive the home).
    * A time range already started when it is turned off still ends, so what it switched on does not stay on.
+   * On when absent.
    */
-  enabled: boolean
+  enabled?: boolean
+  /**
+   * Sensors that schedules may start from or ask about, besides the presence detectors of the lights and the
+   * "person" sensors of the cameras, which are offered on their own. `on` / `off`: its two states in words
+   * ("Open" / "Closed" for a door).
+   */
+  sensors?: { entity: string; name: string; icon?: string; on?: string; off?: string }[]
 }
 
 export interface PaddockConfig {

@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from custom_components.paddock.automations_model import (
     Invalid,
     allowed_entities,
+    allowed_sensors,
     clean,
     conditions_met,
     enabled,
@@ -14,6 +15,7 @@ from custom_components.paddock.automations_model import (
     people,
     presence_event,
     runs_on,
+    sensor_event,
     service_calls,
     started_since,
     watched_entities,
@@ -268,3 +270,74 @@ def test_automations_are_on_unless_paddock_yaml_turns_them_off():
     assert enabled(None)
     assert enabled({**CONFIG, "automations": {"enabled": True}})
     assert not enabled({**CONFIG, "automations": {"enabled": False}})
+
+
+SENSOR_CONFIG = {
+    **CONFIG,
+    "lighting": {"lights": [{"entity": "light.living_room", "presence": "binary_sensor.living_room_presence"}], "scenes": [{"entity": "scene.relax"}]},
+    "cameras": {"list": [{"entity": "camera.front_door", "person": "binary_sensor.front_door_person"}, {"entity": "camera.garden"}]},
+    "automations": {"sensors": [{"entity": "binary_sensor.front_door", "name": "Front door"}, {"entity": "sensor.temperature", "name": "Not a detector"}]},
+}
+SENSORS = allowed_sensors(SENSOR_CONFIG)
+PRESENCE = "binary_sensor.living_room_presence"
+
+
+def test_only_sensors_named_in_paddock_yaml_can_be_used():
+    assert SENSORS == {"binary_sensor.front_door", PRESENCE, "binary_sensor.front_door_person"}
+    assert allowed_sensors(CONFIG) == set() and allowed_sensors(None) == set()
+
+
+def test_a_sensor_can_start_an_automation():
+    kept = clean(automation(trigger={"type": "sensor", "entity": PRESENCE, "event": "off", "for": 5, "days": [5, 6], "extra": 1}), ALLOWED, SENSORS)
+    assert kept["trigger"] == {"type": "sensor", "entity": PRESENCE, "event": "off", "for": 5, "days": [5, 6]}
+    # at once: no delay is kept
+    assert clean(automation(trigger={"type": "sensor", "entity": PRESENCE, "event": "on", "for": 0}), ALLOWED, SENSORS)["trigger"] == {"type": "sensor", "entity": PRESENCE, "event": "on"}
+
+
+@pytest.mark.parametrize(
+    ("trigger", "code"),
+    [
+        ({"type": "sensor", "entity": "binary_sensor.neighbour", "event": "on"}, "sensor"),
+        ({"type": "sensor", "entity": "sensor.temperature", "event": "on"}, "sensor"),
+        ({"type": "sensor", "event": "on"}, "sensor"),
+        ({"type": "sensor", "entity": PRESENCE, "event": "moving"}, "trigger"),
+        ({"type": "sensor", "entity": PRESENCE, "event": "off", "for": 600}, "delay"),
+        ({"type": "sensor", "entity": PRESENCE, "event": "off", "for": "5"}, "delay"),
+    ],
+)
+def test_a_sensor_trigger_is_refused(trigger, code):
+    with pytest.raises(Invalid, match=code):
+        clean(automation(trigger=trigger), ALLOWED, SENSORS)
+    # without the sensors of paddock.yaml, no sensor at all
+    with pytest.raises(Invalid):
+        clean(automation(trigger={"type": "sensor", "entity": PRESENCE, "event": "on"}), ALLOWED)
+
+
+def test_a_sensor_can_be_a_condition():
+    empty, seen = {"type": "sensor", "entity": PRESENCE, "state": "off"}, {"type": "sensor", "entity": "binary_sensor.front_door_person", "state": "on"}
+    kept = clean(automation(conditions=[seen, {**empty, "extra": 1}, LAMP_OFF, NIGHT]), ALLOWED, SENSORS)
+    assert kept["conditions"] == [NIGHT, LAMP_OFF, seen, empty]
+    # an automation started by a sensor can ask about another one, and about itself (which says nothing, but is not refused)
+    started = clean(automation(trigger={"type": "sensor", "entity": PRESENCE, "event": "on"}, conditions=[seen]), ALLOWED, SENSORS)
+    assert started["conditions"] == [seen]
+    for bad, code in (({**empty, "entity": "binary_sensor.neighbour"}, "sensor"), ({**empty, "state": "open"}, "sensor")):
+        with pytest.raises(Invalid, match=code):
+            clean(automation(conditions=[bad]), ALLOWED, SENSORS)
+    with pytest.raises(Invalid, match="conditions"):
+        clean(automation(conditions=[empty, {**empty, "state": "on"}]), ALLOWED, SENSORS)
+
+    met = lambda condition, state: conditions_met([condition], None, None, 0, {} if state is None else {condition["entity"]: state})  # noqa: E731
+    assert met(empty, "off") and not met(empty, "on")
+    assert met(seen, "on") and not met(seen, "off")
+    assert not met(empty, "unavailable") and not met(seen, "unknown") and not met(empty, None)
+    assert watched_entities(kept["conditions"], ALLOWED, SENSORS) == ["light.living_room", "binary_sensor.front_door_person", PRESENCE]
+    # taken out of paddock.yaml since: not looked at any more
+    assert watched_entities(kept["conditions"], ALLOWED, {PRESENCE}) == ["light.living_room", PRESENCE]
+
+
+def test_what_a_change_of_a_sensor_means():
+    assert sensor_event("off", "on") == "on"
+    assert sensor_event("on", "off") == "off"
+    assert sensor_event("on", "on") is None
+    # it stopped answering, or it is seen for the first time: no change to tell
+    assert sensor_event("on", "unavailable") is None and sensor_event(None, "on") is None and sensor_event("off", None) is None

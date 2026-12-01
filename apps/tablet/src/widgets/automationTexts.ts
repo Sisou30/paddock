@@ -1,5 +1,24 @@
-import { activeDays, matchOf, type AutomatableDevice, type Automation, type Trigger } from '@paddock/core'
+import { activeDays, automationSensors, matchOf, type AutomatableDevice, type Automation, type AutomationSensor, type Trigger } from '@paddock/core'
+import { config } from '../config'
 import { t } from '../i18n'
+
+/** Sensors automations can use, with the names of those that have none of their own ("Presence Office"). */
+export const automationSensorList = (): AutomationSensor[] =>
+  automationSensors(config, {
+    presence: (place) => t('automations.sensor.presence', { place }),
+    person: (camera) => t('automations.sensor.person', { camera }),
+  })
+
+export const sensorName = (entity: string, sensors = automationSensorList()) => sensors.find((s) => s.entity === entity)?.name ?? t('automations.unknownSensor')
+
+/** A sensor's state in words: its own ("Open") when paddock.yaml gives them, "Detected" / "Nothing" otherwise. */
+export function sensorStateText(entity: string, state: 'on' | 'off', sensors = automationSensorList()): string {
+  const sensor = sensors.find((s) => s.entity === entity)
+  return (state === 'on' ? sensor?.on : sensor?.off) ?? t(`automations.sensor.${state}`)
+}
+
+/** "Presence Office: nothing", as written in a list. */
+const sensorText = (entity: string, state: 'on' | 'off') => t('automations.sensor.moment', { name: sensorName(entity), state: sensorStateText(entity, state).toLocaleLowerCase() })
 
 /** "Weekdays", "Weekend", "Every day", or the days one by one. */
 export function daysText(trigger: Trigger): string {
@@ -16,14 +35,19 @@ export function momentText(trigger: Trigger): string {
   if (trigger.type === 'manual') return ''
   if (trigger.type === 'time') return trigger.end ? `${trigger.at} → ${trigger.end}` : trigger.at
   if (trigger.type === 'presence') return t(trigger.event === 'everyone_left' ? 'automations.everyoneLeft' : 'automations.someoneArrived')
+  if (trigger.type === 'sensor') {
+    const text = sensorText(trigger.entity, trigger.event)
+    return trigger.for ? t('automations.sensor.momentFor', { moment: text, n: trigger.for }) : text
+  }
   const offset = trigger.offset === 0 ? '' : ` ${trigger.offset > 0 ? '+' : '−'}${Math.abs(trigger.offset)} min`
   return t(trigger.event === 'sunrise' ? 'automations.sunrise' : 'automations.sunset') + offset
 }
 
-/** "if nobody is home, at night, Garage door: open"; "… or …" when one is enough; nothing without conditions. */
+/** "if nobody is home, at night, Garage door: open, Presence Office: nothing"; "… or …" when one is enough; nothing without conditions. */
 export function conditionsText(automation: Automation, devices: AutomatableDevice[]): string {
   const parts = (automation.conditions ?? []).map((c) => {
     if (c.type === 'time') return t('automations.conditionShort.time', { after: c.after, before: c.before })
+    if (c.type === 'sensor') return sensorText(c.entity, c.state)
     if (c.type !== 'device') return t(`automations.conditionShort.${c.state}`)
     const name = devices.find((d) => d.entity === c.entity)?.name ?? t('automations.unknownDevice')
     return t('automations.conditionShort.device', { name, state: t(`automations.deviceStateShort.${c.state}`) })
@@ -31,7 +55,13 @@ export function conditionsText(automation: Automation, devices: AutomatableDevic
   return parts.join(matchOf(automation) === 'any' ? t('automations.or') : ', ')
 }
 
-export const whenText = (trigger: Trigger) => (trigger.type === 'manual' ? '' : `${daysText(trigger)} · ${momentText(trigger)}`)
+export function whenText(trigger: Trigger): string {
+  if (trigger.type === 'manual') return ''
+  // a sensor already makes a long line, and "every day" says little about what happens when it happens
+  if (trigger.type === 'sensor' && activeDays(trigger).length === 7) return momentText(trigger)
+  // the dot stays with the days: a line never starts with it
+  return `${daysText(trigger)}\u00a0· ${momentText(trigger)}`
+}
 
 /** One device: "Pump · Turn on"; several: "3 shutters · 2 lights". */
 export function whatText(automation: Automation, devices: AutomatableDevice[]): string {

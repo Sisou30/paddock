@@ -22,14 +22,14 @@ export interface SegmentedProps {
   /** Tighter padding (icon + label options) */
   compact?: boolean
   disabled?: boolean
-  /** Options share the whole width */
-  stretch?: boolean
+  /** Options share the whole width: in equal parts, or ('fit') each after the length of its text */
+  stretch?: boolean | 'fit'
 }
 
 /** One choice among a few, as pills in a dark track. */
 export function Segmented({ options, value, onChange, tone = 'default', size = 'md', compact = false, disabled = false, stretch = false }: SegmentedProps) {
   return (
-    <div className={`${styles.track} ${tone === 'overlay' ? styles.overlay : ''} ${stretch ? styles.stretch : ''}`}>
+    <div className={`${styles.track} ${tone === 'overlay' ? styles.overlay : ''} ${stretch ? styles.stretch : ''} ${stretch === 'fit' ? styles.fit : ''}`}>
       {options.map((o) => (
         <button
           key={o.id}

@@ -139,7 +139,9 @@ The step-by-step version is the skill `.claude/skills/paddock-develop/SKILL.md`.
   The tools read and write `paddock.yaml` the same way (`tools/lib/ha.ts`): always go through `readYaml` / `writeYaml`.
 - **Automations** have their shapes in two places that must agree: `core/src/domain/automations.ts` (interface)
   and `custom_components/paddock/automations_model.py` (what Home Assistant accepts and runs). A websocket command
-  never uses the field `id`: it is the number of the message itself.
+  never uses the field `id`: it is the number of the message itself. An automation only acts on the devices,
+  and only listens to the sensors, that `paddock.yaml` already names (`allowed_entities`, `allowed_sensors`):
+  a new trigger or condition keeps to that list.
 - Before finishing: `pnpm check:private && pnpm typecheck && pnpm test && pnpm build && pnpm config:check --example`, and `pytest` when the integration changed.
   An address in a document or a test is one of the examples listed at the top of `tools/check-private.ts`.
 

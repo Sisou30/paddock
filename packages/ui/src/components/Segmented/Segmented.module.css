@@ -64,3 +64,8 @@
   padding: 0 4px;
   gap: 5px;
 }
+
+/* many choices of unequal length: the room left over is shared, so a long word never touches its neighbour */
+.fit .option {
+  flex: 1 1 auto;
+}

@@ -17,6 +17,7 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers.event import (
+    async_call_later,
     async_track_state_change_event,
     async_track_sunrise,
     async_track_sunset,
@@ -29,12 +30,14 @@ from homeassistant.util import dt as dt_util
 from .automations_model import (
     Invalid,
     allowed_entities,
+    allowed_sensors,
     clean,
     conditions_met,
     enabled,
     people,
     presence_event,
     runs_on,
+    sensor_event,
     service_calls,
     started_since,
     watched_entities,
@@ -57,6 +60,9 @@ class Automations:
         self._listeners: set[Callable[[list[dict[str, Any]]], None]] = set()
         self._people: list[str] = []
         self._home = 0
+        # sensors that start an automation: their last real state (on / off), and the delays that are running
+        self._sensor_state: dict[str, str] = {}
+        self._pending: dict[str, CALLBACK_TYPE] = {}
 
     async def async_start(self) -> None:
         data = await self._store.async_load()
@@ -65,9 +71,10 @@ class Automations:
 
     @callback
     def async_stop(self) -> None:
-        for cancel in self._timers:
+        for cancel in [*self._timers, *self._pending.values()]:
             cancel()
         self._timers = []
+        self._pending = {}
 
     async def _config(self) -> dict[str, Any]:
         """paddock.yaml as it is now; no settings (or a broken file) means nothing is allowed."""
@@ -87,7 +94,8 @@ class Automations:
             known = next((i for i in self.items if i["id"] == item.get("id")), None)
             if known and "conditions" in known:
                 item = {**item, "conditions": known["conditions"], "match": known.get("match")}
-        cleaned = clean(item, allowed_entities(await self._config()))
+        config = await self._config()
+        cleaned = clean(item, allowed_entities(config), allowed_sensors(config))
         previous = next((i for i in self.items if i["id"] == cleaned["id"]), None)
         if previous and "last_run" in previous:
             cleaned["last_run"] = previous["last_run"]
@@ -130,9 +138,15 @@ class Automations:
     async def _due(self, item: dict[str, Any]) -> bool:
         """Switched on, on one of its days, and with its conditions holding right now."""
         now = dt_util.now()
-        if not item["enabled"] or not runs_on(item["trigger"], now.weekday()):
+        trigger = item["trigger"]
+        if not item["enabled"] or not runs_on(trigger, now.weekday()):
             return False
-        conditions = item.get("conditions")
+        conditions = item.get("conditions") or []
+        # paddock.yaml as it is today: a device or a sensor taken out of it is not looked at any more
+        reads_states = trigger["type"] == "sensor" or any(c["type"] in ("device", "sensor") for c in conditions)
+        config = await self._config() if reads_states else {}
+        if trigger["type"] == "sensor" and trigger["entity"] not in allowed_sensors(config):
+            return False
         if not conditions:
             return True
         try:
@@ -141,11 +155,9 @@ class Automations:
         except Exception:  # noqa: BLE001 - no position set: day and night are unknown, such a condition does not hold
             sun_up = None
         states: dict[str, str] = {}
-        if any(c["type"] == "device" for c in conditions):
-            # paddock.yaml as it is today: a device taken out of it is not looked at any more
-            for entity in watched_entities(conditions, allowed_entities(await self._config())):
-                if (state := self.hass.states.get(entity)) is not None:
-                    states[entity] = state.state
+        for entity in watched_entities(conditions, allowed_entities(config), allowed_sensors(config)) if reads_states else ():
+            if (state := self.hass.states.get(entity)) is not None:
+                states[entity] = state.state
         home = self._count_home() if self._people else None
         return conditions_met(conditions, home, sun_up, now.hour * 60 + now.minute, states, item.get("match") == "any")
 
@@ -183,6 +195,14 @@ class Automations:
 
         if self._people and any(i["trigger"]["type"] == "presence" for i in self.items):
             self._timers.append(async_track_state_change_event(self.hass, self._people, self._presence_changed))
+
+        # sensors that start an automation; only those still named in paddock.yaml are listened to
+        listened = sorted({i["trigger"]["entity"] for i in self.items if i["trigger"]["type"] == "sensor"} & allowed_sensors(config))
+        self._sensor_state = {
+            entity: state.state for entity in listened if (state := self.hass.states.get(entity)) is not None and state.state in ("on", "off")
+        }
+        if listened:
+            self._timers.append(async_track_state_change_event(self.hass, listened, self._sensor_changed))
 
     def _at(self, identifier: str, clock: str, reverse: bool) -> None:
         hour, minute = (int(part) for part in clock.split(":"))
@@ -226,6 +246,43 @@ class Automations:
         for item in self.items:
             if item["trigger"]["type"] == "presence" and item["trigger"]["event"] == happened:
                 self.hass.async_create_task(self._triggered(item))
+
+
+    @callback
+    def _sensor_changed(self, event: Event) -> None:
+        entity = event.data["entity_id"]
+        new = event.data.get("new_state")
+        now = new.state if new is not None else None
+        happened = sensor_event(self._sensor_state.get(entity), now)
+        if now in ("on", "off"):
+            self._sensor_state[entity] = now
+        if happened is None:
+            return
+        for item in self.items:
+            trigger = item["trigger"]
+            if trigger["type"] != "sensor" or trigger["entity"] != entity:
+                continue
+            # the sensor moved: a delay that was waiting for the other state to last is over
+            if (cancel := self._pending.pop(item["id"], None)) is not None:
+                cancel()
+            if trigger["event"] != happened:
+                continue
+            if trigger.get("for"):
+                self._pending[item["id"]] = async_call_later(self.hass, trigger["for"] * 60, self._after_delay(item["id"], entity, happened))
+            else:
+                self.hass.async_create_task(self._triggered(item))
+
+    def _after_delay(self, identifier: str, entity: str, expected: str) -> Callable[[Any], None]:
+        @callback
+        def fire(_now: Any) -> None:
+            self._pending.pop(identifier, None)
+            item = next((i for i in self.items if i["id"] == identifier), None)
+            state = self.hass.states.get(entity)
+            # still so at the end of the delay (a sensor that stopped answering meanwhile says nothing)
+            if item is not None and state is not None and state.state == expected:
+                self.hass.async_create_task(self._triggered(item))
+
+        return fire
 
 
 # ---------- websocket commands (any signed-in user: see the security page of the documentation) ----------
