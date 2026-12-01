@@ -25,9 +25,9 @@
   box-shadow: none;
 }
 
+/* above the level */
 .title,
-.body,
-.percent {
+.body {
   position: relative;
 }
 
@@ -63,57 +63,6 @@
   font-weight: 600;
   color: var(--pd-text-2);
   margin-top: 6px;
-}
-
-.percent {
-  position: relative;
-}
-
-.title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.value {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-}
-
-.big {
-  font-size: 54px;
-  font-weight: 300;
-  letter-spacing: -0.04em;
-  line-height: 1;
-}
-
-.unit {
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--pd-text-2);
-}
-
-.note {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--pd-text-2);
-  margin-top: 6px;
-}
-
-.bar {
-  height: 14px;
-  border-radius: 999px;
-  background: var(--pd-bar);
-  overflow: hidden;
-}
-
-.fill {
-  height: 100%;
-  border-radius: 999px;
-  background: var(--pd-green);
 }
 
 .percent {
@@ -126,6 +75,29 @@
 }
 
 /* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+/* half the width of the phone: a smaller figure, and its unit goes under it when the two do not fit */
+:global([data-pd-layout='phone']) .card {
+  padding: 14px 16px 16px;
+}
+
+:global([data-pd-layout='phone']) .value {
+  flex-wrap: wrap;
+  column-gap: 5px;
+}
+
 :global([data-pd-layout='phone']) .big {
-  font-size: 44px;
+  font-size: 40px;
+}
+
+:global([data-pd-layout='phone']) .unit {
+  font-size: 15px;
+}
+
+:global([data-pd-layout='phone']) .note {
+  font-size: 13px;
+}
+
+:global([data-pd-layout='phone']) .percent {
+  top: 14px;
+  right: 16px;
 }

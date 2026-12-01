@@ -20,9 +20,12 @@
   height: 170px;
 }
 
+/* drawn in a 170-unit box and sized by the ring */
 .svg {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .track,
@@ -63,4 +66,30 @@
   font-weight: 500;
   color: var(--pd-text-2);
   margin-top: -14px;
+}
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+/* two gauges side by side in the width of a phone: a smaller ring, a title that may take two lines */
+:global([data-pd-layout='phone']) .card {
+  padding: 14px 14px 16px;
+  gap: 8px;
+}
+
+:global([data-pd-layout='phone']) .label {
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+:global([data-pd-layout='phone']) .ring {
+  width: 124px;
+  height: 124px;
+}
+
+:global([data-pd-layout='phone']) .big {
+  font-size: 40px;
+}
+
+:global([data-pd-layout='phone']) .unit {
+  font-size: 18px;
+  margin-top: -10px;
 }

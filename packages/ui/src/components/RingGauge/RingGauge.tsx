@@ -10,7 +10,7 @@ export function RingGauge({ label, value }: { label: string; value: number }) {
     <div className={styles.card}>
       <span className={styles.label}>{label}</span>
       <div className={styles.ring}>
-        <svg width="170" height="170" className={styles.svg}>
+        <svg viewBox="0 0 170 170" className={styles.svg}>
           <circle cx="85" cy="85" r="72" className={styles.track} />
           <circle cx="85" cy="85" r="72" className={styles.value} style={{ strokeDasharray: `${((ARC * v) / 100).toFixed(1)} 452.4` }} />
         </svg>

@@ -29,7 +29,8 @@
 :global([data-pd-layout='phone']) .top {
   height: auto;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 196px;
+  /* a row grows with what it holds, and never lets it run over the next one */
+  grid-auto-rows: minmax(196px, auto);
   gap: 12px;
 }
 
