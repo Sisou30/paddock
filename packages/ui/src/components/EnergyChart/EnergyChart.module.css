@@ -1,5 +1,7 @@
+/* a line is one dash that slides in. The dash is longer than the line (1): once stretched to the card,
+   a line that keeps its thickness is measured on screen, and a dash of 1 would stop short of its end */
 @keyframes draw {
-  from { stroke-dashoffset: 1; }
+  from { stroke-dashoffset: 1.5; }
   to { stroke-dashoffset: 0; }
 }
 
@@ -65,7 +67,14 @@
   position: absolute;
   left: 0;
   bottom: 0;
+  /* as wide as the card, so the hours under it are the hours of the lines */
+  width: 100%;
   overflow: visible;
+}
+
+/* the drawing is stretched: lines keep their thickness */
+.svg path {
+  vector-effect: non-scaling-stroke;
 }
 
 .grid {
@@ -85,7 +94,7 @@
   fill: none;
   stroke-linejoin: round;
   stroke-linecap: round;
-  stroke-dasharray: 1;
+  stroke-dasharray: 1.5;
 }
 
 .prod {
@@ -108,6 +117,179 @@
   opacity: 0.6;
 }
 
+/* ---- Reading a value under a finger ---- */
+.readable {
+  /* the finger slides along the day without moving the page */
+  touch-action: none;
+  cursor: crosshair;
+  outline-offset: 6px;
+  border-radius: 8px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* over the whole plot */
+.reading {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.shown {
+  opacity: 1;
+  transition-duration: 0.12s;
+}
+
+/* a little more than the plot, for a dot on its edge; what moves past it must not widen the page */
+.clip {
+  position: absolute;
+  inset: -14px;
+  overflow: hidden;
+}
+
+/* the box of the drawing (its height is that of ENERGY_CHART) */
+.drawing {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  height: 230px;
+}
+
+/* as large as its box and moved by a share of itself: its top left corner is the point */
+.mover {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.14s var(--pd-ease-out);
+  will-change: transform;
+}
+
+.tall {
+  inset: 14px;
+}
+
+.cursor {
+  position: absolute;
+  left: -1px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: linear-gradient(to bottom, transparent, var(--pd-text) 22%, var(--pd-text));
+  opacity: 0.55;
+}
+
+.dot {
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 3px solid var(--pd-surface);
+  box-sizing: border-box;
+  transform: scale(0.3);
+  transition: transform 0.3s var(--pd-ease-spring);
+}
+
+.shown .dot {
+  transform: none;
+}
+
+/* a ring that widens and fades around the dot */
+.dot::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  background: inherit;
+  opacity: 0;
+}
+
+.shown .dot::after {
+  animation: ring 1.6s ease-out infinite;
+}
+
+@keyframes ring {
+  from { transform: scale(0.45); opacity: 0.45; }
+  to { transform: scale(1.25); opacity: 0; }
+}
+
+.dotProd {
+  background: var(--pd-accent);
+}
+
+.dotCons {
+  background: var(--pd-blue);
+}
+
+.bubble {
+  position: absolute;
+  top: 0;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 14px 12px;
+  border-radius: 16px;
+  background: var(--pd-control);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+  white-space: nowrap;
+  transform: translateY(6px) scale(0.94);
+  transform-origin: left top;
+  transition: transform 0.26s var(--pd-ease-spring);
+}
+
+/* late in the day the bubble goes before the line */
+.before {
+  left: auto;
+  right: calc(100% + 16px);
+  transform-origin: right top;
+}
+
+.shown .bubble {
+  transform: none;
+}
+
+.time {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pd-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pd-text-2);
+}
+
+.what {
+  flex: 1;
+  margin-right: 14px;
+}
+
+.value b {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--pd-text);
+  font-variant-numeric: tabular-nums;
+}
+
+:global([data-pd-still]) .shown .dot::after {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shown .dot::after {
+    animation: none;
+  }
+}
+
 .hours {
   display: flex;
   justify-content: space-between;
@@ -117,7 +299,6 @@
 }
 
 /* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
-/* the drawing is stretched to the card; lines keep their thickness */
 :global([data-pd-layout='phone']) .card {
   padding: 16px 16px 14px;
 }
@@ -127,11 +308,26 @@
   flex-wrap: wrap;
 }
 
+/* the drawing takes the height of the card too */
 :global([data-pd-layout='phone']) .svg {
-  width: 100%;
   height: 100%;
 }
 
-:global([data-pd-layout='phone']) .svg path {
-  vector-effect: non-scaling-stroke;
+:global([data-pd-layout='phone']) .drawing {
+  top: 14px;
+  height: auto;
+}
+
+/* the page scrolls: only a sideways slide reads the chart */
+:global([data-pd-layout='phone']) .readable {
+  touch-action: pan-y;
+}
+
+/* a narrow chart: the bubble keeps the values, the legend above says which is which */
+:global([data-pd-layout='phone']) .what {
+  display: none;
+}
+
+:global([data-pd-layout='phone']) .bubble {
+  padding: 9px 12px 10px;
 }

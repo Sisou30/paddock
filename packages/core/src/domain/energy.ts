@@ -64,7 +64,19 @@ export function currentSlot(now: Date): number {
   return Math.max(1, Math.min(SLOTS - 1, Math.floor((now.getHours() * 60 + now.getMinutes()) / 30)))
 }
 
-/** SVG paths of the day chart (kW = kWh per half hour × 2). */
+/** One half hour of the day chart: where its two points are drawn, and what they are worth. */
+export interface ChartPoint {
+  x: number
+  /** Minutes since midnight at which the half hour starts */
+  minutes: number
+  /** kW, averaged over the half hour */
+  production: number
+  consumption: number
+  yProduction: number
+  yConsumption: number
+}
+
+/** SVG paths of the day chart (kW = kWh per half hour × 2), and its points one by one, to read a value under a finger. */
 export function chartPaths(day: EnergyDay | null, now: Date, width: number, height: number) {
   const production = (day?.solar ?? new Array(SLOTS).fill(0)).map((v) => v * 2)
   const consumption = (day?.consumption ?? new Array(SLOTS).fill(0)).map((v) => v * 2)
@@ -74,11 +86,14 @@ export function chartPaths(day: EnergyDay | null, now: Date, width: number, heig
   const y = (v: number) => (height - (v / maxKw) * height).toFixed(1)
   let prod = ''
   let cons = ''
+  const points: ChartPoint[] = []
   for (let i = 0; i <= n; i++) {
     prod += `${i ? ' L' : 'M'}${x(i)} ${y(production[i])}`
     cons += `${i ? ' L' : 'M'}${x(i)} ${y(consumption[i])}`
+    points.push({ x: +x(i), minutes: i * 30, production: production[i], consumption: consumption[i], yProduction: +y(production[i]), yConsumption: +y(consumption[i]) })
   }
   return {
+    points,
     production: prod,
     area: `${prod} L${x(n)} ${height} L0 ${height} Z`,
     consumption: cons,

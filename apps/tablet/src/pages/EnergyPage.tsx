@@ -2,7 +2,7 @@ import { useEffect, type CSSProperties } from 'react'
 import { BatteryCard, EnergyChart, ENERGY_CHART, PowerStat, RingGauge, useTween } from '@paddock/ui'
 import { batteryLevel, chartPaths, numericState, sumKwh } from '@paddock/core'
 import { config } from '../config'
-import { decimal, t } from '../i18n'
+import { decimal, formatTime, t } from '../i18n'
 import { useMinute } from '../stores/clock.store'
 import { refreshEnergy, useEnergy } from '../stores/energy.store'
 import { useEntity } from '../stores/hass.store'
@@ -26,6 +26,16 @@ export function EnergyPage() {
   const selfSensor = numericState(useEntity(cfg.selfConsumption)) ?? 0
   const battery = numericState(useEntity(cfg.battery)) ?? 0
   const chart = chartPaths(day, now, ENERGY_CHART.width, ENERGY_CHART.height)
+  // what a finger on the chart reads: the half hour and its two values
+  const clock = (minutes: number) => formatTime(new Date(2000, 0, 1, 0, minutes))
+  const points = chart.points.map((point) => ({
+    x: point.x,
+    yProduction: point.yProduction,
+    yConsumption: point.yConsumption,
+    time: `${clock(point.minutes)} – ${clock(point.minutes + 30)}`,
+    production: `${decimal(point.production)} kW`,
+    consumption: `${decimal(point.consumption)} kW`,
+  }))
 
   // Values count up from 0 when the tab opens
   const batteryKwh = useTween(battery, 200, 0.005, 0).value
@@ -66,6 +76,7 @@ export function EnergyPage() {
         consumption={chart.consumption}
         now={chart.now}
         hours={['0 h', '6 h', '12 h', '18 h', '24 h']}
+        points={day ? points : undefined}
       />
     </div>
   )
