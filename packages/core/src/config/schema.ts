@@ -281,10 +281,21 @@ export interface CamerasConfig {
   eventsRoot?: string
 }
 
+export interface AutomationsConfig {
+  /**
+   * false: no schedules or modes made on the wall. The Automations tab and the badges on the tiles disappear,
+   * and Home Assistant refuses to save or run any (useful when Home Assistant's own automations already drive the home).
+   * A time range already started when it is turned off still ends, so what it switched on does not stay on.
+   */
+  enabled: boolean
+}
+
 export interface PaddockConfig {
   locale: 'fr' | 'en'
   /** Minutes without a touch before the screensaver; 0 = no screensaver. */
   idleMinutes: number
+  /** Schedules and modes made on the wall; on when absent. */
+  automations?: AutomationsConfig
   /** Minutes without a touch before going back to the Home page (tablet only); absent = stays on the page shown. */
   homeAfterMinutes?: number
   home: {

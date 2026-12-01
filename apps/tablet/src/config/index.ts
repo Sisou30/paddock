@@ -19,6 +19,9 @@ export let configProblems: ConfigProblem[] = []
 
 const CACHE_KEY = 'paddock.config'
 
+/** Schedules and modes made on the wall: on unless paddock.yaml says `automations: { enabled: false }`. */
+export const automationsEnabled = () => config.automations?.enabled !== false
+
 /**
  * Settings just read from Home Assistant: applied when the screens can work with them.
  * Otherwise they are refused and the problems are kept for the setup screen. Warnings (unknown setting, odd entity id) only go to the console.

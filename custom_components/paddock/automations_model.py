@@ -83,6 +83,12 @@ def allowed_entities(config: dict[str, Any] | None) -> dict[str, set[str]]:
     return out
 
 
+def enabled(config: dict[str, Any] | None) -> bool:
+    """False when paddock.yaml turns the automations off (`automations: {enabled: false}`): none is saved or run."""
+    block = (config or {}).get("automations")
+    return not (isinstance(block, dict) and block.get("enabled") is False)
+
+
 def people(config: dict[str, Any] | None) -> list[str]:
     """Person entities of paddock.yaml (who counts for "everyone left")."""
     listed = (config or {}).get("people")

@@ -31,6 +31,7 @@ from .automations_model import (
     allowed_entities,
     clean,
     conditions_met,
+    enabled,
     people,
     presence_event,
     runs_on,
@@ -78,6 +79,8 @@ class Automations:
     # ---------- what the interface asks ----------
 
     async def async_save(self, item: Any) -> dict[str, Any]:
+        if not enabled(await self._config()):
+            raise Invalid("disabled")
         if isinstance(item, dict) and "conditions" not in item:
             # an interface from before conditions existed (an app not yet updated, a page still cached)
             # pauses or renames an automation without knowing about them: they stay
@@ -97,9 +100,12 @@ class Automations:
         await self._changed(reschedule=True)
 
     async def async_run(self, identifier: str) -> bool:
+        """False when there is no such automation. Raises Invalid when the automations are turned off."""
         item = next((i for i in self.items if i["id"] == identifier), None)
         if item is None:
             return False
+        if not enabled(await self._config()):
+            raise Invalid("disabled")
         await self._run(item)
         return True
 
@@ -199,6 +205,12 @@ class Automations:
 
     async def _triggered(self, item: dict[str, Any], reverse: bool = False) -> None:
         """Its moment has come: runs it if it is due (or, at the end of a range, if the range is to end)."""
+        if not enabled(await self._config()):
+            # turned off in paddock.yaml: nothing starts, but a time range that had started still ends,
+            # so what it switched on is not left on
+            if reverse and item["enabled"] and started_since(item.get("last_run"), item["trigger"]["at"], dt_util.now()):
+                await self._run(item, reverse)
+            return
         if self._ends(item) if reverse else await self._due(item):
             await self._run(item, reverse)
 
@@ -257,7 +269,12 @@ async def ws_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnect
 @websocket_api.websocket_command({vol.Required("type"): "paddock/automations/run", vol.Required("automation"): str})
 @websocket_api.async_response
 async def ws_run(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    if await _manager(hass).async_run(msg["automation"]):
+    try:
+        found = await _manager(hass).async_run(msg["automation"])
+    except Invalid as err:
+        connection.send_error(msg["id"], "invalid_automation", str(err))
+        return
+    if found:
         connection.send_result(msg["id"])
     else:
         connection.send_error(msg["id"], "not_found", "No such automation")

@@ -1,4 +1,4 @@
-import { config } from '../config'
+import { automationsEnabled, config } from '../config'
 import type { MessageKey } from '../i18n/fr'
 import type { ViewId } from '../stores/ui.store'
 
@@ -27,6 +27,7 @@ const ENABLED: Partial<Record<ViewId, boolean>> = {
   outdoor: !!config.outdoor,
   cleaning: !!config.cleaning?.robots.length,
   cameras: !!config.cameras?.list.length,
+  automations: automationsEnabled(),
 }
 
 export const TABS = ALL.filter((tab) => ENABLED[tab.id] ?? true)

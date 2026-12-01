@@ -8,6 +8,8 @@ import type { PaddockConfig } from '@paddock/core'
 export const config: PaddockConfig = {
   locale: 'en',
   idleMinutes: 2,
+  // Schedules and modes made on the wall; `enabled: false` turns them off (tab, badges, and in Home Assistant)
+  automations: { enabled: true },
   // Back to the Home page after 3 minutes without a touch
   homeAfterMinutes: 3,
   home: {

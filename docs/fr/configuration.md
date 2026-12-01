@@ -15,6 +15,7 @@
 |---|---|---|
 | `locale` | obligatoire | `fr` ou `en` : langue de l'interface. |
 | `idleMinutes` | obligatoire | Minutes sans toucher avant l'écran de veille (tablette seulement). `0` : jamais d'écran de veille, la page affichée reste (le bouton horloge l'ouvre quand même à la demande). |
+| `automations.enabled` | facultatif | `false` : pas d'horaires ni de modes créés sur le mur. L'onglet Automatisations et les pastilles des tuiles disparaissent, et Home Assistant refuse d'en enregistrer ou d'en lancer (les existants sont gardés, mais ne s'exécutent plus ; une plage horaire déjà commencée va jusqu'à sa fin). Utile quand les automatisations de Home Assistant pilotent déjà la maison. Le refus côté Home Assistant demande l’intégration 0.6.0 ou plus. Par défaut : activés. |
 | `homeAfterMinutes` | facultatif | Minutes sans toucher avant de revenir à l'accueil, panneaux fermés (tablette seulement). Sans ce réglage, la page affichée reste. |
 
 ## home — la page d'accueil
