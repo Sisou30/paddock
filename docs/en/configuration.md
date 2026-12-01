@@ -21,7 +21,7 @@
 
 | Setting | | |
 |---|---|---|
-| `home.summary` | optional | Entity whose state is a sentence shown as "summary of the day". |
+| `home.summary` | optional | Entity whose state is a sentence shown as "summary of the day". Without it, the card is not shown. |
 | `home.climate.entity` | optional block | `climate` entity of the thermostat tile. |
 | `home.climate.name` | | Title of the tile. |
 | `home.climate.temperatureSensor` | optional | Sensor to use when the thermostat does not report the room temperature. |
@@ -49,7 +49,7 @@
 
 | Setting | | |
 |---|---|---|
-| `lighting.lights[]` | required | `id` (short, unique), `entity`, `name`, `room`, `icon`; optional `presence` (occupancy sensor shown on the tile) and `dimmable: false` (a plain switch, even for a lamp that could dim). `entity` is a `light`, or a `switch` / `input_boolean` for a lamp on a plain relay: the tile is then a switch, without a percentage. A `light` Home Assistant can only turn on and off is recognised by itself. |
+| `lighting.lights[]` | required, can be empty | `id` (short, unique), `entity`, `name`, `room`, `icon`; optional `presence` (occupancy sensor shown on the tile) and `dimmable: false` (a plain switch, even for a lamp that could dim). `entity` is a `light`, or a `switch` / `input_boolean` for a lamp on a plain relay: the tile is then a switch, without a percentage. A `light` Home Assistant can only turn on and off is recognised by itself. Without lights or scenes, the Lighting screen is hidden. |
 | `lighting.scenes[]` | required, may be empty | `id`, `entity` (`scene`), `name`, `icon`. |
 | `lighting.rows[]` | required | Layout of the page, top to bottom: `{ type: room, room: <name> }` for a row of lights, `{ type: scenes }` for the scenes and "all off" row. |
 

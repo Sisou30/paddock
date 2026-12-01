@@ -1,6 +1,6 @@
 # Ce dont chaque écran a besoin
 
-Un écran apparaît quand sa partie de `paddock.yaml` est remplie. Accueil, Éclairage et Volets sont toujours là ;
+Un écran apparaît quand sa partie de `paddock.yaml` est remplie. Accueil et Volets sont toujours là, Éclairage dès qu'il y a une lumière ou une scène ;
 les autres sont facultatifs. Cette page dit ce que chacun attend de Home Assistant.
 
 | Écran | Réglage | Ce qu'il faut dans Home Assistant |

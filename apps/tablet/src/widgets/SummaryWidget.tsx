@@ -6,6 +6,7 @@ import { useEntity } from '../stores/hass.store'
 
 export function SummaryWidget() {
   const entity = useEntity(config.home.summary)
+  if (!config.home.summary) return null
   const text = entity && ![...UNKNOWN_STATES, ''].includes(entity.state) ? entity.state : ''
   return (
     <SummaryCard
