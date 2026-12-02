@@ -12,6 +12,7 @@ les autres sont facultatifs. Cette page dit ce que chacun attend de Home Assista
 | Films | `movies` | Un serveur Plex, le petit service **plex-info** de ce dépôt, et un script qui ouvre un film sur une télé. Voir plus bas. |
 | Jeux | `gaming` | L'intégration **PlayStation Network**. Facultatif : un interrupteur d'alimentation (par exemple [ps5-mqtt](https://github.com/FunkeyFlo/ps5-mqtt)) et une clé [RAWG](https://rawg.io/apidocs) gratuite pour les fiches de jeux. |
 | Musique | `music` | **[Music Assistant](https://www.music-assistant.io)** et son intégration Home Assistant. Les lecteurs listés doivent être des lecteurs Music Assistant. |
+| Chauffage | `heating` | Des entités `climate`, des capteurs de température, et si vous voulez un `input_select` de mode et des `input_boolean` / `script` pour les boutons. |
 | Énergie | `energy` | Des capteurs d'énergie cumulée en kWh (solaire, réseau, batterie). |
 | Extérieur | `outdoor` | Des interrupteurs (pompe de piscine, lumières du jardin…) et un capteur de température de piscine. |
 | Ménage | `cleaning` | Des entités `vacuum`. Le nettoyage par pièce utilise `vacuum.clean_area` : les pièces du robot doivent être reliées aux pièces de Home Assistant. |

@@ -1,0 +1,206 @@
+.tile {
+  border-radius: var(--pd-radius-tile);
+  background: var(--pd-surface);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 0;
+  transition: background 0.4s, box-shadow 0.4s;
+  /* host of the flames background */
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* The room is being heated: warm background and outline, as on the thermostat of the Home page. */
+.heating {
+  background: var(--pd-heat);
+  box-shadow: inset 0 0 0 2px var(--pd-heat-line);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  color: inherit;
+  background: none;
+  padding: 0;
+}
+
+.open > :last-child:not(.name) {
+  flex: none;
+  color: var(--pd-text-3);
+}
+
+.open:disabled {
+  cursor: default;
+}
+
+.open:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.iconCircle {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--pd-control);
+  color: var(--pd-text-2);
+  display: grid;
+  place-items: center;
+}
+
+.heating .iconCircle {
+  background: var(--pd-heat-line);
+  color: var(--pd-text);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.power {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--pd-control);
+  color: var(--pd-text-3);
+  display: grid;
+  place-items: center;
+}
+
+.powerOn {
+  background: var(--pd-accent);
+  color: var(--pd-on-accent);
+}
+
+.power:active,
+.round:active {
+  transform: scale(0.92);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.readout {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.currentRow {
+  display: flex;
+  align-items: flex-start;
+}
+
+.current {
+  font-size: 48px;
+  font-weight: 300;
+  letter-spacing: -0.05em;
+  line-height: 0.95;
+}
+
+.degree {
+  font-size: 24px;
+  font-weight: 300;
+  color: var(--pd-text-2);
+}
+
+.status {
+  color: var(--pd-text-3);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 6px;
+  white-space: nowrap;
+}
+
+.statusHeating {
+  color: var(--pd-coral-text);
+}
+
+.statusHeating > :first-child {
+  animation: pd-pulse 2.4s ease-in-out infinite;
+}
+
+.humidity {
+  color: var(--pd-text-3);
+  font-weight: 600;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.round {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: var(--pd-control);
+  display: grid;
+  place-items: center;
+}
+
+.round:active {
+  background: var(--pd-control-press);
+}
+
+.setpoint {
+  min-width: 64px;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+}
+
+.setValue {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.setOff {
+  color: var(--pd-text-3);
+}
+
+.setCaption {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--pd-text-3);
+}
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .tile {
+  padding: 14px 16px;
+}
+
+:global([data-pd-layout='phone']) .current {
+  font-size: 52px;
+}

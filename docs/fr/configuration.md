@@ -117,6 +117,28 @@ Tout est facultatif : `solar`, `grid`, `green`, `charge`, `discharge` (capteurs 
 Seuls les blocs configurés s'affichent, et la rangée du haut se partage entre eux : sans `solar`, `autonomy` ni `selfConsumption`, pas de jauges ;
 sans `battery`, pas de batterie ; sans `solar`, le graphique ne trace que la consommation.
 
+## heating — le chauffage (bloc facultatif)
+
+Un écran avec plusieurs pièces, un mode pour toute la maison et des boutons. La tuile du thermostat de l'accueil
+(`home.climate`) reste indépendante.
+
+| Réglage | | |
+|---|---|---|
+| `heating.zones[]` | obligatoire | Une tuile par pièce : `name`, `icon` ; facultatifs : `entity` (`climate`), `temperature` (capteur de la vraie température de la pièce, préféré à celle du thermostat), `humidity`, `setpoint` (capteur affiché comme consigne, par exemple une consigne calculée par vos automatisations), `readOnly` (`true` : ni − / +, ni bouton marche / arrêt), `modes` (modes proposés dans le panneau de la pièce, parmi ceux du thermostat : `off`, `heat`, `cool`, `auto`, `dry`, `fan_only`, `heat_cool` ; par défaut tous), `fanModes` (vitesses de ventilation proposées, dans cet ordre, avec leur nom affiché, par exemple `{ quiet: '1', low: '2' }` pour la puissance d'un poêle à granulés ; par défaut toutes, avec le nom du thermostat). Une pièce sans `entity` n'affiche que sa température. |
+| `heating.mode` | facultatif | `entity` (`input_select` ou `select`), `name`, `labels` (nom affiché de chaque option, par exemple `{ eco: Éco }`). |
+| `heating.actions[]` | obligatoire, peut être vide | `entity`, `name`, `icon`, `detail` facultatif. Un `input_boolean`, `switch` ou `fan` s'allume et s'éteint ; un `script`, une `scene` ou un `button` se lance d'un appui et ne s'arrête jamais depuis le mur (arrêter un script en cours, par exemple un boost d'une heure, laisserait la maison au milieu de ce qu'il fait). |
+| `heating.readings[]` | facultatif | `name`, `entity`, `icon` : des valeurs affichées en liste (température extérieure, consigne calculée…). |
+
+Sur un téléphone, le chauffage partage l'onglet Énergie (le sélecteur du haut passe de l'un à l'autre) ; une maison avec chauffage et sans `energy` a un onglet Chauffage à la place.
+
+Un appui sur le nom d'une pièce réglable ouvre son panneau (consigne, mode, ventilation) quand il y a plus à choisir que marche / arrêt.
+
+Le bouton marche / arrêt n'apparaît que si le thermostat a un mode `off` ; « marche » le remet en chauffage (`heat`), pas dans son dernier mode (une clim pourrait refroidir).
+
+Laissez en `readOnly` (ou avec `setpoint`) les pièces dont vos automatisations règlent déjà la consigne :
+sinon une consigne changée au mur sera remplacée à leur prochain passage.
+Les automatisations de Paddock (horaires et modes) ne peuvent pas agir sur les appareils de cet écran.
+
 ## outdoor — l'extérieur (bloc facultatif)
 
 | Réglage | | |

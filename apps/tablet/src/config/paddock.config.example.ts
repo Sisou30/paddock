@@ -65,6 +65,33 @@ export const config: PaddockConfig = {
     poolDevice: { entity: 'switch.pool_pump', name: 'Pump', icon: 'valve', on: 'Filtering', off: 'Stopped', mode: 'input_select.pool_pump_mode' },
     devices: [{ entity: 'switch.garden_lights', name: 'Garden lights', icon: 'park', on: 'On', off: 'Off' }],
   },
+  heating: {
+    zones: [
+      // The stove's own probe sits next to it: the room's sensor is shown instead, and its setpoint is left to Home Assistant
+      { name: 'Living room', icon: 'fireplace', entity: 'climate.stove', temperature: 'sensor.living_room_temperature', readOnly: true },
+      {
+        name: 'Office',
+        icon: 'desk',
+        entity: 'climate.office',
+        temperature: 'sensor.office_temperature',
+        humidity: 'sensor.office_humidity',
+        // An air conditioner: a press on the tile opens its modes and fan speeds
+        modes: ['off', 'heat', 'cool', 'fan_only'],
+        fanModes: { low: 'Low', medium: 'Medium', high: 'High' },
+      },
+      { name: 'Bedroom', icon: 'bed', entity: 'climate.bedroom_radiator' },
+      { name: 'Attic', icon: 'roofing', temperature: 'sensor.attic_temperature' },
+    ],
+    mode: { entity: 'input_select.heating_mode', name: 'Mode', labels: { comfort: 'Comfort', eco: 'Eco', away: 'Away' } },
+    actions: [
+      { entity: 'input_boolean.airing_bedroom', name: 'Airing the bedroom', icon: 'window' },
+      { entity: 'script.bedroom_boost', name: 'Bedroom boost', icon: 'bolt', detail: 'One hour' },
+    ],
+    readings: [
+      { name: 'Outdoor', entity: 'sensor.outdoor_temperature', icon: 'thermostat' },
+      { name: 'Stove setpoint', entity: 'sensor.stove_setpoint', icon: 'fireplace' },
+    ],
+  },
   cleaning: {
     robots: [
       {

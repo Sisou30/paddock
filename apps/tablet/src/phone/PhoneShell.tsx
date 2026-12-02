@@ -14,23 +14,31 @@ import { CameraOverlays } from '../widgets/CameraOverlays'
 import { MovieOverlays } from '../widgets/MovieOverlays'
 import { PresenceWidget } from '../widgets/PresenceWidget'
 import { SidebarOverlays } from '../widgets/SidebarOverlays'
+import { HeatingZoneOverlay } from '../widgets/HeatingWidgets'
 import { PhoneHome } from './PhoneHome'
 import styles from './PhoneShell.module.css'
 
 /** Five tabs at the bottom; neighbouring screens share a tab and a selector at the top. */
-const GROUPS: { id: string; icon: string; label: MessageKey; views: ViewId[] }[] = [
+const GROUPS: { id: string; icon: string; label: MessageKey; views: ViewId[]; titled?: 'view' }[] = [
   { id: 'home', icon: 'home', label: 'tab.home', views: ['home'] },
   { id: 'house', icon: 'lightbulb', label: 'phone.house', views: ['lights', 'covers', 'cleaning', 'outdoor', 'automations'] },
   { id: 'cameras', icon: 'videocam', label: 'tab.cameras', views: ['cameras'] },
   { id: 'leisure', icon: 'movie', label: 'phone.leisure', views: ['cinema', 'gaming', 'music'] },
-  { id: 'energy', icon: 'bolt', label: 'tab.energy', views: ['energy'] },
+  // heating and energy share a tab: the selector switches between them, and the title names the one shown
+  { id: 'energy', icon: 'bolt', label: 'tab.energy', views: ['energy', 'heating'], titled: 'view' },
 ]
 /** Names short enough for five choices side by side. */
 const SHORT: Partial<Record<ViewId, MessageKey>> = { automations: 'phone.autos' }
 
 // a screen that is not configured is not offered, and a tab without any screen disappears
 const enabled = new Set(TABS.map((tab) => tab.id))
-const groups = GROUPS.map((g) => ({ ...g, views: g.views.filter((v) => enabled.has(v)) })).filter((g) => g.views.length)
+const groups = GROUPS.map((g) => ({ ...g, views: g.views.filter((v) => enabled.has(v)) }))
+  .filter((g) => g.views.length)
+  // a group named after its view, left with a single one (heating without energy): that screen's name and icon
+  .map((g) => {
+    const only = g.titled === 'view' && g.views.length === 1 ? TABS.find((x) => x.id === g.views[0]) : undefined
+    return only ? { ...g, label: only.label, icon: only.icon } : g
+  })
 /** The screen last seen in each tab: coming back to the tab comes back to it. */
 const last: Record<string, ViewId> = {}
 
@@ -64,7 +72,7 @@ export function PhoneShell() {
               <i className={styles.dot} data-status={status === 'live' ? 'live' : status === 'error' ? 'error' : 'pending'} />
               {status === 'live' ? formatLongDate(today) : t(`conn.${status}`)}
             </span>
-            <h1 className={styles.title}>{t(group.label)}</h1>
+            <h1 className={styles.title}>{t(group.titled === 'view' ? (TABS.find((x) => x.id === view)?.label ?? group.label) : group.label)}</h1>
           </div>
           <PresenceWidget />
           <button className={styles.theme} title={t('theme.toggle')} onClick={toggleTheme}>
@@ -99,6 +107,7 @@ export function PhoneShell() {
         </div>
       </div>
       <SidebarOverlays />
+      <HeatingZoneOverlay />
       <CameraOverlays />
       <MovieOverlays />
       <AutomationOverlays />
