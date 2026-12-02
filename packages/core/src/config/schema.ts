@@ -303,6 +303,66 @@ export interface AutomationsConfig {
   sensors?: { entity: string; name: string; icon?: string; on?: string; off?: string }[]
 }
 
+/** One room of the Heating page. */
+export interface HeatingZoneConfig {
+  name: string
+  /** Material Symbols name, e.g. 'fireplace', 'bed', 'desk'. */
+  icon: string
+  /** climate entity of the room. Omit for a room that only has a temperature sensor. */
+  entity?: string
+  /** Sensor giving the room's real temperature; wins over the thermostat's own (a heater's probe is often wrong). */
+  temperature?: string
+  humidity?: string
+  /**
+   * Sensor whose value is shown as the setpoint instead of the thermostat's, e.g. a setpoint computed by
+   * your automations. The zone is then read-only.
+   */
+  setpoint?: string
+  /** true: shows the setpoint without − / + nor power button, when your automations set it. */
+  readOnly?: boolean
+  /**
+   * Modes offered in the room's panel (a press on the tile opens it), among the thermostat's own
+   * (off, heat, cool, auto, dry, fan_only, heat_cool). Default: all of them.
+   */
+  modes?: string[]
+  /**
+   * Fan speeds offered in the panel, in this order, with their shown names, e.g. `{ quiet: '1', low: '2' }`
+   * (a pellet stove's power). Default: all the thermostat's fan modes, as it names them.
+   */
+  fanModes?: Record<string, string>
+  /**
+   * true: also on the Home page, in place of the thermostat when `home.climate` is not set (up to 4 rooms).
+   * When no room says so, the first rooms are shown.
+   */
+  home?: boolean
+}
+
+/** A button of the Heating page. */
+export interface HeatingActionConfig {
+  /**
+   * input_boolean, switch, fan…: switched on and off.
+   * script, scene, button: started with a press, never stopped from the wall.
+   */
+  entity: string
+  name: string
+  icon: string
+  /** Line under the name, e.g. "Radiator off, fan stopped". */
+  detail?: string
+  /** true: also among the quick actions of the Home page. */
+  home?: boolean
+}
+
+export interface HeatingConfig {
+  /** Rooms, one tile each, in this order. */
+  zones: HeatingZoneConfig[]
+  /** input_select or select of a house-wide mode (comfort, eco, away…), shown as a row of choices. */
+  mode?: { entity: string; name: string; labels?: Record<string, string> }
+  /** Buttons: airing a room, a boost, "going upstairs"… Can be empty. */
+  actions: HeatingActionConfig[]
+  /** Values shown as a list (outdoor temperature, a computed setpoint…). */
+  readings?: { name: string; entity: string; icon?: string }[]
+}
+
 export interface PaddockConfig {
   locale: 'fr' | 'en'
   /** Minutes without a touch before the screensaver; 0 = no screensaver. */
@@ -325,6 +385,8 @@ export interface PaddockConfig {
   music?: MusicConfig
   energy?: EnergyConfig
   outdoor?: OutdoorConfig
+  /** Heating page: several rooms, a house-wide mode and heating buttons. */
+  heating?: HeatingConfig
   cleaning?: { robots: RobotConfig[] }
   cameras?: CamerasConfig
   lighting: {
