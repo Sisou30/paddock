@@ -157,6 +157,8 @@
   right: 14px;
   bottom: 14px;
   height: 230px;
+  /* shrinks with the drawing when the card is short (its parent is 14 px larger on each side) */
+  max-height: calc(100% - 28px);
 }
 
 /* as large as its box and moved by a share of itself: its top left corner is the point */
