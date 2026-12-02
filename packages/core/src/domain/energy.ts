@@ -103,3 +103,15 @@ export function chartPaths(day: EnergyDay | null, now: Date, width: number, heig
     gridNow: day ? (day.grid[n - 1] || 0) * 2 : 0,
   }
 }
+
+/**
+ * Live grid power for the grid card, in kW (or kVA for a meter that reports apparent power in VA).
+ * null without a reading.
+ */
+export function livePower(value: number | null, unit: string | undefined): { value: number; unit: string } | null {
+  if (value === null) return null
+  if (unit === 'W') return { value: value / 1000, unit: 'kW' }
+  if (unit === 'VA') return { value: value / 1000, unit: 'kVA' }
+  if (unit === 'kVA') return { value, unit: 'kVA' }
+  return { value, unit: 'kW' }
+}
