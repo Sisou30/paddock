@@ -1,4 +1,4 @@
-"""Paddock: gives the wall tablet its configuration once it is signed in, and runs its automations.
+"""Paddock: gives the wall tablet its configuration once it is signed in, and runs its automations and its alarm.
 
 The tablet app itself is static (www/paddock, readable without signing in).
 Everything specific to the home (entity ids, rooms, keys) lives in paddock.yaml
@@ -21,6 +21,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError,
 from homeassistant.util import dt as dt_util
 from homeassistant.util.yaml import Secrets, load_yaml_dict
 
+from .alarm import Alarm, async_register_alarm_commands
 from .automations import Automations, async_register_commands
 from .const import CONFIG_FILE, DOMAIN
 
@@ -35,6 +36,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         websocket_api.async_register_command(hass, ws_get_config)
         websocket_api.async_register_command(hass, ws_claim_account)
         async_register_commands(hass)
+        async_register_alarm_commands(hass)
         hass.services.async_register(
             DOMAIN, "assign_account", _service_assign_account(hass), schema=vol.Schema({vol.Required("user"): str})
         )
@@ -42,12 +44,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     automations = Automations(hass, lambda: _read(hass.config.config_dir))
     hass.data[DOMAIN]["automations"] = automations
     await automations.async_start()
+    alarm = Alarm(hass, lambda: _read(hass.config.config_dir))
+    hass.data[DOMAIN]["alarm"] = alarm
+    await alarm.async_start()
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """The commands stay registered until restart; the automations stop running."""
+    """The commands stay registered until restart; the automations and the alarm stop running."""
     hass.data[DOMAIN]["automations"].async_stop()
+    hass.data[DOMAIN]["alarm"].async_stop()
     return True
 
 

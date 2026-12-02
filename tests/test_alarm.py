@@ -1,0 +1,222 @@
+"""The alarm inside a real (test) Home Assistant: storage, sensors, delays, websocket commands."""
+
+from datetime import timedelta
+from unittest.mock import patch
+
+import pytest
+from pytest_homeassistant_custom_component.common import async_capture_events, async_fire_time_changed
+
+from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
+
+from .test_automations import SENSOR_HOME, paddock  # noqa: F401 - the fixture
+
+PERSON = "binary_sensor.front_door_person"
+ROOM = "binary_sensor.living_room_presence"
+
+
+@pytest.fixture
+async def home(hass: HomeAssistant, paddock, freezer):  # noqa: F811
+    """The fictional home with a presence detector and a camera's person sensor; the clock is frozen."""
+    hass.states.async_set(ROOM, "off")
+    hass.states.async_set(PERSON, "off")
+    with patch("custom_components.paddock._read", return_value=SENSOR_HOME):
+        yield
+
+
+async def ask(client, kind, **more):
+    await client.send_json_auto_id({"type": f"paddock/alarm/{kind}", **more})
+    return await client.receive_json()
+
+
+async def subscribe(client):
+    answer = await ask(client, "subscribe")
+    assert answer["success"]
+    return (await client.receive_json())["event"]
+
+
+async def later(hass, freezer, **delta):
+    moment = dt_util.utcnow() + timedelta(**delta)
+    freezer.move_to(moment)
+    async_fire_time_changed(hass, moment)
+    await hass.async_block_till_done()
+
+
+def state(hass):
+    return hass.data["paddock"]["alarm"].state["state"]
+
+
+async def test_it_starts_disarmed_as_a_trial_and_never_shows_a_code(hass, hass_ws_client, home):
+    client = await hass_ws_client(hass)
+    view = await subscribe(client)
+    assert view["state"]["state"] == "disarmed"
+    assert view["settings"] == {"sensors": [], "exit": 60, "entry": 30, "duration": 3, "auto_arm": False, "silent": True}
+    assert view["has_code"] is False and view["locked_until"] is None
+
+    # the change is pushed to the screens, then the command is answered
+    await client.send_json_auto_id({"type": "paddock/alarm/set_code", "code": "4321"})
+    view = (await client.receive_json())["event"]
+    assert (await client.receive_json())["success"]
+    assert view["has_code"] is True
+    assert "4321" not in str(view) and "hash" not in str(view)
+
+
+async def test_only_sensors_of_paddock_yaml_and_nothing_to_arm_without_one(hass, hass_ws_client, home):
+    client = await hass_ws_client(hass)
+    assert (await ask(client, "save", settings={"sensors": ["binary_sensor.neighbour_door"]}))["error"] == {"code": "invalid_alarm", "message": "sensor"}
+    assert (await ask(client, "arm"))["error"]["message"] == "sensors"
+    saved = await ask(client, "save", settings={"sensors": [ROOM, PERSON], "exit": 60, "entry": 30})
+    assert saved["result"]["settings"]["sensors"] == [ROOM, PERSON]
+
+
+async def test_arm_leave_come_back_and_type_the_code(hass, hass_ws_client, home, freezer):
+    events = async_capture_events(hass, "paddock_alarm")
+    client = await hass_ws_client(hass)
+    await ask(client, "save", settings={"sensors": [ROOM], "exit": 60, "entry": 30, "duration": 3})
+    await ask(client, "set_code", code="4321")
+
+    assert (await ask(client, "arm"))["success"]
+    assert state(hass) == "arming"
+    # still leaving: the detector sees us, nothing happens
+    hass.states.async_set(ROOM, "on")
+    await hass.async_block_till_done()
+    hass.states.async_set(ROOM, "off")
+    await later(hass, freezer, seconds=61)
+    assert state(hass) == "armed"
+
+    hass.states.async_set(ROOM, "on")
+    await hass.async_block_till_done()
+    assert state(hass) == "pending"
+    assert hass.data["paddock"]["alarm"].state["sensor"] == ROOM
+
+    # a wrong code changes nothing, the right one disarms
+    assert (await ask(client, "disarm", code="0000"))["error"]["message"] == "code"
+    assert (await ask(client, "disarm"))["error"]["message"] == "code"
+    assert state(hass) == "pending"
+    assert (await ask(client, "disarm", code="4321"))["success"]
+    assert state(hass) == "disarmed"
+
+    # nothing happens when the entry delay would have ended
+    await later(hass, freezer, seconds=40)
+    assert state(hass) == "disarmed"
+    assert [e.data["state"] for e in events] == ["arming", "armed", "pending", "disarmed"]
+    assert events[2].data == {"state": "pending", "before": "armed", "sensor": ROOM, "silent": True}
+    log = [line["what"] for line in hass.data["paddock"]["alarm"].log]
+    assert log == ["arming", "armed", "pending", "wrong_code", "wrong_code", "disarmed"]
+
+
+async def test_nobody_types_the_code_it_goes_off_then_arms_again(hass, hass_ws_client, home, freezer):
+    client = await hass_ws_client(hass)
+    await ask(client, "save", settings={"sensors": [ROOM, PERSON], "exit": 0, "entry": 30, "duration": 3})
+    await ask(client, "arm")
+    assert state(hass) == "armed"
+
+    hass.states.async_set(PERSON, "on")
+    await hass.async_block_till_done()
+    await later(hass, freezer, seconds=31)
+    assert state(hass) == "triggered"
+    assert hass.data["paddock"]["alarm"].state["sensor"] == PERSON
+    await later(hass, freezer, minutes=3, seconds=1)
+    assert state(hass) == "armed"
+    assert [line["what"] for line in hass.data["paddock"]["alarm"].log][-3:] == ["pending", "triggered", "ended"]
+
+    # and it is ready for the next one
+    hass.states.async_set(ROOM, "on")
+    await hass.async_block_till_done()
+    assert state(hass) == "pending"
+
+
+async def test_a_sensor_that_stops_answering_detects_nothing(hass, hass_ws_client, home):
+    client = await hass_ws_client(hass)
+    await ask(client, "save", settings={"sensors": [ROOM], "exit": 0})
+    hass.states.async_set(ROOM, "on")
+    await hass.async_block_till_done()
+    await ask(client, "arm")
+    # it was already detecting when the alarm was armed, drops off the network and comes back
+    hass.states.async_set(ROOM, "unavailable")
+    await hass.async_block_till_done()
+    hass.states.async_set(ROOM, "on")
+    await hass.async_block_till_done()
+    assert state(hass) == "armed"
+
+
+async def test_settings_cannot_be_emptied_while_armed(hass, hass_ws_client, home):
+    client = await hass_ws_client(hass)
+    await ask(client, "save", settings={"sensors": [ROOM], "exit": 0})
+    await ask(client, "arm")
+    assert (await ask(client, "save", settings={"sensors": []}))["error"]["message"] == "armed"
+    assert hass.data["paddock"]["alarm"].settings["sensors"] == [ROOM]
+
+
+async def test_five_wrong_codes_lock_the_keypad(hass, hass_ws_client, home, freezer):
+    client = await hass_ws_client(hass)
+    await ask(client, "save", settings={"sensors": [ROOM], "exit": 0})
+    await ask(client, "set_code", code="4321")
+    await ask(client, "arm")
+    for _ in range(5):
+        assert (await ask(client, "disarm", code="1111"))["error"]["message"] == "code"
+    # even the right code waits now
+    assert (await ask(client, "disarm", code="4321"))["error"]["message"] == "locked"
+    assert hass.data["paddock"]["alarm"].view()["locked_until"] is not None
+    await later(hass, freezer, seconds=61)
+    assert (await ask(client, "disarm", code="4321"))["success"]
+    assert state(hass) == "disarmed"
+
+
+async def test_the_code_in_place_is_asked_to_change_or_remove_it(hass, hass_ws_client, home):
+    client = await hass_ws_client(hass)
+    assert (await ask(client, "set_code", code="12"))["error"]["message"] == "format"
+    assert (await ask(client, "set_code", code="4321"))["success"]
+    assert (await ask(client, "set_code", code="9999"))["error"]["message"] == "code"
+    assert (await ask(client, "set_code", code="9999", current="4321"))["success"]
+    assert (await ask(client, "set_code", code="", current="9999"))["success"]
+    assert hass.data["paddock"]["alarm"].view()["has_code"] is False
+
+
+async def test_it_arms_by_itself_when_everyone_has_left(hass, hass_ws_client, home):
+    client = await hass_ws_client(hass)
+    await ask(client, "save", settings={"sensors": [ROOM], "exit": 0, "auto_arm": True})
+    hass.states.async_set("person.alex", "not_home")
+    await hass.async_block_till_done()
+    assert state(hass) == "armed"
+    assert [line["what"] for line in hass.data["paddock"]["alarm"].log][-2:] == ["auto", "armed"]
+    # coming back does not disarm it: that takes someone at the keypad
+    hass.states.async_set("person.alex", "home")
+    await hass.async_block_till_done()
+    assert state(hass) == "armed"
+
+
+async def test_it_does_not_arm_by_itself_unless_asked(hass, hass_ws_client, home):
+    client = await hass_ws_client(hass)
+    await ask(client, "save", settings={"sensors": [ROOM], "exit": 0})
+    hass.states.async_set("person.alex", "not_home")
+    await hass.async_block_till_done()
+    assert state(hass) == "disarmed"
+
+
+async def test_an_armed_alarm_survives_a_restart(hass, hass_ws_client, home, paddock, hass_storage, freezer):  # noqa: F811
+    client = await hass_ws_client(hass)
+    await ask(client, "save", settings={"sensors": [ROOM], "exit": 0, "entry": 30})
+    await ask(client, "set_code", code="4321")
+    await ask(client, "arm")
+    hass.states.async_set(ROOM, "on")
+    await hass.async_block_till_done()
+    assert state(hass) == "pending"
+    alarm = hass.data["paddock"]["alarm"]
+    await alarm._store.async_save({"settings": alarm.settings, "code": alarm._code, "state": alarm.state, "log": alarm.log})
+    assert "4321" not in str(hass_storage["paddock.alarm"])
+
+    assert await hass.config_entries.async_unload(paddock.entry_id)
+    # Home Assistant comes back a minute later: the entry delay ran out meanwhile
+    freezer.move_to(dt_util.utcnow() + timedelta(minutes=1))
+    assert await hass.config_entries.async_setup(paddock.entry_id)
+    await hass.async_block_till_done()
+    assert state(hass) == "triggered"
+    assert hass.data["paddock"]["alarm"].view()["has_code"] is True
+
+
+async def test_no_alarm_once_paddock_yaml_turns_automations_off(hass, hass_ws_client, home):
+    client = await hass_ws_client(hass)
+    with patch("custom_components.paddock._read", return_value={**SENSOR_HOME, "automations": {"enabled": False}}):
+        assert (await ask(client, "save", settings={"sensors": [ROOM]}))["error"]["message"] == "disabled"
+        assert (await ask(client, "arm"))["error"]["message"] == "disabled"

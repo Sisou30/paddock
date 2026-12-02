@@ -1,0 +1,104 @@
+.card {
+  border-radius: var(--pd-radius-tile);
+  background: var(--pd-surface);
+  padding: 14px 14px 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  transition: background 0.25s;
+  --icon-bg: var(--pd-control);
+  --icon-ink: var(--pd-text-2);
+  --action-bg: var(--pd-accent);
+  --action-ink: var(--pd-on-accent);
+}
+
+.arming,
+.armed {
+  background: var(--pd-on);
+  --icon-bg: var(--pd-accent);
+  --icon-ink: var(--pd-on-accent);
+  --action-bg: var(--pd-control);
+  --action-ink: var(--pd-text);
+}
+
+.alert {
+  background: var(--pd-alert);
+  --icon-bg: var(--pd-alert-chip);
+  --icon-ink: var(--pd-alert-icon);
+  --action-bg: var(--pd-text);
+  --action-ink: var(--pd-bg);
+}
+
+.iconCircle {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--icon-bg);
+  color: var(--icon-ink);
+  display: grid;
+  place-items: center;
+  transition: background 0.25s;
+}
+
+.texts {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.status {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* a long explanation (no sensor in the home, an integration too old) wraps */
+.detail {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--pd-text-2);
+}
+
+.alert .detail {
+  color: var(--pd-alert-sub);
+}
+
+.action {
+  flex: none;
+  height: 52px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--action-bg);
+  color: var(--action-ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.action:active {
+  transform: scale(0.96);
+}
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .card {
+  padding: 12px;
+  gap: 12px;
+}
+
+:global([data-pd-layout='phone']) .iconCircle {
+  width: 48px;
+  height: 48px;
+}
+
+:global([data-pd-layout='phone']) .status {
+  font-size: 18px;
+}
+
+:global([data-pd-layout='phone']) .action {
+  height: 48px;
+  padding: 0 18px;
+}

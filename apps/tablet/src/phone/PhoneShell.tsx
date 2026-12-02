@@ -9,6 +9,7 @@ import { useHass } from '../stores/hass.store'
 import { useUi, type ViewId } from '../stores/ui.store'
 import { PAGES } from '../shell/pages'
 import { TABS } from '../shell/tabs'
+import { AlarmOverlays } from '../widgets/AlarmWidgets'
 import { AutomationOverlays } from '../widgets/AutomationOverlays'
 import { CameraOverlays } from '../widgets/CameraOverlays'
 import { MovieOverlays } from '../widgets/MovieOverlays'
@@ -111,6 +112,7 @@ export function PhoneShell() {
       <CameraOverlays />
       <MovieOverlays />
       <AutomationOverlays />
+      <AlarmOverlays />
     </Stage>
   )
 }

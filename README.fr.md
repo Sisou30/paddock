@@ -65,6 +65,7 @@ vraies entités et le vérifie. Les autres assistants lisent [AGENTS.md](AGENTS.
 | Tous les réglages de `paddock.yaml` | [configuration.md](docs/fr/configuration.md) | [configuration.md](docs/en/configuration.md) |
 | Ce dont chaque écran a besoin | [modules.md](docs/fr/modules.md) | [modules.md](docs/en/modules.md) |
 | Horaires et modes | [automations.md](docs/fr/automations.md) | [automations.md](docs/en/automations.md) |
+| L'alarme | [alarm.md](docs/fr/alarm.md) | [alarm.md](docs/en/alarm.md) |
 | Régler la tablette | [tablet.md](docs/fr/tablet.md) | [tablet.md](docs/en/tablet.md) |
 | Sur un téléphone | [phone.md](docs/fr/phone.md) | [phone.md](docs/en/phone.md) |
 | Comptes, sécurité, accès de l'extérieur | [security.md](docs/fr/security.md) | [security.md](docs/en/security.md) |

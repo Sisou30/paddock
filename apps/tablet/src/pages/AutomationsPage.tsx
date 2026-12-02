@@ -3,11 +3,12 @@ import { Icon, ModeTile, ScheduleRow } from '@paddock/ui'
 import { automationsFor, isMode, newAutomation, type Automation } from '@paddock/core'
 import { t } from '../i18n'
 import { openAutomation, runAutomation, saveAutomation, showAutomationsOf, useAutomations } from '../stores/automations.store'
+import { AlarmSection } from '../widgets/AlarmWidgets'
 import { automationDevices } from '../widgets/AutomationOverlays'
 import { conditionsText, whatText, whenText } from '../widgets/automationTexts'
 import styles from './AutomationsPage.module.css'
 
-/** Modes (buttons) on the left, schedules and triggers on the right; both edited in place. */
+/** The alarm and the modes (buttons) on the left, schedules and triggers on the right; all edited in place. */
 export function AutomationsPage() {
   const all = useAutomations((s) => s.items)
   const status = useAutomations((s) => s.status)
@@ -33,33 +34,37 @@ export function AutomationsPage() {
           <Icon name="close" size={18} />
         </button>
       )}
-      <section className={styles.column}>
-        <header className={styles.header}>
-          <span className={styles.title}>{t('automations.modes')}</span>
-          <button className={styles.add} onClick={() => setEditing(newAutomation('mode'))}>
-            <Icon name="add" size={22} />
-            {t('automations.addMode')}
-          </button>
-        </header>
-        {modes.length ? (
-          <div className={styles.modes}>
-            {modes.map((a) => (
-              <ModeTile
-                key={a.id}
-                name={a.name}
-                icon={a.icon}
-                summary={whatText(a, devices)}
-                feedback={started === a.id ? t('automations.started') : null}
-                editLabel={t('automations.edit')}
-                onRun={() => run(a)}
-                onEdit={() => setEditing(a)}
-              />
-            ))}
-          </div>
-        ) : (
-          <p className={styles.empty}>{t(status === 'unsupported' ? 'automations.unsupported' : status === 'loading' ? 'automations.loading' : 'automations.noModes')}</p>
-        )}
-      </section>
+      <div className={styles.stack}>
+        {/* the alarm is the home's, not a device's: not shown among the automations of one device */}
+        {!filter && <AlarmSection className={`${styles.column} ${styles.alarm}`} headerClass={styles.header} titleClass={styles.title} buttonClass={styles.add} />}
+        <section className={styles.column}>
+          <header className={styles.header}>
+            <span className={styles.title}>{t('automations.modes')}</span>
+            <button className={styles.add} onClick={() => setEditing(newAutomation('mode'))}>
+              <Icon name="add" size={22} />
+              {t('automations.addMode')}
+            </button>
+          </header>
+          {modes.length ? (
+            <div className={styles.modes}>
+              {modes.map((a) => (
+                <ModeTile
+                  key={a.id}
+                  name={a.name}
+                  icon={a.icon}
+                  summary={whatText(a, devices)}
+                  feedback={started === a.id ? t('automations.started') : null}
+                  editLabel={t('automations.edit')}
+                  onRun={() => run(a)}
+                  onEdit={() => setEditing(a)}
+                />
+              ))}
+            </div>
+          ) : (
+            <p className={styles.empty}>{t(status === 'unsupported' ? 'automations.unsupported' : status === 'loading' ? 'automations.loading' : 'automations.noModes')}</p>
+          )}
+        </section>
+      </div>
 
       <section className={styles.column}>
         <header className={styles.header}>

@@ -1,0 +1,385 @@
+/* ---- the settings ---- */
+.sheet {
+  padding: 26px 28px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 28px;
+}
+
+.column {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label {
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pd-text-2);
+}
+
+.label:first-child {
+  margin-top: 0;
+}
+
+.hint {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--pd-text-3);
+}
+
+.codeRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 10px 10px 16px;
+  border-radius: 18px;
+  background: var(--pd-surface);
+}
+
+.codeState {
+  flex: 1;
+  min-width: 150px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.pill {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--pd-control);
+  color: var(--pd-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pill:active,
+.save:active,
+.bigButton:active {
+  transform: scale(0.96);
+}
+
+.trial {
+  margin: 6px 0 0;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--pd-summary);
+  color: var(--pd-summary-text);
+  display: flex;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.history li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--pd-surface-off);
+  color: var(--pd-text-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.when {
+  color: var(--pd-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.what {
+  color: var(--pd-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+.error {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pd-coral-text);
+}
+
+.save {
+  height: 60px;
+  padding: 0 36px;
+  border-radius: 999px;
+  background: var(--pd-accent);
+  color: var(--pd-on-accent);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.save:disabled {
+  opacity: 0.4;
+}
+
+.codeStep {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.link {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  color: var(--pd-text-2);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* ---- the keypad alone (disarming from the card) ---- */
+.pad {
+  inset: 50% auto auto 50% !important;
+  width: 380px;
+  transform: translate(-50%, -50%);
+  padding: 22px 24px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: none;
+}
+
+.pad h2 {
+  font-size: 24px;
+}
+
+/* ---- the alert: entry delay, then the alarm ---- */
+.alert {
+  padding: 34px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 40px;
+  background: var(--pd-alert);
+}
+
+.alertOn {
+  background: var(--pd-heat);
+}
+
+.alertInfo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-left: 30px;
+}
+
+.alertInfo h2 {
+  margin: 14px 0 0;
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.alertIcon {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: var(--pd-alert-chip);
+  color: var(--pd-alert-icon);
+  display: grid;
+  place-items: center;
+}
+
+.alertSensor {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--pd-alert-sub);
+}
+
+.alertTime {
+  margin-top: 18px;
+  font-size: 112px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.alertCaption {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--pd-alert-sub);
+}
+
+.alertNote {
+  margin-top: 18px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--pd-alert-chip);
+  color: var(--pd-alert-sub);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.alertPad {
+  width: 380px;
+  padding: 26px 0 14px;
+  border-radius: 28px;
+  background: var(--pd-bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.bigButton {
+  height: 72px;
+  padding: 0 40px;
+  margin: 60px 0;
+  border-radius: 999px;
+  background: var(--pd-accent);
+  color: var(--pd-on-accent);
+  font-size: 20px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .sheet {
+  padding: 18px 16px calc(14px + env(safe-area-inset-bottom, 0px) / var(--pd-scale, 1));
+  gap: 12px;
+}
+
+:global([data-pd-layout='phone']) .header h2 {
+  font-size: 22px;
+}
+
+/* one column that the sheet scrolls: nothing shrinks */
+:global([data-pd-layout='phone']) .body {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+:global([data-pd-layout='phone']) .column {
+  flex: none;
+  overflow: visible;
+}
+
+:global([data-pd-layout='phone']) .save {
+  height: 48px;
+  padding: 0 22px;
+}
+
+/* stays in view under the scrolling settings, down to the edge of the sheet */
+:global([data-pd-layout='phone']) .footer {
+  position: sticky;
+  bottom: calc(-14px - env(safe-area-inset-bottom, 0px) / var(--pd-scale, 1));
+  margin: 0 -16px calc(-14px - env(safe-area-inset-bottom, 0px) / var(--pd-scale, 1));
+  padding: 8px 16px calc(14px + env(safe-area-inset-bottom, 0px) / var(--pd-scale, 1));
+  background: var(--pd-bg);
+}
+
+:global([data-pd-layout='phone']) .pad {
+  transform: none;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px) / var(--pd-scale, 1));
+  animation: pd-in 0.35s var(--pd-ease-out);
+}
+
+:global([data-pd-layout='phone']) .alert {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 20px 16px calc(16px + env(safe-area-inset-bottom, 0px) / var(--pd-scale, 1));
+}
+
+:global([data-pd-layout='phone']) .alertInfo {
+  padding-left: 0;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+}
+
+:global([data-pd-layout='phone']) .alertIcon {
+  width: 56px;
+  height: 56px;
+}
+
+:global([data-pd-layout='phone']) .alertInfo h2 {
+  margin-top: 8px;
+  font-size: 26px;
+}
+
+:global([data-pd-layout='phone']) .alertSensor,
+:global([data-pd-layout='phone']) .alertCaption {
+  font-size: 16px;
+}
+
+:global([data-pd-layout='phone']) .alertTime {
+  margin-top: 6px;
+  font-size: 64px;
+}
+
+:global([data-pd-layout='phone']) .alertNote {
+  margin-top: 8px;
+}
+
+:global([data-pd-layout='phone']) .alertPad {
+  width: auto;
+  padding: 18px 0 8px;
+}
+
+:global([data-pd-layout='phone']) .bigButton {
+  margin: 20px 0;
+}

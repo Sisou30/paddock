@@ -47,8 +47,9 @@ apps/tablet/                 the app
   src/desktop.ts             the only file that knows about the desktop shell
 apps/desktop/                Tauri shell (Rust): a window around the tablet build, three commands, no UI code
 custom_components/paddock/   Home Assistant integration (Python): serves paddock.yaml to signed-in devices,
-                             the paddock.assign_account service, and the automations (schedules and modes):
-                             automations_model.py = the rules (no Home Assistant import), automations.py = storage, timers, websocket
+                             the paddock.assign_account service, the automations (schedules and modes) and the alarm:
+                             automations_model.py = the rules (no Home Assistant import), automations.py = storage, timers, websocket;
+                             alarm_model.py and alarm.py, cut the same way
 tests/                       tests of the integration inside a test Home Assistant (pytest)
 server/plex-info/            optional service (Python, Docker): read-only view of a Plex library for the Films screen
 tools/                       discover.ts, config-check.ts, config-export.ts, check-private.ts, deploy.sh
@@ -142,6 +143,9 @@ The step-by-step version is the skill `.claude/skills/paddock-develop/SKILL.md`.
   never uses the field `id`: it is the number of the message itself. An automation only acts on the devices,
   and only listens to the sensors, that `paddock.yaml` already names (`allowed_entities`, `allowed_sensors`):
   a new trigger or condition keeps to that list.
+- **The alarm** follows the same split and the same two places (`core/src/domain/alarm.ts`, `alarm_model.py`). Its code
+  never leaves Home Assistant: only a salted hash is kept, and no command returns it. What can weaken an armed alarm
+  (its settings) is refused until it is disarmed.
 - Before finishing: `pnpm check:private && pnpm typecheck && pnpm test && pnpm build && pnpm config:check --example`, and `pytest` when the integration changed.
   An address in a document or a test is one of the examples listed at the top of `tools/check-private.ts`.
 

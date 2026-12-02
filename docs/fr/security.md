@@ -9,6 +9,8 @@
   `!secret` (la clé RAWG). N'y mettez rien qu'un membre du foyer ne devrait pas voir.
 - **Les automatisations** (horaires et modes) peuvent être créées et modifiées par tout écran connecté, administrateur ou non.
   Elles ne peuvent agir que sur les appareils listés dans `paddock.yaml`, et peuvent fermer le portail mais jamais l'ouvrir.
+- **L'alarme** peut être armée par tout écran connecté. La désarmer demande son code quand il y en a un ; seule
+  l'empreinte du code est gardée dans Home Assistant, et ses réglages ne se changent que désarmée (voir [alarm.md](alarm.md)).
 - **Le mot de passe** saisi dans l'écran de connexion de Paddock n'est envoyé qu'à votre Home Assistant et n'est
   jamais enregistré. Home Assistant crée en échange un jeton au nom de l'appareil (« Paddock · tablet · date »),
   de longue durée (10 ans), listé dans le profil du compte : **Sécurité → Jetons d'accès longue durée**.

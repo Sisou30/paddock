@@ -4,6 +4,7 @@ import { useUi } from '../stores/ui.store'
 import { PAGES } from './pages'
 import { Sidebar } from './Sidebar'
 import { TABS } from './tabs'
+import { AlarmOverlays } from '../widgets/AlarmWidgets'
 import { AutomationOverlays } from '../widgets/AutomationOverlays'
 import { CameraOverlays } from '../widgets/CameraOverlays'
 import { MovieOverlays } from '../widgets/MovieOverlays'
@@ -40,6 +41,7 @@ export function Shell() {
       {!saver && <CameraOverlays />}
       {!saver && <MovieOverlays />}
       {!saver && <AutomationOverlays />}
+      {!saver && <AlarmOverlays />}
       {saver && <SaverWidget />}
     </Stage>
   )

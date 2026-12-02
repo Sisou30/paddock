@@ -15,6 +15,22 @@
   gap: 12px;
 }
 
+/* the left side: the alarm, then the modes, which take the room left */
+.stack {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stack > .column:last-child {
+  flex: 1;
+}
+
+.alarm {
+  flex: none;
+}
+
 .header {
   display: flex;
   align-items: center;

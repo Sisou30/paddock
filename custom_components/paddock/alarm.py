@@ -1,0 +1,333 @@
+"""The alarm inside Home Assistant: storage, sensors, delays, and the websocket commands of the interface.
+
+The rules are in alarm_model.py. Here: what is kept (`.storage/paddock.alarm`), the sensors listened to
+while it is armed, the one timer of the state that will end, and an event (`paddock_alarm`) fired at each
+change of state, so that Home Assistant's own automations can follow (a notification, for instance).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import datetime
+import logging
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.components import websocket_api
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.helpers.event import async_track_point_in_utc_time, async_track_state_change_event
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+
+from .alarm_model import (
+    DEFAULTS,
+    advance,
+    arm,
+    check_code,
+    clean,
+    detect,
+    disarmed,
+    hash_code,
+    locked_until,
+    logged,
+    valid_code,
+)
+from .automations_model import Invalid, allowed_sensors, enabled, people, presence_event, sensor_event
+from .const import DOMAIN
+
+_LOGGER = logging.getLogger(__name__)
+STORAGE_VERSION = 1
+EVENT_ALARM = "paddock_alarm"
+
+
+class Alarm:
+    """The alarm of the home."""
+
+    def __init__(self, hass: HomeAssistant, read_config: Callable[[], dict[str, Any]]) -> None:
+        self.hass = hass
+        self._read_config = read_config
+        self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.alarm")
+        self.settings: dict[str, Any] = dict(DEFAULTS)
+        self.state: dict[str, Any] = disarmed(dt_util.utcnow())
+        self.log: list[dict[str, Any]] = []
+        self._code: dict[str, str] | None = None
+        self._tries = 0
+        self._last_wrong: datetime | None = None
+        self._listeners: set[Callable[[dict[str, Any]], None]] = set()
+        self._unlisten: list[CALLBACK_TYPE] = []
+        self._timer: CALLBACK_TYPE | None = None
+        self._sensor_state: dict[str, str] = {}
+        self._people: list[str] = []
+        self._home = 0
+
+    async def async_start(self) -> None:
+        data = await self._store.async_load() or {}
+        self.settings = {**DEFAULTS, **data.get("settings", {})}
+        self.state = data.get("state") or disarmed(dt_util.utcnow())
+        self.log = list(data.get("log", []))
+        self._code = data.get("code")
+        await self._listen()
+        # what ran out while Home Assistant was stopped
+        self._advance()
+
+    @callback
+    def async_stop(self) -> None:
+        for cancel in self._unlisten:
+            cancel()
+        self._unlisten = []
+        if self._timer:
+            self._timer()
+            self._timer = None
+
+    async def _config(self) -> dict[str, Any]:
+        """paddock.yaml as it is now; a missing or broken file names no sensor."""
+        try:
+            return await self.hass.async_add_executor_job(self._read_config)
+        except Exception:  # noqa: BLE001
+            return {}
+
+    # ---------- what the interface sees ----------
+
+    def view(self) -> dict[str, Any]:
+        """Everything a screen shows. Never the code, only whether there is one."""
+        locked = locked_until(self._tries, self._last_wrong)
+        return {
+            "settings": self.settings,
+            "has_code": self._code is not None,
+            "state": self.state,
+            "log": self.log,
+            "locked_until": locked.isoformat() if locked and locked > dt_util.utcnow() else None,
+        }
+
+    @callback
+    def async_listen(self, listener: Callable[[dict[str, Any]], None]) -> CALLBACK_TYPE:
+        self._listeners.add(listener)
+        return lambda: self._listeners.discard(listener)
+
+    # ---------- what the interface asks ----------
+
+    async def async_save(self, settings: Any) -> dict[str, Any]:
+        """New settings. Only while disarmed: an armed alarm is not emptied of its sensors from a screen."""
+        config = await self._config()
+        if not enabled(config):
+            raise Invalid("disabled")
+        if self.state["state"] != "disarmed":
+            raise Invalid("armed")
+        self.settings = clean(settings, allowed_sensors(config))
+        await self._listen()
+        self._changed()
+        return self.view()
+
+    async def async_arm(self, auto: bool = False) -> None:
+        config = await self._config()
+        if not enabled(config):
+            raise Invalid("disabled")
+        if self.state["state"] != "disarmed":
+            return
+        if not set(self.settings["sensors"]) & allowed_sensors(config):
+            # nothing could set it off
+            raise Invalid("sensors")
+        await self._listen()
+        now = dt_util.utcnow()
+        if auto:
+            self.log = logged(self.log, "auto", now)
+        self._enter(arm(self.settings, now))
+
+    async def async_disarm(self, code: Any) -> None:
+        await self._ask(code)
+        if self.state["state"] != "disarmed":
+            self._enter(disarmed(dt_util.utcnow()))
+
+    async def async_set_code(self, code: Any, current: Any) -> None:
+        """A new code, or none (`code` empty). The one in place is asked first."""
+        await self._ask(current)
+        if code in (None, ""):
+            self._code = None
+        elif valid_code(code):
+            self._code = await self.hass.async_add_executor_job(hash_code, code)
+        else:
+            raise Invalid("format")
+        self._changed()
+
+    async def _ask(self, code: Any) -> None:
+        """Raises Invalid when the code is wrong, or when too many wrong ones were just typed."""
+        now = dt_util.utcnow()
+        locked = locked_until(self._tries, self._last_wrong)
+        if locked and locked > now:
+            raise Invalid("locked")
+        if await self.hass.async_add_executor_job(check_code, code, self._code):
+            self._tries = 0
+            self._last_wrong = None
+            return
+        # once the lock is over, one more wrong code locks again
+        self._tries += 1
+        self._last_wrong = now
+        self.log = logged(self.log, "wrong_code", now)
+        self._changed()
+        raise Invalid("code")
+
+    # ---------- running ----------
+
+    async def _listen(self) -> None:
+        """Listen to the chosen sensors still named in paddock.yaml, and to people when it arms by itself."""
+        for cancel in self._unlisten:
+            cancel()
+        self._unlisten = []
+        config = await self._config()
+        listened = sorted(set(self.settings["sensors"]) & allowed_sensors(config)) if enabled(config) else []
+        self._sensor_state = {
+            entity: state.state for entity in listened if (state := self.hass.states.get(entity)) is not None and state.state in ("on", "off")
+        }
+        if listened:
+            self._unlisten.append(async_track_state_change_event(self.hass, listened, self._sensor_changed))
+        self._people = people(config) if enabled(config) and self.settings["auto_arm"] else []
+        self._home = self._count_home()
+        if self._people:
+            self._unlisten.append(async_track_state_change_event(self.hass, self._people, self._presence_changed))
+
+    def _count_home(self) -> int:
+        return sum(1 for entity in self._people if (state := self.hass.states.get(entity)) is not None and state.state == "home")
+
+    @callback
+    def _presence_changed(self, _event: Event) -> None:
+        before, self._home = self._home, self._count_home()
+        if presence_event(before, self._home) == "everyone_left" and self.state["state"] == "disarmed":
+            self.hass.async_create_task(self._arm_by_itself())
+
+    async def _arm_by_itself(self) -> None:
+        try:
+            await self.async_arm(auto=True)
+        except Invalid as err:
+            _LOGGER.info("The alarm did not arm by itself: %s", err)
+
+    @callback
+    def _sensor_changed(self, event: Event) -> None:
+        entity = event.data["entity_id"]
+        new = event.data.get("new_state")
+        now_state = new.state if new is not None else None
+        # compared with its last real state: a sensor that stops answering and comes back has detected nothing
+        happened = sensor_event(self._sensor_state.get(entity), now_state)
+        if now_state in ("on", "off"):
+            self._sensor_state[entity] = now_state
+        if happened != "on":
+            return
+        now = dt_util.utcnow()
+        self._advance()
+        after = detect(self.state, self.settings, entity, now)
+        if after is not None:
+            self._enter(after)
+
+    @callback
+    def _advance(self) -> None:
+        """Go through the states whose time has come, then wait for the next one."""
+        for step in advance(self.state, self.settings, dt_util.utcnow()):
+            self._enter(step, plan=False)
+        self._plan()
+
+    @callback
+    def _enter(self, state: dict[str, Any], plan: bool = True) -> None:
+        before = self.state["state"]
+        self.state = state
+        at = datetime.fromisoformat(state["since"])
+        # an alarm that is over reads "ended" in the history: "armed" alone would hide that it had gone off
+        what = "ended" if before == "triggered" and state["state"] == "armed" else state["state"]
+        self.log = logged(self.log, what, at, state.get("sensor"))
+        self.hass.bus.async_fire(
+            EVENT_ALARM,
+            {"state": state["state"], "before": before, "sensor": state.get("sensor"), "silent": self.settings["silent"]},
+        )
+        if plan:
+            self._plan()
+        self._changed()
+
+    @callback
+    def _plan(self) -> None:
+        if self._timer:
+            self._timer()
+            self._timer = None
+        if "until" in self.state:
+            self._timer = async_track_point_in_utc_time(self.hass, self._due, datetime.fromisoformat(self.state["until"]))
+
+    @callback
+    def _due(self, _now: datetime) -> None:
+        self._timer = None
+        self._advance()
+
+    @callback
+    def _changed(self) -> None:
+        self._store.async_delay_save(lambda: {"settings": self.settings, "code": self._code, "state": self.state, "log": self.log}, 1)
+        view = self.view()
+        for listener in list(self._listeners):
+            listener(view)
+
+
+# ---------- websocket commands (any signed-in user: see the security page of the documentation) ----------
+
+
+def _alarm(hass: HomeAssistant) -> Alarm:
+    return hass.data[DOMAIN]["alarm"]
+
+
+@websocket_api.websocket_command({vol.Required("type"): "paddock/alarm/subscribe"})
+@callback
+def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The alarm now, then again after every change."""
+
+    @callback
+    def forward(view: dict[str, Any]) -> None:
+        connection.send_message(websocket_api.event_message(msg["id"], view))
+
+    connection.subscriptions[msg["id"]] = _alarm(hass).async_listen(forward)
+    connection.send_result(msg["id"])
+    forward(_alarm(hass).view())
+
+
+@websocket_api.websocket_command({vol.Required("type"): "paddock/alarm/save", vol.Required("settings"): dict})
+@websocket_api.async_response
+async def ws_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    try:
+        connection.send_result(msg["id"], await _alarm(hass).async_save(msg["settings"]))
+    except Invalid as err:
+        connection.send_error(msg["id"], "invalid_alarm", str(err))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "paddock/alarm/arm"})
+@websocket_api.async_response
+async def ws_arm(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    try:
+        await _alarm(hass).async_arm()
+    except Invalid as err:
+        connection.send_error(msg["id"], "invalid_alarm", str(err))
+        return
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command({vol.Required("type"): "paddock/alarm/disarm", vol.Optional("code"): vol.Any(str, None)})
+@websocket_api.async_response
+async def ws_disarm(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    try:
+        await _alarm(hass).async_disarm(msg.get("code"))
+    except Invalid as err:
+        connection.send_error(msg["id"], "invalid_alarm", str(err))
+        return
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "paddock/alarm/set_code", vol.Optional("code"): vol.Any(str, None), vol.Optional("current"): vol.Any(str, None)}
+)
+@websocket_api.async_response
+async def ws_set_code(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    try:
+        await _alarm(hass).async_set_code(msg.get("code"), msg.get("current"))
+    except Invalid as err:
+        connection.send_error(msg["id"], "invalid_alarm", str(err))
+        return
+    connection.send_result(msg["id"])
+
+
+@callback
+def async_register_alarm_commands(hass: HomeAssistant) -> None:
+    for command in (ws_subscribe, ws_save, ws_arm, ws_disarm, ws_set_code):
+        websocket_api.async_register_command(hass, command)

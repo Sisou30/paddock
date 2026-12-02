@@ -9,6 +9,8 @@
   (the RAWG key). Do not put anything there that a member of the household should not see.
 - **Automations** (schedules and modes) can be created and changed by any signed-in screen, administrator or not.
   They can only act on the devices listed in `paddock.yaml`, and can close the gate but never open it.
+- **The alarm** can be armed by any signed-in screen. Disarming it takes its code when there is one; only a hash
+  of the code is kept in Home Assistant, and its settings can only be changed while disarmed (see [alarm.md](alarm.md)).
 - **The password** typed in Paddock's sign-in screen only goes to your Home Assistant and is never stored.
   In exchange Home Assistant creates a token in the name of the device ("Paddock · tablet · date"), long-lived
   (10 years), listed in the profile of the account: **Security → Long-lived access tokens**.
