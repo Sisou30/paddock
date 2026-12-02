@@ -341,5 +341,7 @@ export function SidebarOverlays() {
       return config.gaming ? <GameOverlay /> : null
     case 'gameDetail':
       return <GameDetailOverlay id={overlay.id} title={overlay.title} image={overlay.image} />
+    case 'zone':
+      return null // HeatingZoneOverlay
   }
 }

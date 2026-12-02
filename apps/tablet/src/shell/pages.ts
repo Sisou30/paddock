@@ -6,6 +6,7 @@ import { CleaningPage } from '../pages/CleaningPage'
 import { CoversPage } from '../pages/CoversPage'
 import { EnergyPage } from '../pages/EnergyPage'
 import { OutdoorPage } from '../pages/OutdoorPage'
+import { HeatingPage } from '../pages/HeatingPage'
 import { HomePage } from '../pages/HomePage'
 import { LightsPage } from '../pages/LightsPage'
 import { GamingPage } from '../pages/GamingPage'
@@ -17,6 +18,7 @@ export const PAGES: Partial<Record<ViewId, ComponentType>> = {
   home: HomePage,
   lights: LightsPage,
   covers: CoversPage,
+  heating: HeatingPage,
   cinema: CinemaPage,
   gaming: GamingPage,
   music: MusicPage,

@@ -117,6 +117,28 @@ All optional: `solar`, `grid`, `green`, `charge`, `discharge` (cumulative kWh se
 Only what is configured is shown, and the top row is shared between them: without `solar`, `autonomy` and `selfConsumption`, no gauges;
 without `battery`, no battery; without `solar`, the chart only draws the consumption.
 
+## heating (optional block)
+
+A screen with several rooms, a house-wide mode and buttons. The thermostat tile of the Home page (`home.climate`)
+stays separate.
+
+| Setting | | |
+|---|---|---|
+| `heating.zones[]` | required | One tile per room: `name`, `icon`; optional: `entity` (`climate`), `temperature` (sensor of the room's real temperature, preferred to the thermostat's), `humidity`, `setpoint` (sensor shown as the setpoint, e.g. a setpoint computed by your automations), `readOnly` (`true`: no − / + and no power button), `modes` (modes offered in the room's panel, among the thermostat's: `off`, `heat`, `cool`, `auto`, `dry`, `fan_only`, `heat_cool`; default: all), `fanModes` (fan speeds offered, in this order, with their shown name, e.g. `{ quiet: '1', low: '2' }` for a pellet stove's power; default: all, named as the thermostat names them). A room without `entity` only shows its temperature. |
+| `heating.mode` | optional | `entity` (`input_select` or `select`), `name`, `labels` (shown name of each option, e.g. `{ eco: Eco }`). |
+| `heating.actions[]` | required, can be empty | `entity`, `name`, `icon`, optional `detail`. An `input_boolean`, `switch` or `fan` is switched on and off; a `script`, `scene` or `button` is started with a press and never stopped from the wall (stopping a running script, such as a one-hour boost, would leave the house in the middle of what it does). |
+| `heating.readings[]` | optional | `name`, `entity`, `icon`: values shown as a list (outdoor temperature, computed setpoint…). |
+
+On a phone, heating shares the Energy tab (the selector at the top switches between them).
+
+A press on the name of an adjustable room opens its panel (setpoint, mode, fan speed) when there is more to choose than on / off.
+
+The power button only appears when the thermostat has an `off` mode; "on" sets it back to heating (`heat`), not to its last mode (an air conditioner could cool).
+
+Keep `readOnly` (or a `setpoint`) for rooms whose setpoint your automations already set:
+otherwise a setpoint changed on the wall is replaced the next time they run.
+Paddock's automations (schedules and modes) cannot act on the devices of this screen.
+
 ## outdoor (optional block)
 
 | Setting | | |

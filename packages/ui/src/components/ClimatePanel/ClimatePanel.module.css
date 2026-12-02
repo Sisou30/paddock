@@ -1,0 +1,140 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 24px 24px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.iconCircle {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  background: var(--pd-accent);
+  color: var(--pd-on-accent);
+  display: grid;
+  place-items: center;
+}
+
+.heading {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.heading h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.status {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pd-text-2);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+}
+
+.round {
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  background: var(--pd-control);
+  display: grid;
+  place-items: center;
+}
+
+.round:active,
+.choice:active {
+  transform: scale(0.94);
+}
+
+.setpoint {
+  min-width: 130px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.setValue {
+  font-size: 48px;
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.setCaption {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pd-text-3);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--pd-text-2);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choice {
+  height: 52px;
+  min-width: 64px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--pd-surface);
+  color: var(--pd-text-2);
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.big .choice {
+  height: 60px;
+}
+
+.on {
+  background: var(--pd-accent);
+  color: var(--pd-on-accent);
+}
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .panel {
+  padding: 18px 16px 28px;
+}
+
+:global([data-pd-layout='phone']) .stepper {
+  gap: 18px;
+}
+
+:global([data-pd-layout='phone']) .choice {
+  padding: 0 14px;
+  font-size: 15px;
+}

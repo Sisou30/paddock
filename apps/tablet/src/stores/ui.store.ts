@@ -1,9 +1,9 @@
 import { create } from 'zustand'
 
-export type ViewId = 'home' | 'lights' | 'covers' | 'cinema' | 'gaming' | 'music' | 'energy' | 'outdoor' | 'cleaning' | 'cameras' | 'automations'
+export type ViewId = 'home' | 'lights' | 'covers' | 'heating' | 'cinema' | 'gaming' | 'music' | 'energy' | 'outdoor' | 'cleaning' | 'cameras' | 'automations'
 
 /** Panel opened from the sidebar / navigation. */
-export type Overlay = { kind: 'weather' } | { kind: 'agenda'; selected: number | null } | { kind: 'climate'; mode: 'in' | 'pool'; range: '24h' | '7d' | '30d' } | { kind: 'people' } | { kind: 'game' } | { kind: 'gameDetail'; id: number; title: string; image: string | null }
+export type Overlay = { kind: 'weather' } | { kind: 'agenda'; selected: number | null } | { kind: 'climate'; mode: 'in' | 'pool'; range: '24h' | '7d' | '30d' } | { kind: 'people' } | { kind: 'game' } | { kind: 'gameDetail'; id: number; title: string; image: string | null } | { kind: 'zone'; index: number }
 
 interface UiState {
   overlay: Overlay | null
