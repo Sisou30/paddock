@@ -86,13 +86,13 @@ export const heating = {
   },
   /** Mode chosen in the room's panel (heat, cool, off…). */
   setMode(cfg: HeatingZoneConfig, zone: HeatingZone, mode: string) {
-    if (!cfg.entity || !zone.adjustable || mode === zone.mode) return
+    if (!cfg.entity || !zone.controllable || mode === zone.mode) return
     held.hold(`hvac:${cfg.entity}`, mode, 4000)
     ha.call(hvacModeCall(cfg.entity, mode))
   },
   /** Fan speed (a pellet stove's power). */
   setFan(cfg: HeatingZoneConfig, zone: HeatingZone, fan: string) {
-    if (!cfg.entity || !zone.adjustable || fan === zone.fanMode) return
+    if (!cfg.entity || !zone.controllable || fan === zone.fanMode) return
     held.hold(`fan:${cfg.entity}`, fan, 4000)
     ha.call(fanModeCall(cfg.entity, fan))
   },

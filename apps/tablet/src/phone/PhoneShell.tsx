@@ -25,14 +25,20 @@ const GROUPS: { id: string; icon: string; label: MessageKey; views: ViewId[]; ti
   { id: 'cameras', icon: 'videocam', label: 'tab.cameras', views: ['cameras'] },
   { id: 'leisure', icon: 'movie', label: 'phone.leisure', views: ['cinema', 'gaming', 'music'] },
   // heating and energy share a tab: the selector switches between them, and the title names the one shown
-  { id: 'energy', icon: 'bolt', label: 'tab.energy', views: ['heating', 'energy'], titled: 'view' },
+  { id: 'energy', icon: 'bolt', label: 'tab.energy', views: ['energy', 'heating'], titled: 'view' },
 ]
 /** Names short enough for five choices side by side. */
 const SHORT: Partial<Record<ViewId, MessageKey>> = { automations: 'phone.autos' }
 
 // a screen that is not configured is not offered, and a tab without any screen disappears
 const enabled = new Set(TABS.map((tab) => tab.id))
-const groups = GROUPS.map((g) => ({ ...g, views: g.views.filter((v) => enabled.has(v)) })).filter((g) => g.views.length)
+const groups = GROUPS.map((g) => ({ ...g, views: g.views.filter((v) => enabled.has(v)) }))
+  .filter((g) => g.views.length)
+  // a group named after its view, left with a single one (heating without energy): that screen's name and icon
+  .map((g) => {
+    const only = g.titled === 'view' && g.views.length === 1 ? TABS.find((x) => x.id === g.views[0]) : undefined
+    return only ? { ...g, label: only.label, icon: only.icon } : g
+  })
 /** The screen last seen in each tab: coming back to the tab comes back to it. */
 const last: Record<string, ViewId> = {}
 

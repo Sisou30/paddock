@@ -129,7 +129,7 @@ stays separate.
 | `heating.actions[]` | required, can be empty | `entity`, `name`, `icon`, optional `detail`. An `input_boolean`, `switch` or `fan` is switched on and off; a `script`, `scene` or `button` is started with a press and never stopped from the wall (stopping a running script, such as a one-hour boost, would leave the house in the middle of what it does). |
 | `heating.readings[]` | optional | `name`, `entity`, `icon`: values shown as a list (outdoor temperature, computed setpoint…). |
 
-On a phone, heating shares the Energy tab (the selector at the top switches between them).
+On a phone, heating shares the Energy tab (the selector at the top switches between them); a home with heating and no `energy` gets a Heating tab instead.
 
 A press on the name of an adjustable room opens its panel (setpoint, mode, fan speed) when there is more to choose than on / off.
 

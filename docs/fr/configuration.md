@@ -129,7 +129,7 @@ Un écran avec plusieurs pièces, un mode pour toute la maison et des boutons. L
 | `heating.actions[]` | obligatoire, peut être vide | `entity`, `name`, `icon`, `detail` facultatif. Un `input_boolean`, `switch` ou `fan` s'allume et s'éteint ; un `script`, une `scene` ou un `button` se lance d'un appui et ne s'arrête jamais depuis le mur (arrêter un script en cours, par exemple un boost d'une heure, laisserait la maison au milieu de ce qu'il fait). |
 | `heating.readings[]` | facultatif | `name`, `entity`, `icon` : des valeurs affichées en liste (température extérieure, consigne calculée…). |
 
-Sur un téléphone, le chauffage partage l'onglet Énergie (le sélecteur du haut passe de l'un à l'autre).
+Sur un téléphone, le chauffage partage l'onglet Énergie (le sélecteur du haut passe de l'un à l'autre) ; une maison avec chauffage et sans `energy` a un onglet Chauffage à la place.
 
 Un appui sur le nom d'une pièce réglable ouvre son panneau (consigne, mode, ventilation) quand il y a plus à choisir que marche / arrêt.
 
