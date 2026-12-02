@@ -1,0 +1,15 @@
+.grid {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+/* the rooms one per line, each its own height, whatever the columns asked for the tablet */
+:global([data-pd-layout='phone']) .grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: none !important;
+  grid-auto-rows: 150px;
+  gap: 12px;
+}

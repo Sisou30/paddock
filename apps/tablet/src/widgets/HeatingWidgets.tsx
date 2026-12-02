@@ -34,7 +34,7 @@ function zoneStatus(cfg: HeatingZoneConfig, zone: HeatingZone): string {
 }
 
 /** One room: Heating page, and Home page when there is no thermostat tile. */
-export function HeatingZoneWidget({ cfg, zone }: { cfg: HeatingZoneConfig; zone: HeatingZone }) {
+export function HeatingZoneWidget({ cfg, zone, compact = false }: { cfg: HeatingZoneConfig; zone: HeatingZone; compact?: boolean }) {
   return (
     <HeatingZoneTile
       name={cfg.name}
@@ -49,7 +49,9 @@ export function HeatingZoneWidget({ cfg, zone }: { cfg: HeatingZoneConfig; zone:
       onStep={zone.adjustable ? (dir) => heating.step(cfg, zone, dir) : undefined}
       onPower={zone.switchable ? () => heating.power(cfg, zone) : undefined}
       powerLabel={t('heating.power')}
-      onOpen={hasZonePanel(zone) ? () => useUi.getState().open({ kind: 'zone', index: config.heating!.zones.indexOf(cfg) }) : undefined}
+      compact={compact}
+      // compact, the setpoint is changed in the panel: it opens for any adjustable room
+      onOpen={hasZonePanel(zone) || (compact && zone.adjustable) ? () => useUi.getState().open({ kind: 'zone', index: config.heating!.zones.indexOf(cfg) }) : undefined}
       openLabel={t('heating.openPanel')}
     />
   )
@@ -92,11 +94,14 @@ function actionDetail(cfg: HeatingActionConfig, action: HeatingAction, started: 
   return started ? t('heating.started') : action.active ? t('heating.running') : (cfg.detail ?? t('heating.run'))
 }
 
-/** A heating button: a toggle is a switch tile, a script, scene or button a quick action (highlighted while running). */
-export function HeatingActionWidget({ cfg, action }: { cfg: HeatingActionConfig; action: HeatingAction }) {
+/**
+ * A heating button. On the Heating page a toggle is a switch tile; on the Home page (`quick`)
+ * every button is a quick action, highlighted while on or running.
+ */
+export function HeatingActionWidget({ cfg, action, quick = false }: { cfg: HeatingActionConfig; action: HeatingAction; quick?: boolean }) {
   const started = useStarted(cfg.entity)
   const detail = actionDetail(cfg, action, started)
-  if (action.kind === 'toggle') {
+  if (action.kind === 'toggle' && !quick) {
     return <SwitchTile name={cfg.name} icon={cfg.icon} on={action.active} status={detail} onToggle={() => heating.press(cfg, action)} />
   }
   return <QuickAction icon={cfg.icon} label={cfg.name} detail={detail} state={started ? 'done' : action.active ? 'active' : 'idle'} onPress={() => heating.press(cfg, action)} />
