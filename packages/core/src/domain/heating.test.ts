@@ -69,6 +69,17 @@ describe('heating zones', () => {
     expect(noOff.switchable).toBe(false)
     expect(toZone({ ...stoveCfg, readOnly: true }, { climate: stove('heat', { hvac_modes: ['off', 'heat'] }) }).switchable).toBe(false)
   })
+
+  it('keeps the power button of a thermostat that reports no setpoint', () => {
+    // an air conditioner that drops its setpoint while off: it can still be turned back on
+    const acOff = toZone(stoveCfg, { climate: stove('off', { temperature: undefined, hvac_modes: ['off', 'cool', 'heat'] }) })
+    expect(acOff).toMatchObject({ off: true, target: null, adjustable: false, switchable: true })
+    // a pilot-wire heater driven by presets only
+    const presets = toZone(stoveCfg, { climate: stove('heat', { temperature: undefined, hvac_modes: ['off', 'heat'], preset_modes: ['comfort', 'eco', 'away'] }) })
+    expect(presets).toMatchObject({ adjustable: false, switchable: true })
+    // a setpoint read from a sensor keeps the room read-only
+    expect(toZone({ ...stoveCfg, setpoint: 'sensor.stove_target' }, { climate: stove('heat', { hvac_modes: ['off', 'heat'] }) }).switchable).toBe(false)
+  })
 })
 
 describe('room panel: modes and fan', () => {
@@ -102,6 +113,8 @@ describe('room panel: modes and fan', () => {
     expect(hasZonePanel(toZone(acCfg, { climate: ac() }))).toBe(true)
     expect(hasZonePanel(toZone(stoveCfg, { climate: stove('heat', { hvac_modes: ['off', 'heat'] }) }))).toBe(false)
     expect(hasZonePanel(toZone({ ...acCfg, readOnly: true }, { climate: ac() }))).toBe(false)
+    // off, without a setpoint: the panel still offers the modes to turn it back on
+    expect(hasZonePanel(toZone(acCfg, { climate: ac('off', { temperature: undefined }) }))).toBe(true)
   })
 
   it('sets the fan speed', () => {

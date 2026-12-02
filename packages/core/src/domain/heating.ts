@@ -13,9 +13,14 @@ export interface HeatingZone {
   /** The thermostat is off (or there is no thermostat). */
   off: boolean
   heating: boolean
-  /** − / + are offered: a thermostat that the configuration does not keep read-only. */
+  /** The wall may act on the thermostat: one is set, and the configuration does not keep it read-only. */
+  controllable: boolean
+  /** − / + are offered: controllable, and the thermostat reports a numeric setpoint. */
   adjustable: boolean
-  /** The power button too: adjustable, and the thermostat has an "off" mode (some only have auto / heat). */
+  /**
+   * The power button: controllable, and the thermostat has an "off" mode (some only have auto / heat).
+   * It does not need a setpoint: some report none while off, others are driven by presets only.
+   */
   switchable: boolean
   step: number
   min: number
@@ -42,7 +47,8 @@ export function toZone(
   const current = numericState(temperature) ?? own?.current ?? null
   const off = !climate || climate.state === 'off'
   const target = numericState(setpoint) ?? (climate && typeof a.temperature === 'number' ? a.temperature : null)
-  const adjustable = !!cfg.entity && !cfg.readOnly && !cfg.setpoint && typeof a.temperature === 'number'
+  const controllable = !!cfg.entity && !cfg.readOnly && !cfg.setpoint
+  const adjustable = controllable && typeof a.temperature === 'number'
   // with the room's own temperature: hvac_action when the thermostat reports it, else below the setpoint in heat mode
   const heating =
     !!own && isAvailable(climate) && !off && (own.action ? own.action === 'heating' : climate!.state === 'heat' && isHeating({ ...own, current, target: target ?? own.target }))
@@ -55,8 +61,9 @@ export function toZone(
     target,
     off,
     heating,
+    controllable,
     adjustable,
-    switchable: adjustable && Array.isArray(a.hvac_modes) && a.hvac_modes.includes('off'),
+    switchable: controllable && Array.isArray(a.hvac_modes) && a.hvac_modes.includes('off'),
     step: typeof a.target_temp_step === 'number' && a.target_temp_step > 0 ? a.target_temp_step : SETPOINT.step,
     min: typeof a.min_temp === 'number' ? a.min_temp : SETPOINT.min,
     max: typeof a.max_temp === 'number' ? a.max_temp : SETPOINT.max,
@@ -76,7 +83,7 @@ export function steppedSetpoint(zone: HeatingZone, direction: 1 | -1): number | 
 }
 
 /** The room's panel is worth opening: something to choose beyond on / off and the setpoint. */
-export const hasZonePanel = (zone: HeatingZone) => zone.adjustable && (zone.modes.filter((m) => m !== 'off').length > 1 || zone.fanModes.length > 1)
+export const hasZonePanel = (zone: HeatingZone) => zone.controllable && (zone.modes.filter((m) => m !== 'off').length > 1 || zone.fanModes.length > 1)
 
 export const fanModeCall = (entity: string, fan_mode: string): ServiceCall => ({ domain: 'climate', service: 'set_fan_mode', target: entity, data: { fan_mode } })
 
