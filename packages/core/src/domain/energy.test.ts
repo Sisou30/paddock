@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { batteryLevel, chartPaths, type EnergyDay } from './energy'
+import { batteryLevel, chartPaths, livePower, type EnergyDay } from './energy'
 
 describe('energy', () => {
   it('draws the battery against its capacity when it has one', () => {
@@ -25,5 +25,17 @@ describe('energy', () => {
     // the points are those of the lines
     expect(chart.production).toContain('L240.0 0.0')
     expect(chart.consumption.endsWith('L250.0 150.0')).toBe(true)
+  })
+})
+
+describe('live grid power', () => {
+  it('shows watts as kW and volt-amperes as kVA', () => {
+    expect(livePower(1840, 'W')).toEqual({ value: 1.84, unit: 'kW' })
+    expect(livePower(2827, 'VA')).toEqual({ value: 2.827, unit: 'kVA' })
+    expect(livePower(0.9, 'kW')).toEqual({ value: 0.9, unit: 'kW' })
+  })
+
+  it('has nothing to show without a reading', () => {
+    expect(livePower(null, 'W')).toBeNull()
   })
 })

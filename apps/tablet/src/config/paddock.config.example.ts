@@ -57,6 +57,8 @@ export const config: PaddockConfig = {
     green: 'sensor.solar_self_consumed_energy',
     discharge: 'sensor.battery_discharge_energy',
     charge: 'sensor.battery_charge_energy',
+    // Live grid power from the meter (W, kW or VA)
+    power: 'sensor.grid_power',
   },
   outdoor: {
     pool: 'sensor.pool_temperature',

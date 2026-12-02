@@ -1,6 +1,6 @@
 import { useEffect, type CSSProperties } from 'react'
 import { BatteryCard, EnergyChart, ENERGY_CHART, PowerStat, RingGauge, useTween } from '@paddock/ui'
-import { batteryLevel, chartPaths, numericState, sumKwh } from '@paddock/core'
+import { batteryLevel, chartPaths, livePower, numericState, sumKwh } from '@paddock/core'
 import { config } from '../config'
 import { decimal, formatTime, t } from '../i18n'
 import { useMinute } from '../stores/clock.store'
@@ -40,7 +40,10 @@ export function EnergyPage() {
   // Values count up from 0 when the tab opens
   const batteryKwh = useTween(battery, 200, 0.005, 0).value
   const solarNow = useTween(chart.solarNow, 200, 0.005, 0).value
-  const gridNow = useTween(chart.gridNow, 200, 0.005, 0).value
+  // the meter's live power when there is one, else the last half hour's average
+  const powerEntity = useEntity(cfg.power)
+  const power = livePower(numericState(powerEntity), powerEntity?.attributes.unit_of_measurement)
+  const gridNow = useTween(power?.value ?? chart.gridNow, 200, 0.005, 0).value
   const capacity = cfg.batteryCapacityKwh
   const percent = capacity ? Math.max(0, Math.min(100, Math.round((batteryKwh / capacity) * 100))) : undefined
   const level = batteryLevel(batteryKwh, cfg)
@@ -60,7 +63,7 @@ export function EnergyPage() {
                 <PowerStat title={t('energy.solar')} icon="solar_power" tone="accent" value={decimal(solarNow)} unit="kW" detail={t('energy.today', { n: decimal(day ? sumKwh(day.solar) : 0) })} />
               )}
               {cfg.grid && (
-                <PowerStat title={t('energy.grid')} icon="electric_bolt" tone="blue" value={decimal(gridNow)} unit="kW" detail={t('energy.today', { n: decimal(day ? sumKwh(day.grid) : 0) })} />
+                <PowerStat title={t('energy.grid')} icon="electric_bolt" tone="blue" value={decimal(gridNow)} unit={power?.unit ?? 'kW'} detail={t('energy.today', { n: decimal(day ? sumKwh(day.grid) : 0) })} />
               )}
             </div>
           )}

@@ -166,6 +166,8 @@ export interface EnergyConfig {
   green?: string
   discharge?: string
   charge?: string
+  /** Live power drawn from the grid (a sensor in W, kW or VA): the grid card shows it instead of the last half hour's average. */
+  power?: string
 }
 
 export interface DeviceConfig {
