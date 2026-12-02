@@ -13,6 +13,11 @@
   gap: 14px;
 }
 
+/* No thermostat tile nor gate card: the rooms take the whole row */
+.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .quick {
   flex: none;
   height: 108px;
