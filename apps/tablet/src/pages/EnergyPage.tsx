@@ -2,7 +2,7 @@ import { useEffect, type CSSProperties } from 'react'
 import { BatteryCard, EnergyChart, ENERGY_CHART, PowerStat, RingGauge, useTween } from '@paddock/ui'
 import { batteryLevel, chartPaths, livePower, numericState, sumKwh } from '@paddock/core'
 import { config } from '../config'
-import { decimal, formatTime, t } from '../i18n'
+import { decimal, formatLongDate, formatTime, t } from '../i18n'
 import { useMinute } from '../stores/clock.store'
 import { refreshEnergy, useEnergy } from '../stores/energy.store'
 import { useEntity } from '../stores/hass.store'
@@ -11,6 +11,7 @@ import styles from './EnergyPage.module.css'
 export function EnergyPage() {
   const cfg = config.energy!
   const day = useEnergy((s) => s.day)
+  const gas = useEnergy((s) => s.gas)
   const now = new Date(useMinute() * 60000)
   useEffect(refreshEnergy, [])
 
@@ -20,7 +21,7 @@ export function EnergyPage() {
   const hasBattery = !!cfg.battery
   const hasStats = hasSolar || !!cfg.grid
   // the row shares its width between the blocks shown (two gauges count for two)
-  const blocks = (hasRates ? 2 : 0) + (hasBattery ? 1 : 0) + (hasStats ? 1 : 0)
+  const blocks = (hasRates ? 2 : 0) + (hasBattery ? 1 : 0) + (hasStats ? 1 : 0) + (cfg.gas ? 1 : 0)
 
   const autonomySensor = numericState(useEntity(cfg.autonomy)) ?? 0
   const selfSensor = numericState(useEntity(cfg.selfConsumption)) ?? 0
@@ -44,6 +45,7 @@ export function EnergyPage() {
   const powerEntity = useEntity(cfg.power)
   const power = livePower(numericState(powerEntity), powerEntity?.attributes.unit_of_measurement)
   const gridNow = useTween(power?.value ?? chart.gridNow, 200, 0.005, 0).value
+  const gasKwh = useTween(gas?.kwh ?? 0, 200, 0.005, 0).value
   const capacity = cfg.batteryCapacityKwh
   const percent = capacity ? Math.max(0, Math.min(100, Math.round((batteryKwh / capacity) * 100))) : undefined
   const level = batteryLevel(batteryKwh, cfg)
@@ -65,6 +67,18 @@ export function EnergyPage() {
               {cfg.grid && (
                 <PowerStat title={t('energy.grid')} icon="electric_bolt" tone="blue" value={decimal(gridNow)} unit={power?.unit ?? 'kW'} detail={t('energy.today', { n: decimal(day ? sumKwh(day.grid) : 0) })} />
               )}
+            </div>
+          )}
+          {cfg.gas && (
+            <div className={styles.stats}>
+              <PowerStat
+                title={t('energy.gas')}
+                icon="local_fire_department"
+                tone="accent"
+                value={gas ? decimal(gasKwh) : '—'}
+                unit="kWh"
+                detail={gas ? t('energy.gasDay', { day: formatLongDate(new Date(gas.start)) }) : t('energy.gasNone')}
+              />
             </div>
           )}
         </div>

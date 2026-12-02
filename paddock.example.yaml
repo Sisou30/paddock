@@ -81,6 +81,7 @@ energy:
   discharge: sensor.battery_discharge_energy
   charge: sensor.battery_charge_energy
   power: sensor.grid_power
+  gas: sensor.gas_energy
 outdoor:
   pool: sensor.pool_temperature
   poolDevice:
