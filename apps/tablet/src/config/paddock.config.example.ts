@@ -126,6 +126,8 @@ export const config: PaddockConfig = {
       { entity: 'camera.garden', name: 'Garden' },
     ],
     doorbell: { event: 'event.front_door_ring', camera: 'camera.front_door' },
+    // Where the detections are recorded (here by the Anker eufy Home Security integration): fills the Events tab
+    eventsRoot: 'media-source://media_source/local/eufy_home_security',
   },
   lighting: {
     rows: [{ type: 'room', room: 'Living room' }, { type: 'room', room: 'Office' }, { type: 'scenes' }, { type: 'room', room: 'Other' }],

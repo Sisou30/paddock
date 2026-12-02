@@ -78,7 +78,7 @@
 | `cameras.list[]` | required | `entity` (`camera`), `name`; optional `person` (binary sensor) and `live: true` (refresh the picture every few seconds in the grid). |
 | `cameras.doorbell` | optional | `{ event, camera }`: the `event` entity that fires `ring`, and the camera to show. |
 | `cameras.security` | optional | `select` entities with the options `Home`, `Away`, `Disarmed`. The first is read, all are set together. |
-| `cameras.eventsRoot` | optional | `media_source` folder holding recorded events. |
+| `cameras.eventsRoot` | optional | Media folder of Home Assistant where detections are recorded, for instance `media-source://media_source/local/eufy_home_security` with the Anker eufy Home Security integration. Without it the *Events* tab of the Cameras screen stays empty. Expected layout and troubleshooting: [modules.md](modules.md#things-that-are-specific). |
 
 ## music (optional block) — needs Music Assistant
 

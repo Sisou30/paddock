@@ -78,7 +78,7 @@
 | `cameras.list[]` | obligatoire | `entity` (`camera`), `name` ; facultatifs : `person` (capteur binaire) et `live: true` (image rafraîchie toutes les quelques secondes dans la grille). |
 | `cameras.doorbell` | facultatif | `{ event, camera }` : l'entité `event` qui émet `ring`, et la caméra à afficher. |
 | `cameras.security` | facultatif | Entités `select` avec les options `Home`, `Away`, `Disarmed`. La première est lue, toutes sont réglées ensemble. |
-| `cameras.eventsRoot` | facultatif | Dossier `media_source` des événements enregistrés. |
+| `cameras.eventsRoot` | facultatif | Dossier de médias de Home Assistant où sont enregistrées les détections, par exemple `media-source://media_source/local/eufy_home_security` avec l'intégration Anker eufy Home Security. Sans lui, l'onglet *Événements* de l'écran Caméras reste vide. Forme attendue et dépannage : [modules.md](modules.md#les-cas-particuliers). |
 
 ## music — la musique (bloc facultatif), avec Music Assistant
 

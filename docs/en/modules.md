@@ -15,7 +15,7 @@ the others are optional. This page says what each one expects from Home Assistan
 | Energy | `energy` | Cumulative energy sensors in kWh (solar, grid, battery). |
 | Outdoor | `outdoor` | Switches (pool pump, garden lights…) and a pool temperature sensor. |
 | Cleaning | `cleaning` | `vacuum` entities. Room cleaning uses `vacuum.clean_area`, so the robot's rooms must be linked to Home Assistant areas. |
-| Cameras | `cameras` | `camera` entities. Optional: person sensors, a doorbell `event` entity, security mode selects. |
+| Cameras | `cameras` | `camera` entities. Optional: person sensors, a doorbell `event` entity, security mode selects, the folder of recorded events (without it the *Events* tab stays empty: see below). |
 | Automations | — | The Paddock integration 0.4.0 or later. Uses the devices already in `paddock.yaml`: see [automations.md](automations.md). |
 
 ## Things that are specific
@@ -26,6 +26,45 @@ the others are optional. This page says what each one expects from Home Assistan
 
 **Doorbell.** `cameras.doorbell.event` is an `event` entity that fires `ring`. When it rings, the tablet
 shows the doorbell camera full screen.
+
+**Camera events.** The *Events* tab of the Cameras screen shows the detections of the last seven days, camera by
+camera: the picture, and the video when there is one. Paddock records nothing itself: it reads a media folder of
+Home Assistant, the one `cameras.eventsRoot` names. **Without that setting the tab stays empty** ("No event in the last 7 days"),
+even though the cameras work.
+
+With the **Anker eufy Home Security** integration the files are already there, only the setting is missing:
+
+1. In Home Assistant open **Media → My media**: a folder `eufy_home_security` must be there, with one folder per
+   camera. The integration puts every detection picture in it.
+2. In `paddock.yaml`, add the `eventsRoot` line to the `cameras` block, then deploy again:
+
+   ```yaml
+   cameras:
+     eventsRoot: media-source://media_source/local/eufy_home_security
+     list:
+       - …
+   ```
+
+3. Reload Paddock: the tab fills up, with a filter per camera.
+
+If the tab stays empty:
+
+| What you see | Likely cause |
+|---|---|
+| No `eufy_home_security` folder in *My media* | The eufy integration's option **Event history (days)** is 0 (nothing is kept), or Home Assistant runs in a container with no `/media` directory mounted (Home Assistant raises a repair for it). |
+| The folder is there, the tab is empty | `cameras.eventsRoot` is missing or misspelt in the `paddock.yaml` Home Assistant serves (the one next to `configuration.yaml`), or nothing was detected for seven days. |
+| Pictures, never a video | The eufy integration's option **Save event videos** is off (its default). |
+| The media folder is not called `local` | Your `configuration.yaml` declares its own `media_dirs`: replace `local` with the name you gave there. |
+
+For another source than eufy (a script, another integration), Paddock expects this layout, one folder per camera:
+
+```
+<folder>/<camera>/<YYYY-MM-DD>_<HH-MM-SS>_<camera>_<kind>.jpg     (or .png, .mp4)
+```
+
+`<kind>` gives the event its title: `person`, `motion`, `pet`, `vehicle`, `ring`, `crying`, `sound`, `event`;
+any other word is shown as it is. Files of one camera less than a minute apart make one event (its picture and
+its video). `live` pictures are not events: they only illustrate a video that has no picture.
 
 **Weather alerts.** `home.alerts.vigilance` and `nextRain` expect the sensors of the **Météo-France**
 integration. Elsewhere, leave them out.

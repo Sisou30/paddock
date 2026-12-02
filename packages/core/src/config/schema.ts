@@ -279,7 +279,11 @@ export interface CamerasConfig {
   doorbell?: { event: string; camera: string }
   /** select entities of the security system; the first one is read, all are set */
   security?: string[]
-  /** media_source folder with recorded events */
+  /**
+   * Media folder of Home Assistant holding the recorded detections, one folder per camera
+   * (`<camera>/<YYYY-MM-DD>_<HH-MM-SS>_<camera>_<kind>.jpg|png|mp4`), e.g.
+   * `media-source://media_source/local/eufy_home_security`. Without it the Events tab stays empty.
+   */
   eventsRoot?: string
 }
 

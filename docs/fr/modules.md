@@ -15,7 +15,7 @@ les autres sont facultatifs. Cette page dit ce que chacun attend de Home Assista
 | Énergie | `energy` | Des capteurs d'énergie cumulée en kWh (solaire, réseau, batterie). |
 | Extérieur | `outdoor` | Des interrupteurs (pompe de piscine, lumières du jardin…) et un capteur de température de piscine. |
 | Ménage | `cleaning` | Des entités `vacuum`. Le nettoyage par pièce utilise `vacuum.clean_area` : les pièces du robot doivent être reliées aux pièces de Home Assistant. |
-| Caméras | `cameras` | Des entités `camera`. Facultatif : capteurs de personne, entité `event` de sonnette, sélecteurs de mode de sécurité. |
+| Caméras | `cameras` | Des entités `camera`. Facultatif : capteurs de personne, entité `event` de sonnette, sélecteurs de mode de sécurité, dossier des événements enregistrés (sans lui l'onglet *Événements* reste vide : voir plus bas). |
 | Automatisations | — | L'intégration Paddock 0.4.0 ou plus. Utilise les appareils déjà dans `paddock.yaml` : voir [automations.md](automations.md). |
 
 ## Les cas particuliers
@@ -26,6 +26,46 @@ les autres sont facultatifs. Cette page dit ce que chacun attend de Home Assista
 
 **Sonnette.** `cameras.doorbell.event` est une entité `event` qui émet `ring`. Quand on sonne, la tablette
 affiche la caméra de la sonnette en plein écran.
+
+**Événements des caméras.** L'onglet *Événements* de l'écran Caméras montre les détections des sept derniers jours,
+caméra par caméra : l'image, et la vidéo quand il y en a une. Paddock n'enregistre rien lui-même : il lit un dossier
+de médias de Home Assistant, celui que désigne `cameras.eventsRoot`. **Sans ce réglage, l'onglet reste vide**
+(« Aucun événement ces 7 derniers jours »), même si les caméras fonctionnent.
+
+Avec l'intégration **Anker eufy Home Security**, les fichiers existent déjà, il ne manque que le réglage :
+
+1. Dans Home Assistant, ouvrez **Médias → Mes médias** : un dossier `eufy_home_security` doit s'y trouver, avec un
+   sous-dossier par caméra. L'intégration y range chaque image de détection.
+2. Dans `paddock.yaml`, ajoutez la ligne `eventsRoot` au bloc `cameras`, puis redéployez :
+
+   ```yaml
+   cameras:
+     eventsRoot: media-source://media_source/local/eufy_home_security
+     list:
+       - …
+   ```
+
+3. Rechargez Paddock : l'onglet se remplit, avec un filtre par caméra.
+
+Si l'onglet reste vide :
+
+| Ce que vous voyez | Cause probable |
+|---|---|
+| Pas de dossier `eufy_home_security` dans *Mes médias* | L'option **Event history (days)** de l'intégration eufy est à 0 (rien n'est gardé), ou Home Assistant tourne en conteneur sans dossier `/media` monté (Home Assistant le signale par une réparation). |
+| Le dossier existe, l'onglet est vide | `cameras.eventsRoot` est absent ou mal écrit dans le `paddock.yaml` que Home Assistant sert (celui à côté de `configuration.yaml`), ou aucune détection depuis sept jours. |
+| Des images, jamais de vidéo | L'option **Save event videos** de l'intégration eufy est désactivée (c'est son réglage d'origine). |
+| Le dossier de médias ne s'appelle pas `local` | Votre `configuration.yaml` déclare ses propres `media_dirs` : remplacez `local` par le nom que vous y avez donné. |
+
+Pour une autre source que eufy (un script, une autre intégration), Paddock attend cette forme, un dossier par caméra :
+
+```
+<dossier>/<caméra>/<AAAA-MM-JJ>_<HH-MM-SS>_<caméra>_<type>.jpg     (ou .png, .mp4)
+```
+
+`<type>` donne le titre de l'événement : `person`, `motion`, `pet`, `vehicle`, `ring`, `crying`, `sound`, `event` ;
+un autre mot est affiché tel quel. Les fichiers d'une même caméra à moins d'une minute d'écart forment un seul
+événement (son image et sa vidéo). Les images `live` ne sont pas des événements : elles servent seulement
+d'illustration à une vidéo qui n'a pas d'image.
 
 **Alertes météo.** `home.alerts.vigilance` et `nextRain` attendent les capteurs de l'intégration **Météo-France**.
 Ailleurs, laissez-les de côté.

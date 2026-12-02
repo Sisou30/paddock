@@ -154,5 +154,9 @@ The step-by-step version is the skill `.claude/skills/paddock-develop/SKILL.md`.
 - A change in `custom_components/paddock` only takes effect after Home Assistant restarts.
 - Several screens depend on specific integrations (Music Assistant, PlayStation Network, Eufy-style security
   selects, Météo-France sensors, Fully Kiosk). `docs/en/modules.md` is the reference; do not assume they exist.
+- The **Events tab of the Cameras screen** is empty until `cameras.eventsRoot` names the media folder where detections
+  are saved (with the Anker eufy Home Security integration: `media-source://media_source/local/eufy_home_security`).
+  `pnpm discover` lists entities, not media folders, so the draft never contains it: add it by hand when the home has
+  such a folder. Layout and troubleshooting: "Camera events" in `docs/en/modules.md`.
 - `apps/desktop` must stay a thin shell. Interface changes go in `apps/tablet` and `packages/ui`,
   and desktop differences are decided with `isDesktop` from `apps/tablet/src/desktop.ts`.

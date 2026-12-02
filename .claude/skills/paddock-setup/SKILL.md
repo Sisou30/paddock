@@ -70,7 +70,7 @@ What the optional screens need (details in `docs/en/modules.md`):
 
 | Screen | Offer it when discovery found… | Otherwise |
 |---|---|---|
-| Cameras | `camera` entities | — |
+| Cameras | `camera` entities. Also set `cameras.eventsRoot` when their detections are saved to a media folder (see below) | — |
 | Music | Music Assistant players (`music.speakers` section not empty) | Needs Music Assistant |
 | Games | PlayStation Network entities | Needs that integration |
 | Cleaning | `vacuum` entities | — |
@@ -78,6 +78,14 @@ What the optional screens need (details in `docs/en/modules.md`):
 | Outdoor | switches the person names (pump, garden lights) | — |
 | Cinema | the person already has an `input_boolean` and scripts for their projector / screen | They must create those first; do not create automations for them unless asked |
 | Films | a Plex server **and** they agree to run `server/plex-info` | Explain the two steps in `docs/en/modules.md` |
+
+**Camera events.** The Events tab of the Cameras screen reads a media folder of Home Assistant, named by
+`cameras.eventsRoot`; without it the tab is empty. The discovery file cannot tell you whether such a folder
+exists (it lists entities only). When the cameras come from the Anker eufy Home Security integration (their
+entities belong to `eufy_home_security`), ask the person to open **Media → My media** in Home Assistant: if a
+folder `eufy_home_security` is there, add `eventsRoot: media-source://media_source/local/eufy_home_security`
+to the `cameras` block. Do not invent another folder name; the expected layout is in `docs/en/modules.md`
+("Camera events").
 
 ## 5. Check
 
