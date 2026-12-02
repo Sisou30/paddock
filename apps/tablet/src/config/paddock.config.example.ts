@@ -84,7 +84,7 @@ export const config: PaddockConfig = {
     ],
     mode: { entity: 'input_select.heating_mode', name: 'Mode', labels: { comfort: 'Comfort', eco: 'Eco', away: 'Away' } },
     actions: [
-      { entity: 'input_boolean.airing_bedroom', name: 'Airing the bedroom', icon: 'window' },
+      { entity: 'input_boolean.airing_bedroom', name: 'Airing the bedroom', icon: 'window', home: true },
       { entity: 'script.bedroom_boost', name: 'Bedroom boost', icon: 'bolt', detail: 'One hour' },
     ],
     readings: [

@@ -134,6 +134,7 @@ heating:
     - entity: input_boolean.airing_bedroom
       name: Airing the bedroom
       icon: window
+      home: true
     - entity: script.bedroom_boost
       name: Bedroom boost
       icon: bolt

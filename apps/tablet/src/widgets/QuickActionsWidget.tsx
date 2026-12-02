@@ -9,6 +9,11 @@ import { useEntity } from '../stores/hass.store'
 import { createHold } from '../stores/hold'
 import { useLightList, useLights } from '../stores/lights.store'
 import { useMusicPlayer } from '../stores/music.store'
+import { useHeatingActions } from '../stores/heating.store'
+import { HeatingActionWidget } from './HeatingWidgets'
+
+/** Heating buttons flagged `home: true`: they fill the free places of the row (four actions at most). */
+const HEATING = (config.heating?.actions ?? []).filter((a) => a.home)
 
 /** Green "done" check for 1.8 s after a press. */
 const done = createHold<boolean>()
@@ -40,6 +45,8 @@ export function QuickActionsWidget() {
 
   // nothing it could turn off: no lights, no cinema, no music
   const canTurnOff = lights.length > 0 || !!config.home.cinema || !!config.music
+  const heatingActions = useHeatingActions(HEATING)
+  const free = 4 - (canTurnOff ? 1 : 0) - 1 - (cine ? 1 : 0)
 
   return (
     <>
@@ -71,6 +78,9 @@ export function QuickActionsWidget() {
           onPress={() => cinema.toggle(cine)}
         />
       )}
+      {HEATING.slice(0, Math.max(0, free)).map((a, i) => (
+        <HeatingActionWidget key={a.entity} cfg={a} action={heatingActions[i]} quick />
+      ))}
     </>
   )
 }

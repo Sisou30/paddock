@@ -25,6 +25,8 @@ export interface HeatingZoneTileProps {
   /** A press on the room's name opens its panel (modes, fan). */
   onOpen?: () => void
   openLabel?: string
+  /** Small tile (Home page): the setpoint is read on the status line, − / + are in the room's panel. */
+  compact?: boolean
 }
 
 /** One room of the heating page: its real temperature, its setpoint and, when allowed, − / + and power. */
@@ -58,10 +60,11 @@ export function HeatingZoneTile(p: HeatingZoneTileProps) {
             {warm && <Icon name="local_fire_department" size={16} filled />}
             {p.status}
             {p.humidity && <span className={styles.humidity}>· {p.humidity}</span>}
+            {p.compact && p.target !== undefined && <span className={styles.humidity}>· {p.target}</span>}
           </span>
         </div>
 
-        {p.target !== undefined && (
+        {p.target !== undefined && !p.compact && (
           <div className={styles.stepper}>
             {p.onStep && (
               <button className={styles.round} onClick={() => p.onStep!(-1)} aria-label="−">
