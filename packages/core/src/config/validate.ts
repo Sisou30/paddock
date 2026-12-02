@@ -137,6 +137,27 @@ const SHAPE: Shape = {
     }),
   ),
   outdoor: opt(obj({ pool: opt(ent('sensor')), poolDevice: opt(device), devices: list(device) })),
+  heating: opt(
+    obj({
+      zones: list(
+        obj({
+          name: str,
+          icon: str,
+          entity: opt(ent('climate')),
+          temperature: opt(ent('sensor')),
+          humidity: opt(ent('sensor')),
+          setpoint: opt(ent('sensor', 'input_number')),
+          readOnly: opt(bool),
+          modes: opt(list(str)),
+          fanModes: opt(map(str)),
+          home: opt(bool),
+        }),
+      ),
+      mode: opt(obj({ entity: ent('input_select', 'select'), name: str, labels: opt(map(str)) })),
+      actions: list(obj({ entity: ent('input_boolean', 'switch', 'fan', 'script', 'scene', 'button', 'input_button'), name: str, icon: str, detail: opt(str), home: opt(bool) })),
+      readings: opt(list(obj({ name: str, entity: ent(), icon: opt(str) }))),
+    }),
+  ),
   cleaning: opt(
     obj({
       robots: list(
