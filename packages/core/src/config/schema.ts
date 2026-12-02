@@ -168,6 +168,8 @@ export interface EnergyConfig {
   charge?: string
   /** Live power drawn from the grid (a sensor in W, kW or VA): the grid card shows it instead of the last half hour's average. */
   power?: string
+  /** Cumulative gas sensor (kWh). Gas meters often report a day or two late: the last day known is shown, with its date. */
+  gas?: string
 }
 
 export interface DeviceConfig {

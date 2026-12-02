@@ -115,3 +115,12 @@ export function livePower(value: number | null, unit: string | undefined): { val
   if (unit === 'kVA') return { value, unit: 'kVA' }
   return { value, unit: 'kW' }
 }
+
+/**
+ * The last day with gas used, from daily statistics ("change", one point per day). A gas meter often reports
+ * a day or two late, so "today" would read 0: the newest day with something used is shown, with its date.
+ */
+export function lastDay(points: StatPoint[] | undefined): { kwh: number; start: number } | null {
+  const days = (points ?? []).filter((p) => p.change != null && p.change > 0).sort((a, b) => startOf(b) - startOf(a))
+  return days.length ? { kwh: days[0].change!, start: startOf(days[0]) } : null
+}

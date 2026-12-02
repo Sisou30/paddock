@@ -59,6 +59,8 @@ export const config: PaddockConfig = {
     charge: 'sensor.battery_charge_energy',
     // Live grid power from the meter (W, kW or VA)
     power: 'sensor.grid_power',
+    // Gas meter, cumulative kWh (it often reports a day or two late)
+    gas: 'sensor.gas_energy',
   },
   outdoor: {
     pool: 'sensor.pool_temperature',

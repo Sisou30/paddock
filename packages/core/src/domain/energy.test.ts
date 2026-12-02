@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { batteryLevel, chartPaths, livePower, type EnergyDay } from './energy'
+import { batteryLevel, chartPaths, lastDay, livePower, type EnergyDay } from './energy'
 
 describe('energy', () => {
   it('draws the battery against its capacity when it has one', () => {
@@ -37,5 +37,22 @@ describe('live grid power', () => {
 
   it('has nothing to show without a reading', () => {
     expect(livePower(null, 'W')).toBeNull()
+  })
+})
+
+describe('gas', () => {
+  it('shows the newest day with gas used, since the meter reports late', () => {
+    const points = [
+      { start: Date.parse('2026-11-24T00:00:00'), change: 31.2 },
+      { start: Date.parse('2026-11-25T00:00:00'), change: 28.4 },
+      { start: Date.parse('2026-11-26T00:00:00'), change: 0 },
+      { start: Date.parse('2026-11-27T00:00:00'), change: null },
+    ]
+    expect(lastDay(points)).toEqual({ kwh: 28.4, start: Date.parse('2026-11-25T00:00:00') })
+  })
+
+  it('knows nothing without data', () => {
+    expect(lastDay(undefined)).toBeNull()
+    expect(lastDay([{ start: '2026-11-25T00:00:00Z', change: 0 }])).toBeNull()
   })
 })
