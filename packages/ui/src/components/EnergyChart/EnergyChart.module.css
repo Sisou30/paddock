@@ -69,6 +69,8 @@
   bottom: 0;
   /* as wide as the card, so the hours under it are the hours of the lines */
   width: 100%;
+  /* and no taller than the card, when a row above leaves it less room than usual */
+  max-height: 100%;
   overflow: visible;
 }
 

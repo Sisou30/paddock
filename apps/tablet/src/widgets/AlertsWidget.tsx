@@ -1,5 +1,5 @@
 import { AlertBar, type AlertChip } from '@paddock/ui'
-import { buildAlerts, minutesOpen, type Alert } from '@paddock/core'
+import { buildAlerts, minutesOpen, rateAlerts, rateDays, type Alert } from '@paddock/core'
 import { config } from '../config'
 import { t } from '../i18n'
 import { useCoverList } from '../stores/covers.store'
@@ -18,6 +18,7 @@ const ICONS: Record<Alert['kind'], string> = {
   rain: 'rainy',
   person: 'person_alert',
   doorbell: 'doorbell',
+  rate: 'event_upcoming',
 }
 
 function chip(a: Alert): AlertChip {
@@ -37,6 +38,8 @@ function chip(a: Alert): AlertChip {
       return { icon, title: t('alert.person'), detail: a.camera }
     case 'doorbell':
       return { icon, title: t('alert.doorbell'), detail: t('alert.doorbellDetail') }
+    case 'rate':
+      return { icon, title: a.name, detail: t(a.day === 'today' ? 'alert.rateToday' : 'alert.rateTomorrow', { rate: config.energy?.rate?.name ?? '' }) }
   }
 }
 
@@ -44,7 +47,8 @@ function chip(a: Alert): AlertChip {
 const a = config.home.alerts
 /** Person sensors: from the alerts config, or every camera with one. */
 const PEOPLE = a.people ?? (config.cameras?.list ?? []).filter((c) => c.person).map((c) => ({ name: c.name, sensor: c.person! }))
-const WATCHED = [...a.batteries, ...PEOPLE.map((p) => p.sensor), a.vigilance, a.nextRain].filter((id): id is string => !!id)
+const RATE = config.energy?.rate
+const WATCHED = [...a.batteries, ...PEOPLE.map((p) => p.sensor), a.vigilance, a.nextRain, RATE?.today, RATE?.tomorrow].filter((id): id is string => !!id)
 
 export function AlertsWidget() {
   const watched = useHass(useShallow((s) => WATCHED.map((id) => s.entities[id])))
@@ -68,6 +72,7 @@ export function AlertsWidget() {
     offline,
     gateOpenMinutes: gate?.state === 'open' ? minutesOpen(gate, now) : null,
     gateAlertAfter: config.home.gate?.alertAfterMinutes ?? 10,
+    rate: RATE ? rateAlerts(rateDays(entities, RATE)) : undefined,
   }).map(chip)
 
   // every alert: the bar slides when they do not fit

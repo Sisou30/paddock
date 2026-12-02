@@ -145,6 +145,31 @@ export interface MusicConfig {
   playlist?: string
 }
 
+/** One colour (or level) of a rate with coloured days. */
+export interface RateColourConfig {
+  /** The sensor's state for this colour, as Home Assistant reports it, e.g. "Rouge" or "RED". */
+  state: string
+  /** Shown name, e.g. "Red day". */
+  name: string
+  /** Colour of the swatch. */
+  tone: 'blue' | 'white' | 'red' | 'green' | 'yellow'
+  /** An alert on the Home page: on such a day (`day`), the day before (`eve`), or both. */
+  alert?: 'day' | 'eve' | 'both'
+  /** Sensor counting the days of this colour left in the season. */
+  left?: string
+}
+
+/** A rate whose price depends on the colour of the day (for instance Tempo in France). */
+export interface RateConfig {
+  /** Title of the card, e.g. the name of the offer. */
+  name: string
+  /** Sensor whose state is today's colour (one of `colours[].state`). */
+  today: string
+  /** Same for tomorrow, often published during the day: unknown until then. */
+  tomorrow?: string
+  colours: RateColourConfig[]
+}
+
 export interface EnergyConfig {
   /** Live rates (%) used until today's statistics are loaded */
   autonomy?: string
@@ -170,6 +195,8 @@ export interface EnergyConfig {
   power?: string
   /** Cumulative gas sensor (kWh). Gas meters often report a day or two late: the last day known is shown, with its date. */
   gas?: string
+  /** Rate of the day: today's and tomorrow's colour on the Energy page, alerts on the Home page. */
+  rate?: RateConfig
 }
 
 export interface DeviceConfig {

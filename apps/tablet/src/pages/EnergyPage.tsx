@@ -6,6 +6,7 @@ import { decimal, formatLongDate, formatTime, t } from '../i18n'
 import { useMinute } from '../stores/clock.store'
 import { refreshEnergy, useEnergy } from '../stores/energy.store'
 import { useEntity } from '../stores/hass.store'
+import { RateWidget } from '../widgets/RateWidget'
 import styles from './EnergyPage.module.css'
 
 export function EnergyPage() {
@@ -21,7 +22,10 @@ export function EnergyPage() {
   const hasBattery = !!cfg.battery
   const hasStats = hasSolar || !!cfg.grid
   // the row shares its width between the blocks shown (two gauges count for two)
-  const blocks = (hasRates ? 2 : 0) + (hasBattery ? 1 : 0) + (hasStats ? 1 : 0) + (cfg.gas ? 1 : 0)
+  // the rate of the day is twice as wide as a card; beside the gauges and the battery the row would be too
+  // crowded, so it then gets a row of its own
+  const rateBelow = !!cfg.rate && (hasRates || hasBattery)
+  const blocks = (hasRates ? 2 : 0) + (hasBattery ? 1 : 0) + (hasStats ? 1 : 0) + (cfg.gas ? 1 : 0) + (cfg.rate && !rateBelow ? 2 : 0)
 
   const autonomySensor = numericState(useEntity(cfg.autonomy)) ?? 0
   const selfSensor = numericState(useEntity(cfg.selfConsumption)) ?? 0
@@ -59,6 +63,11 @@ export function EnergyPage() {
           {hasBattery && (
             <BatteryCard title={t('energy.battery')} kwh={decimal(batteryKwh)} note={capacity ? t('energy.capacity', { n: capacity }) : (cfg.batteryNote ?? '')} level={level} percent={percent} />
           )}
+          {cfg.rate && !rateBelow && (
+            <div className={styles.wide}>
+              <RateWidget />
+            </div>
+          )}
           {hasStats && (
             <div className={styles.stats}>
               {hasSolar && (
@@ -81,6 +90,11 @@ export function EnergyPage() {
               />
             </div>
           )}
+        </div>
+      )}
+      {rateBelow && (
+        <div className={styles.below}>
+          <RateWidget />
         </div>
       )}
       <EnergyChart

@@ -1,4 +1,5 @@
 import type { AlertsConfig } from '../config/schema'
+import type { RateColourConfig } from '../config/schema'
 import { numericState, type HassEntities } from '../ha/types'
 
 export type Alert =
@@ -9,6 +10,8 @@ export type Alert =
   | { kind: 'rain'; minutes: number; text: string }
   | { kind: 'person'; camera: string }
   | { kind: 'doorbell' }
+  /** A colour of the rate of the day that asked for an alert (`energy.rate`). */
+  | { kind: 'rate'; day: 'today' | 'tomorrow'; name: string; tone: RateColourConfig['tone'] }
 
 export interface AlertInputs {
   entities: HassEntities
@@ -19,10 +22,12 @@ export interface AlertInputs {
   gateAlertAfter: number
   /** Someone rang in the last 2 minutes */
   ringing?: boolean
+  /** Rate-of-day colours that ask for an alert (see `rateAlerts`) */
+  rate?: { day: 'today' | 'tomorrow'; colour: RateColourConfig }[]
 }
 
 /** Everything worth a glance, most urgent first. */
-export function buildAlerts({ entities, config, offline, gateOpenMinutes, gateAlertAfter, ringing }: AlertInputs): Alert[] {
+export function buildAlerts({ entities, config, offline, gateOpenMinutes, gateAlertAfter, ringing, rate }: AlertInputs): Alert[] {
   const urgent: Alert[] = ringing ? [{ kind: 'doorbell' }] : []
   const rest: Alert[] = []
 
@@ -35,6 +40,8 @@ export function buildAlerts({ entities, config, offline, gateOpenMinutes, gateAl
       .map(([k]) => k.replace(/-/g, ' ').toLowerCase())
     urgent.push({ kind: 'vigilance', level: vig.state.toLowerCase(), risks })
   }
+
+  for (const r of rate ?? []) urgent.push({ kind: 'rate', day: r.day, name: r.colour.name, tone: r.colour.tone })
 
   for (const name of offline) rest.push({ kind: 'offline', name })
 

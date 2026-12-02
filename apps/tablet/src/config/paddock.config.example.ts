@@ -61,6 +61,17 @@ export const config: PaddockConfig = {
     power: 'sensor.grid_power',
     // Gas meter, cumulative kWh (it often reports a day or two late)
     gas: 'sensor.gas_energy',
+    // A rate with coloured days: the colours are the states of the sensors, named as you like
+    rate: {
+      name: 'Day rate',
+      today: 'sensor.rate_today',
+      tomorrow: 'sensor.rate_tomorrow',
+      colours: [
+        { state: 'Blue', name: 'Blue day', tone: 'blue', left: 'sensor.rate_blue_days_left' },
+        { state: 'White', name: 'White day', tone: 'white', alert: 'eve', left: 'sensor.rate_white_days_left' },
+        { state: 'Red', name: 'Red day', tone: 'red', alert: 'both', left: 'sensor.rate_red_days_left' },
+      ],
+    },
   },
   outdoor: {
     pool: 'sensor.pool_temperature',
