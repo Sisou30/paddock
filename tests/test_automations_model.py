@@ -446,7 +446,7 @@ def test_brightness_is_a_percentage_from_1_to_100():
             clean(automation(actions=[{**action, "value": value}]), ALLOWED)
 
 
-def test_brightness_sets_the_light_and_is_not_reversed_at_the_end_of_a_range():
+def test_brightness_sets_the_light_and_goes_off_at_the_end_of_a_range():
     actions = [{"entity": "light.living_room", "do": "brightness", "value": 30}]
     assert service_calls(actions, ALLOWED) == [("light", "turn_on", {"entity_id": "light.living_room", "brightness_pct": 30})]
-    assert service_calls(actions, ALLOWED, reverse=True) == []
+    assert service_calls(actions, ALLOWED, reverse=True) == [("homeassistant", "turn_off", {"entity_id": ["light.living_room"]})]
