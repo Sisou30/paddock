@@ -117,6 +117,20 @@ All optional: `solar`, `grid`, `green`, `charge`, `discharge` (cumulative kWh se
 Only what is configured is shown, and the top row is shared between them: without `solar`, `autonomy` and `selfConsumption`, no gauges;
 without `battery`, no battery; without `solar`, the chart only draws the consumption.
 
+### energy.rate — the rate of the day (optional block)
+
+For a rate whose price depends on the colour of the day (Tempo in France, for instance). A card on the Energy page,
+with today's and tomorrow's colour and the days left, and alerts on the Home page.
+
+| Setting | | |
+|---|---|---|
+| `energy.rate.name` | required | Title of the card, e.g. the name of the offer. |
+| `energy.rate.today` | required | Sensor whose state is today's colour. |
+| `energy.rate.tomorrow` | optional | Same for tomorrow (unknown until it is published). |
+| `energy.rate.colours[]` | required | One entry per colour: `state` (the sensor's state, e.g. `Red`), `name` (shown name), `tone` (`blue`, `white`, `red`, `green` or `yellow`); optional: `alert` (`day`: an alert on such a day, `eve`: the day before, `both`), `left` (sensor of the days of this colour left). |
+
+With the RTE Tempo integration, the states are `Bleu`, `Blanc` and `Rouge`.
+
 ## heating (optional block)
 
 A screen with several rooms, a house-wide mode and buttons. The thermostat tile of the Home page (`home.climate`)

@@ -20,6 +20,19 @@
   gap: 14px;
 }
 
+/* the rate of the day under the top row, for a home with solar or a battery */
+.below {
+  flex: none;
+  height: 140px;
+  display: grid;
+}
+
+/* the rate of the day takes two columns */
+.wide {
+  grid-column: span 2;
+  display: grid;
+}
+
 /* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
 :global([data-pd-layout='phone']) .page {
   height: auto;
@@ -47,4 +60,17 @@
 :global([data-pd-layout='phone']) .page > :last-child {
   flex: none;
   height: 300px;
+}
+
+:global([data-pd-layout='phone']) .wide {
+  grid-column: 1 / -1;
+}
+
+:global([data-pd-layout='phone']) .below {
+  height: auto;
+}
+
+/* after the rate of the day (a row of its own), the same rule counts from the next block */
+:global([data-pd-layout='phone']) .top > .wide ~ :last-child:nth-child(even) {
+  grid-column: 1 / -1;
 }

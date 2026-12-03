@@ -117,6 +117,20 @@ Tout est facultatif : `solar`, `grid`, `green`, `charge`, `discharge` (capteurs 
 Seuls les blocs configurés s'affichent, et la rangée du haut se partage entre eux : sans `solar`, `autonomy` ni `selfConsumption`, pas de jauges ;
 sans `battery`, pas de batterie ; sans `solar`, le graphique ne trace que la consommation.
 
+### energy.rate — le tarif du jour (bloc facultatif)
+
+Pour un tarif dont le prix dépend de la couleur du jour (Tempo en France, par exemple). Une carte sur l'écran Énergie,
+avec la couleur du jour et du lendemain et les jours restants, et des alertes sur l'accueil.
+
+| Réglage | | |
+|---|---|---|
+| `energy.rate.name` | obligatoire | Titre de la carte, par exemple le nom de l'offre. |
+| `energy.rate.today` | obligatoire | Capteur dont l'état est la couleur du jour. |
+| `energy.rate.tomorrow` | facultatif | Même chose pour le lendemain (inconnu jusqu'à sa publication). |
+| `energy.rate.colours[]` | obligatoire | Une entrée par couleur : `state` (l'état du capteur, par exemple `Rouge`), `name` (nom affiché), `tone` (`blue`, `white`, `red`, `green` ou `yellow`) ; facultatifs : `alert` (`day` : une alerte ce jour-là, `eve` : la veille, `both` : les deux), `left` (capteur des jours restants de cette couleur). |
+
+Avec l'intégration RTE Tempo, les états sont `Bleu`, `Blanc` et `Rouge`.
+
 ## heating — le chauffage (bloc facultatif)
 
 Un écran avec plusieurs pièces, un mode pour toute la maison et des boutons. La tuile du thermostat de l'accueil

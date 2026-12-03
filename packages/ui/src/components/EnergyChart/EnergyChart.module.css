@@ -69,6 +69,8 @@
   bottom: 0;
   /* as wide as the card, so the hours under it are the hours of the lines */
   width: 100%;
+  /* and no taller than the card, when a row above leaves it less room than usual */
+  max-height: 100%;
   overflow: visible;
 }
 
@@ -155,6 +157,8 @@
   right: 14px;
   bottom: 14px;
   height: 230px;
+  /* shrinks with the drawing when the card is short (its parent is 14 px larger on each side) */
+  max-height: calc(100% - 28px);
 }
 
 /* as large as its box and moved by a share of itself: its top left corner is the point */
