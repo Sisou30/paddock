@@ -420,3 +420,33 @@ def test_the_heating_is_on_in_any_mode_but_off():
     assert conditions_met(off, 1, True, 600, {OFFICE: "off"}) is True
     assert conditions_met(off, 1, True, 600, {OFFICE: "heat"}) is False
     assert conditions_met(off, 1, True, 600, {OFFICE: "unavailable"}) is False
+
+
+def test_a_dimmable_light_takes_a_brightness_and_a_switch_does_not():
+    config = {
+        "lighting": {
+            "lights": [
+                {"entity": "light.living_room"},
+                {"entity": "light.hall", "dimmable": False},
+                {"entity": "switch.lamp"},
+            ]
+        }
+    }
+    allowed = allowed_entities(config)
+    assert allowed["light.living_room"] == {"on", "off", "brightness"}
+    assert allowed["light.hall"] == {"on", "off"}
+    assert allowed["switch.lamp"] == {"on", "off"}
+
+
+def test_brightness_is_a_percentage_from_1_to_100():
+    action = {"entity": "light.living_room", "do": "brightness", "value": 40}
+    assert clean(automation(actions=[action]), ALLOWED)["actions"] == [action]
+    for value in (0, 101, 40.5, True, None):
+        with pytest.raises(Invalid, match="brightness"):
+            clean(automation(actions=[{**action, "value": value}]), ALLOWED)
+
+
+def test_brightness_sets_the_light_and_is_not_reversed_at_the_end_of_a_range():
+    actions = [{"entity": "light.living_room", "do": "brightness", "value": 30}]
+    assert service_calls(actions, ALLOWED) == [("light", "turn_on", {"entity_id": "light.living_room", "brightness_pct": 30})]
+    assert service_calls(actions, ALLOWED, reverse=True) == []

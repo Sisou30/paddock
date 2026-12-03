@@ -89,7 +89,9 @@ export function whatText(automation: Automation, devices: AutomatableDevice[]): 
         ? heatText(action)
         : action.do === 'position'
           ? t((action.value ?? 0) <= 20 ? 'automations.do.ajar' : 'automations.do.position', { n: action.value ?? 0 })
-          : t(`automations.do.${action.do}`)
+          : action.do === 'brightness'
+            ? t('automations.do.brightness', { n: action.value ?? 0 })
+            : t(`automations.do.${action.do}`)
     return `${device!.name} · ${what}`
   }
   const count = (kinds: AutomatableDevice['kind'][]) => known.filter((x) => kinds.includes(x.device!.kind)).length

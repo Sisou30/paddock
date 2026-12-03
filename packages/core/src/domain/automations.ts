@@ -47,12 +47,12 @@ export type SingleConditionKind = Exclude<ConditionKind, 'device' | 'sensor'>
 export type DeviceCondition = Extract<Condition, { type: 'device' }>
 export type SensorCondition = Extract<Condition, { type: 'sensor' }>
 
-export type ActionKind = 'on' | 'off' | 'open' | 'close' | 'position' | 'scene' | 'heat' | 'auto'
+export type ActionKind = 'on' | 'off' | 'open' | 'close' | 'position' | 'brightness' | 'scene' | 'heat' | 'auto'
 
 export interface AutomationAction {
   entity: string
   do: ActionKind
-  /** Shutter position in % (do: position), or the temperature asked of the heating in °C (do: heat) */
+  /** Shutter position in % (do: position), brightness of a light in % (do: brightness), or the temperature asked of the heating in °C (do: heat) */
   value?: number
   /** Preset asked of the heating (do: heat): "comfort", "eco"… Absent = the one it has. */
   preset?: string
@@ -129,6 +129,9 @@ export function automationSensors(config: PaddockConfig, names: { presence: (pla
 /** Shutter positions offered in the editor, besides open and closed. */
 export const COVER_POSITIONS = [20, 50] as const
 
+/** Brightness (%) an automation may ask of a light that can dim; the editor steps by `step`, from `start`. */
+export const BRIGHTNESS_RANGE = { min: 5, max: 100, step: 5, start: 50 }
+
 /**
  * Devices of the configuration that automations may use: the heating, lights, shutters, scenes, outdoor devices, the amplifier.
  * The gate can be closed, never opened: nothing opens the house on its own.
@@ -137,12 +140,17 @@ export const COVER_POSITIONS = [20, 50] as const
 export function automatableDevices(
   config: PaddockConfig,
   groups: { heating: string; scenes: string; outdoor: string; cinema: string; gate: string },
+  /** Can this light entity be set to a brightness? Home Assistant knows; by default, any `light.` entity can. */
+  canDim: (entity: string) => boolean = (entity) => entity.startsWith('light.'),
 ): AutomatableDevice[] {
   const out: AutomatableDevice[] = []
   const climate = config.home.climate
   // what "auto" means, and whether it takes a temperature or a preset, is the thermostat's: the editor asks it
   if (climate?.entity.startsWith('climate.')) out.push({ entity: climate.entity, name: climate.name, group: groups.heating, icon: 'thermostat', kind: 'climate', choices: ['heat', 'auto', 'off'] })
-  for (const light of config.lighting.lights) out.push({ entity: light.entity, name: light.name, group: light.room, icon: light.icon, kind: 'light', choices: ['on', 'off'] })
+  for (const light of config.lighting.lights) {
+    const dimmable = light.dimmable !== false && canDim(light.entity)
+    out.push({ entity: light.entity, name: light.name, group: light.room, icon: light.icon, kind: 'light', choices: dimmable ? ['on', 'brightness', 'off'] : ['on', 'off'] })
+  }
   for (const cover of config.covers) out.push({ entity: cover.entity, name: cover.name, group: cover.group, icon: 'blinds', kind: 'cover', choices: ['open', 'position', 'close'] })
   for (const scene of config.lighting.scenes) out.push({ entity: scene.entity, name: scene.name, group: groups.scenes, icon: scene.icon, kind: 'scene', choices: ['scene'] })
   const outdoor = [...(config.outdoor?.poolDevice ? [config.outdoor.poolDevice] : []), ...(config.outdoor?.devices ?? [])]
@@ -171,7 +179,7 @@ export function withAction(a: Automation, entity: string, action: ActionChoice |
   const others = a.actions.filter((x) => x.entity !== entity)
   if (!action) return { ...a, actions: others }
   const next: AutomationAction = { entity, do: action.do }
-  if (action.value !== undefined && (action.do === 'position' || action.do === 'heat')) next.value = action.value
+  if (action.value !== undefined && (action.do === 'position' || action.do === 'brightness' || action.do === 'heat')) next.value = action.value
   if (action.preset && action.do === 'heat') next.preset = action.preset
   return { ...a, actions: [...others, next] }
 }
@@ -183,7 +191,8 @@ export const heatTemperature = (value: number, min = HEAT_RANGE.min, max = HEAT_
 export const actionFor = (a: Automation, entity: string) => a.actions.find((x) => x.entity === entity) ?? null
 
 /** Same choice in the editor? (a position is one choice per value) */
-export const sameAction = (a: AutomationAction | null, kind: ActionKind, value?: number) => !!a && a.do === kind && (kind !== 'position' || a.value === value)
+export const sameAction = (a: AutomationAction | null, kind: ActionKind, value?: number) =>
+  !!a && a.do === kind && ((kind !== 'position' && kind !== 'brightness') || a.value === value)
 
 export function withDay(trigger: Trigger, day: Weekday): Trigger {
   if (trigger.type === 'manual') return trigger
