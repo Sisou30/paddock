@@ -184,6 +184,38 @@
   font-weight: 700;
 }
 
+/* ---- who is where, with respect to the zone ---- */
+.people {
+  margin-top: 4px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--pd-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.peopleLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pd-text);
+}
+
+.peopleNote {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--pd-text-2);
+}
+
+.peopleWarn {
+  color: var(--pd-coral-text);
+}
+
 /* ---- the keypad alone (disarming from the card) ---- */
 .pad {
   inset: 50% auto auto 50% !important;

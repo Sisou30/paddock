@@ -96,5 +96,5 @@ the heating is *On* in any of its modes but off.
   automations keep working next to them.
 - If Home Assistant is stopped at the time a schedule should run, that run is skipped.
 - Any signed-in screen can create and change them: see [security.md](security.md).
-- They need version 0.4.0 or later of the integration, 0.5.0 for conditions, 0.7.0 for sensors and 0.8.0 for the heating (restart Home
+- They need version 0.4.0 or later of the integration, 0.5.0 for conditions, 0.7.0 for sensors, 0.8.0 for the heating and 0.10.0 for brightness and the turn-off delay (restart Home
   Assistant after updating it). With an older integration, the interface says that the conditions were not kept.

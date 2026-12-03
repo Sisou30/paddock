@@ -145,7 +145,8 @@ The step-by-step version is the skill `.claude/skills/paddock-develop/SKILL.md`.
   a new trigger or condition keeps to that list.
 - **The alarm** follows the same split and the same two places (`core/src/domain/alarm.ts`, `alarm_model.py`). Its code
   never leaves Home Assistant: only a salted hash is kept, and no command returns it. What can weaken an armed alarm
-  (its settings) is refused until it is disarmed.
+  (its settings) is refused until it is disarmed. It arms by itself only when every person of `paddock.yaml` is
+  known to be outside the chosen zone (`whereabouts`, `may_arm`): someone Home Assistant cannot place may be at home.
 - Before finishing: `pnpm check:private && pnpm typecheck && pnpm test && pnpm build && pnpm config:check --example`, and `pytest` when the integration changed.
   An address in a document or a test is one of the examples listed at the top of `tools/check-private.ts`.
 

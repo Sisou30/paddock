@@ -1,3 +1,5 @@
+import { isAvailable, type HassEntities, type HassEntity } from '../ha/types'
+
 /**
  * The alarm of the home, as the interface sees it. It is kept and run by the Paddock integration in
  * Home Assistant: the same shapes are described in custom_components/paddock/alarm_model.py — change both.
@@ -15,8 +17,12 @@ export interface AlarmSettings {
   entry: number
   /** Minutes it stays set off, before it is armed again */
   duration: number
-  /** Armed by itself when the last person leaves home */
+  /** Armed by itself when the last person of paddock.yaml has left `zone` */
   auto_arm: boolean
+  /** A zone of Home Assistant, drawn on its map (zone.home by default): inside it nobody arms the alarm */
+  zone: string
+  /** Only the people Home Assistant can place count; by default someone it cannot place keeps it from arming */
+  ignore_untracked: boolean
   /** A trial: it goes through its states and writes its history, and nothing else happens */
   silent: boolean
 }
@@ -33,8 +39,11 @@ export interface AlarmState {
 
 export interface AlarmLogLine {
   at: string
-  /** A state it entered, or: ended (the alarm stopped by itself), wrong_code, auto (armed by itself) */
-  what: AlarmStatus | 'ended' | 'wrong_code' | 'auto'
+  /**
+   * A state it entered, or: ended (the alarm stopped by itself), wrong_code, auto (armed by itself),
+   * auto_blocked (everyone placed had left the zone, but someone could not be placed: it did not arm)
+   */
+  what: AlarmStatus | 'ended' | 'wrong_code' | 'auto' | 'auto_blocked'
   sensor?: string
 }
 
@@ -76,3 +85,60 @@ export function withAlarmSensor(settings: AlarmSettings, entity: string): AlarmS
 
 /** Seconds until the keypad answers again; 0 when it is not locked. */
 export const lockedFor = (alarm: Pick<Alarm, 'locked_until'>, now: number) => (alarm.locked_until ? Math.max(0, Math.ceil((Date.parse(alarm.locked_until) - now) / 1000)) : 0)
+
+// ---------- where people are, with respect to the zone (the same rules as alarm_model.whereabouts) ----------
+
+export type Whereabouts = 'inside' | 'outside' | 'unknown'
+
+const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null)
+
+function circle(zone: HassEntity | undefined): [number, number, number] | null {
+  const a = zone?.attributes ?? {}
+  const lat = num(a.latitude)
+  const lon = num(a.longitude)
+  const radius = num(a.radius)
+  return lat !== null && lon !== null && radius !== null ? [lat, lon, radius] : null
+}
+
+/** Metres between two points of the globe. */
+export function distanceMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const rad = (d: number) => (d * Math.PI) / 180
+  const a = Math.sin(rad(lat2 - lat1) / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lon2 - lon1) / 2) ** 2
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(a))
+}
+
+/**
+ * Where a person is with respect to the chosen zone. With a position (a phone's GPS), the distance decides, its
+ * accuracy counting towards inside; without one, the zone Home Assistant names (the smallest one the person is in,
+ * so "home" inside a wider zone is inside). No tracker, "unknown", "unavailable": unknown.
+ */
+export function whereabouts(person: HassEntity | undefined, zoneId: string, entities: HassEntities): Whereabouts {
+  if (!person || !isAvailable(person) || person.state === 'unknown' || person.state === '') return 'unknown'
+  const zone = circle(entities[zoneId])
+  if (!zone) return 'unknown'
+  const [lat, lon, radius] = zone
+  const plat = num(person.attributes.latitude)
+  const plon = num(person.attributes.longitude)
+  if (plat !== null && plon !== null) {
+    const accuracy = Math.min(num(person.attributes.gps_accuracy) ?? 0, radius)
+    return distanceMeters(lat, lon, plat, plon) - accuracy <= radius ? 'inside' : 'outside'
+  }
+  if (person.state === 'not_home') return 'outside'
+  const named = Object.values(entities).find(
+    (e) =>
+      e.entity_id.startsWith('zone.') &&
+      ((person.state === 'home' && e.entity_id === 'zone.home') || String(e.attributes.friendly_name ?? '').toLowerCase() === person.state.toLowerCase()),
+  )
+  if (!named) return 'outside'
+  if (named.entity_id === zoneId) return 'inside'
+  const small = circle(named)
+  return small && distanceMeters(lat, lon, small[0], small[1]) <= radius ? 'inside' : 'outside'
+}
+
+/** Can the alarm arm by itself now? null when it can; else why not. */
+export function mayArm(places: Whereabouts[], ignoreUntracked: boolean): 'inside' | 'unknown' | 'nobody' | null {
+  if (places.includes('inside')) return 'inside'
+  if (places.includes('unknown') && !ignoreUntracked) return 'unknown'
+  if (!places.includes('outside')) return 'nobody'
+  return null
+}

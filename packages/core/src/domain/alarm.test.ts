@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { alarmAsksForCode, countdown, isAlarmCode, lockedFor, secondsLeft, withAlarmSensor, type AlarmSettings, type AlarmState } from './alarm'
+import type { HassEntities, HassEntity } from '../ha/types'
+import { alarmAsksForCode, countdown, isAlarmCode, lockedFor, mayArm, secondsLeft, whereabouts, withAlarmSensor, type AlarmSettings, type AlarmState } from './alarm'
 
-const settings: AlarmSettings = { sensors: ['binary_sensor.hall'], exit: 60, entry: 30, duration: 3, auto_arm: false, silent: true }
+const settings: AlarmSettings = { sensors: ['binary_sensor.hall'], exit: 60, entry: 30, duration: 3, auto_arm: false, zone: 'zone.home', ignore_untracked: false, silent: true }
 const at = Date.parse('2026-06-01T22:00:00Z')
 
 describe('alarm', () => {
@@ -40,5 +41,47 @@ describe('alarm', () => {
     expect(lockedFor({ locked_until: '2026-06-01T22:00:45+00:00' }, at)).toBe(45)
     expect(lockedFor({ locked_until: '2026-06-01T21:59:00+00:00' }, at)).toBe(0)
     expect(lockedFor({ locked_until: null }, at)).toBe(0)
+  })
+
+  describe('whereabouts', () => {
+    const entity = (entity_id: string, state: string, attributes: Record<string, unknown> = {}) =>
+      ({ entity_id, state, attributes, last_changed: '', last_updated: '' }) as unknown as HassEntity
+    // a home zone of 100 m, a wider one of 500 m around it, an office 5 km away
+    const zones: HassEntities = {
+      'zone.home': entity('zone.home', '1', { latitude: 45, longitude: 5, radius: 100, friendly_name: 'Home' }),
+      'zone.street': entity('zone.street', '0', { latitude: 45, longitude: 5, radius: 500, friendly_name: 'Street' }),
+      'zone.office': entity('zone.office', '0', { latitude: 45.045, longitude: 5, radius: 100, friendly_name: 'Office' }),
+    }
+    const north = (metres: number) => 45 + metres / 111_195
+
+    it('places a phone by its distance, its accuracy counting towards inside', () => {
+      const at = (metres: number, accuracy = 10) => entity('person.alex', 'not_home', { latitude: north(metres), longitude: 5, gps_accuracy: accuracy })
+      expect(whereabouts(at(300), 'zone.street', zones)).toBe('inside')
+      expect(whereabouts(at(300), 'zone.home', zones)).toBe('outside')
+      expect(whereabouts(at(560, 80), 'zone.street', zones)).toBe('inside')
+      expect(whereabouts(at(700), 'zone.street', zones)).toBe('outside')
+    })
+
+    it('places a tracker without a position by the zone Home Assistant names', () => {
+      expect(whereabouts(entity('person.alex', 'home'), 'zone.home', zones)).toBe('inside')
+      // "home" is the smallest zone: it lies within the wider one
+      expect(whereabouts(entity('person.alex', 'home'), 'zone.street', zones)).toBe('inside')
+      expect(whereabouts(entity('person.alex', 'Office'), 'zone.street', zones)).toBe('outside')
+      expect(whereabouts(entity('person.alex', 'not_home'), 'zone.street', zones)).toBe('outside')
+    })
+
+    it('cannot place someone without a tracker, nor anyone when the zone is gone', () => {
+      expect(whereabouts(entity('person.sam', 'unknown'), 'zone.home', zones)).toBe('unknown')
+      expect(whereabouts(undefined, 'zone.home', zones)).toBe('unknown')
+      expect(whereabouts(entity('person.alex', 'home'), 'zone.deleted', zones)).toBe('unknown')
+    })
+
+    it('arms by itself only when nobody is inside, and by default only when everyone is placed', () => {
+      expect(mayArm(['outside', 'outside'], false)).toBeNull()
+      expect(mayArm(['outside', 'inside'], true)).toBe('inside')
+      expect(mayArm(['outside', 'unknown'], false)).toBe('unknown')
+      expect(mayArm(['outside', 'unknown'], true)).toBeNull()
+      expect(mayArm(['unknown'], true)).toBe('nobody')
+    })
   })
 })

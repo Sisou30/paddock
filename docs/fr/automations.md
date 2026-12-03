@@ -97,5 +97,5 @@ le chauffage est *Allumé* dans tous ses modes sauf l'arrêt.
   Celles de Home Assistant continuent de fonctionner à côté.
 - Si Home Assistant est arrêté à l'heure d'un horaire, cette exécution est sautée.
 - Tout écran connecté peut les créer et les modifier : voir [security.md](security.md).
-- Il faut la version 0.4.0 ou plus de l'intégration, la 0.5.0 pour les conditions, la 0.7.0 pour les capteurs et la 0.8.0 pour le chauffage
+- Il faut la version 0.4.0 ou plus de l'intégration, la 0.5.0 pour les conditions, la 0.7.0 pour les capteurs, la 0.8.0 pour le chauffage et la 0.10.0 pour la luminosité et l'extinction après un délai
   (redémarrez Home Assistant après la mise à jour). Avec une intégration plus ancienne, l'interface prévient que les conditions n'ont pas été gardées.

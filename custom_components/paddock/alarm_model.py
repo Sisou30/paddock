@@ -4,7 +4,8 @@ One alarm for the home, set up from the Paddock interface and kept by the integr
 
     {
       "sensors": ["binary_sensor.living_room_person", "binary_sensor.front_door"],
-      "exit": 60, "entry": 30, "duration": 3, "auto_arm": false, "silent": true,
+      "exit": 60, "entry": 30, "duration": 3, "auto_arm": false, "zone": "zone.home",
+      "ignore_untracked": false, "silent": true,
     }
 
 Settings
@@ -12,7 +13,11 @@ Settings
   exit      seconds between "arm" and armed: the time to leave
   entry     seconds between a detection and the alarm: the time to type the code
   duration  minutes it stays set off; then it is armed again, ready for the next detection
-  auto_arm  armed by itself when the last person leaves home
+  auto_arm  armed by itself when the last person of paddock.yaml has left `zone`
+  zone      a zone of Home Assistant, drawn on its map (zone.home by default): inside it nobody arms the alarm
+  ignore_untracked
+            false (the default): a person Home Assistant cannot place (no tracker, "unknown") may be inside, so
+            the alarm does not arm by itself. true: only the people it can place count.
   silent    a trial: it goes through its states and writes its history, and nothing else happens
 A code (4 to 8 digits) can be asked to disarm it. Only its salted hash is kept, never the code.
 
@@ -28,6 +33,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 import hashlib
 import hmac
+import math
 import re
 import secrets
 from typing import Any
@@ -39,7 +45,17 @@ MAX_SENSORS = 24
 MAX_EXIT = 900
 MAX_ENTRY = 300
 MAX_DURATION = 30
-DEFAULTS: dict[str, Any] = {"sensors": [], "exit": 60, "entry": 30, "duration": 3, "auto_arm": False, "silent": True}
+DEFAULTS: dict[str, Any] = {
+    "sensors": [],
+    "exit": 60,
+    "entry": 30,
+    "duration": 3,
+    "auto_arm": False,
+    "zone": "zone.home",
+    "ignore_untracked": False,
+    "silent": True,
+}
+ZONE = re.compile(r"^zone\.[a-z0-9_]+$")
 
 CODE = re.compile(r"^\d{4,8}$")
 HASH_ROUNDS = 120_000
@@ -52,6 +68,12 @@ LOG_KEPT = 40
 def _whole(value: Any, low: int, high: int, code: str) -> int:
     if not isinstance(value, int) or isinstance(value, bool) or not low <= value <= high:
         raise Invalid(code)
+    return value
+
+
+def _zone(value: Any) -> str:
+    if not isinstance(value, str) or not ZONE.match(value):
+        raise Invalid("zone")
     return value
 
 
@@ -74,9 +96,86 @@ def clean(value: Any, sensors: set[str]) -> dict[str, Any]:
         "entry": _whole(value.get("entry", DEFAULTS["entry"]), 0, MAX_ENTRY, "entry"),
         "duration": _whole(value.get("duration", DEFAULTS["duration"]), 1, MAX_DURATION, "duration"),
         "auto_arm": value.get("auto_arm") is True,
+        "zone": _zone(value.get("zone", DEFAULTS["zone"])),
+        "ignore_untracked": value.get("ignore_untracked") is True,
         # anything but an explicit false keeps the trial on: noise is asked for, never assumed
         "silent": value.get("silent") is not False,
     }
+
+
+# ---------- where people are, with respect to the zone ----------
+
+UNPLACED = ("unknown", "unavailable", "")
+
+
+def _distance_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    rad = math.radians
+    a = math.sin(rad(lat2 - lat1) / 2) ** 2 + math.cos(rad(lat1)) * math.cos(rad(lat2)) * math.sin(rad(lon2 - lon1) / 2) ** 2
+    return 2 * 6_371_000 * math.asin(math.sqrt(a))
+
+
+def _number(value: Any) -> float | None:
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def _circle(zone: dict[str, Any] | None) -> tuple[float, float, float] | None:
+    attrs = (zone or {}).get("attributes") or {}
+    lat, lon, radius = _number(attrs.get("latitude")), _number(attrs.get("longitude")), _number(attrs.get("radius"))
+    return (lat, lon, radius) if lat is not None and lon is not None and radius is not None else None
+
+
+def whereabouts(person: dict[str, Any] | None, zone: dict[str, Any] | None, zones: list[dict[str, Any]]) -> str:
+    """Where a person is with respect to the chosen zone: "inside", "outside" or "unknown".
+
+    `person` and the zones are states as plain data: {"entity_id", "state", "attributes"}.
+    With a position (a phone's GPS), its distance to the centre decides, its accuracy counting towards inside:
+    an alarm armed by mistake with someone at home is worse than one armed a little late.
+    Without one, its state does: a zone it is in counts as inside when that zone is the chosen one or lies
+    within it (Home Assistant names the smallest zone a person is in, so "home" inside a wider zone is inside).
+    "not_home" is outside. No tracker, "unknown", "unavailable": unknown.
+    """
+    if person is None or person.get("state") in UNPLACED:
+        return "unknown"
+    circle = _circle(zone)
+    if circle is None:
+        # the zone was deleted or has no position: nobody can be said to have left it
+        return "unknown"
+    lat, lon, radius = circle
+    attrs = person.get("attributes") or {}
+    plat, plon = _number(attrs.get("latitude")), _number(attrs.get("longitude"))
+    if plat is not None and plon is not None:
+        accuracy = min(_number(attrs.get("gps_accuracy")) or 0.0, radius)
+        return "inside" if _distance_m(lat, lon, plat, plon) - accuracy <= radius else "outside"
+    state = person["state"]
+    if state == "not_home":
+        return "outside"
+    named = next(
+        (
+            z
+            for z in zones
+            if (state == "home" and z.get("entity_id") == "zone.home")
+            or str((z.get("attributes") or {}).get("friendly_name", "")).casefold() == state.casefold()
+        ),
+        None,
+    )
+    if named is None:
+        return "outside"
+    if named.get("entity_id") == (zone or {}).get("entity_id"):
+        return "inside"
+    small = _circle(named)
+    return "inside" if small is not None and _distance_m(lat, lon, small[0], small[1]) <= radius else "outside"
+
+
+def may_arm(places: list[str], ignore_untracked: bool) -> str | None:
+    """Can the alarm arm by itself now? None when it can; else why not: "inside", "unknown" or "nobody"."""
+    if "inside" in places:
+        return "inside"
+    if "unknown" in places and not ignore_untracked:
+        return "unknown"
+    if "outside" not in places:
+        # nobody can be placed: nobody can be said to have left
+        return "nobody"
+    return None
 
 
 # ---------- the code ----------
@@ -170,7 +269,11 @@ def advance(state: dict[str, Any], settings: dict[str, Any], now: datetime) -> l
 
 
 def logged(log: list[dict[str, Any]], what: str, at: datetime, sensor: str | None = None) -> list[dict[str, Any]]:
-    """The history with one more line, the oldest dropped. `what`: a state, or ended, wrong_code, auto."""
+    """The history with one more line, the oldest dropped.
+
+    `what`: a state, or ended, wrong_code, auto (armed by itself), auto_blocked (everyone placed has left the zone,
+    but someone could not be placed, so it did not arm).
+    """
     entry: dict[str, Any] = {"at": at.isoformat(), "what": what}
     if sensor is not None:
         entry["sensor"] = sensor

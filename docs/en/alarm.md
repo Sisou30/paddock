@@ -19,8 +19,27 @@ The **Settings** button of the section. They can only be changed while the alarm
 | **Exit delay** | The time to leave home after "Arm": during it, nothing sets the alarm off. From *None* to 10 minutes. |
 | **Entry delay** | The time to type the code after a detection, before the alarm goes off. From *None* to 1 minute. |
 | **How long it lasts** | Once set off it stays so for that long, then arms itself again. |
-| **Arming** | *By itself when everyone has left*: armed when the last person of `people` leaves home. It never disarms by itself. |
+| **Arming** | *By itself when everyone has left the zone*: armed when the last person of `people` leaves the chosen zone. It never disarms by itself. See [The zone](#the-zone). |
 | **Code to disarm** | 4 to 8 digits. Without a code, a press is enough to disarm. |
+
+## The zone
+
+With automatic arming, you choose a **zone of Home Assistant**, the one drawn on its map (**Settings → Zones**;
+*Home* always exists). While a person of `people` is in the zone, the alarm does not arm by itself; when the last
+one leaves it, it arms. A zone wider than the house (the street, 300 to 500 m) keeps it from arming while someone
+is in the garden or at the neighbours'.
+
+How Paddock knows who is in the zone:
+
+- **A phone that gives its position** (the Home Assistant app): its distance to the centre of the zone. The GPS
+  accuracy counts towards "in the zone": better to arm a little late than with someone at home.
+- **A tracker without a position** (router, Wi-Fi): the zone Home Assistant names. *Home* counts as inside a wider
+  zone around it; *away* counts as out.
+- **Someone without a tracker** ("unknown" in Home Assistant): Paddock cannot tell where they are. By default the
+  alarm then does **not** arm by itself, since that person may be at home, and the history says so ("Not armed:
+  someone not located"). The option **Ignore people who cannot be located** counts only those who can be.
+
+The settings show live who is in the zone, out, or not located, and what would happen at the next departure.
 
 ## Day to day
 
@@ -45,4 +64,4 @@ disarmed, wrong code.
 - At each change of state the integration fires the event `paddock_alarm` (`state`, `before`, `sensor`,
   `silent`). A Home Assistant automation can use it, for instance to send a notification.
 - It follows the `automations.enabled` setting: without automations, no alarm.
-- It needs version 0.9.0 or later of the integration (restart Home Assistant after updating it).
+- It needs version 0.9.0 or later of the integration, 0.11.0 for the zone (restart Home Assistant after updating it).

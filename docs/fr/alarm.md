@@ -20,8 +20,28 @@ Bouton **Réglages** de la section. Ils ne se changent que quand l'alarme est d�
 | **Délai de sortie** | Le temps de quitter la maison après « Armer » : pendant ce délai, rien ne la déclenche. De *Aucun* à 10 minutes. |
 | **Délai d'entrée** | Le temps de taper le code après une détection, avant que l'alarme se déclenche. De *Aucun* à 1 minute. |
 | **Durée de l'alarme** | Une fois déclenchée, elle le reste ce temps-là, puis se réarme toute seule. |
-| **Armement** | *Toute seule quand tout le monde est parti* : elle s'arme quand la dernière personne de `people` quitte la maison. Elle ne se désarme jamais toute seule. |
+| **Armement** | *Toute seule quand tout le monde a quitté la zone* : elle s'arme quand la dernière personne de `people` sort de la zone choisie. Elle ne se désarme jamais toute seule. Voir [La zone](#la-zone). |
 | **Code de désarmement** | 4 à 8 chiffres. Sans code, un appui suffit pour désarmer. |
+
+## La zone
+
+Avec l'armement automatique, on choisit une **zone de Home Assistant**, celle dessinée sur sa carte
+(**Paramètres → Zones** ; *Maison* existe toujours). Tant qu'une personne de `people` est dans la zone, l'alarme
+ne s'arme pas toute seule ; quand la dernière en sort, elle s'arme. Une zone plus large que la maison (le quartier,
+300 à 500 m) évite qu'elle s'arme quand on est au jardin ou chez le voisin.
+
+Comment Paddock sait qui est dans la zone :
+
+- **Un téléphone qui donne sa position** (l'application Home Assistant) : sa distance au centre de la zone. La
+  précision du GPS compte en faveur de « dans la zone » : mieux vaut armer un peu tard qu'avec quelqu'un à la maison.
+- **Un suivi sans position** (box, Wi-Fi) : la zone que Home Assistant indique. *Maison* compte comme dans une zone
+  plus large qui l'entoure ; *absent* compte comme dehors.
+- **Personne sans suivi** (« inconnu » dans Home Assistant) : Paddock ne sait pas où elle est. Par défaut l'alarme
+  ne s'arme alors **pas** toute seule, parce que cette personne est peut-être à la maison, et l'historique le note
+  (« Pas armée : personne non localisée »). L'option **Ignorer les personnes non localisées** ne compte que celles
+  qu'on peut localiser.
+
+Les réglages montrent en direct qui est dans la zone, dehors ou non localisé, et ce qui se passerait au prochain départ.
 
 ## Au quotidien
 
@@ -46,4 +66,4 @@ déclenchée, désarmée, code incorrect.
 - À chaque changement d'état, l'intégration émet l'événement `paddock_alarm` (`state`, `before`, `sensor`,
   `silent`). Une automatisation de Home Assistant peut s'en servir, par exemple pour envoyer une notification.
 - Elle suit le réglage `automations.enabled` : sans les automatisations, pas d'alarme.
-- Il faut la version 0.9.0 ou plus de l'intégration (redémarrez Home Assistant après la mise à jour).
+- Il faut la version 0.9.0 ou plus de l'intégration, la 0.11.0 pour la zone (redémarrez Home Assistant après la mise à jour).

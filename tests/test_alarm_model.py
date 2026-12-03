@@ -18,6 +18,8 @@ from custom_components.paddock.alarm_model import (
     hash_code,
     locked_until,
     logged,
+    may_arm,
+    whereabouts,
     valid_code,
 )
 from custom_components.paddock.automations_model import Invalid
@@ -29,13 +31,24 @@ SETTINGS = {**DEFAULTS, "sensors": [PERSON], "exit": 60, "entry": 30, "duration"
 
 
 def test_settings_keep_known_fields_and_start_as_a_trial():
-    assert clean({"sensors": [PERSON, PERSON]}, SENSORS) == {"sensors": [PERSON], "exit": 60, "entry": 30, "duration": 3, "auto_arm": False, "silent": True}
+    assert clean({"sensors": [PERSON, PERSON]}, SENSORS) == {
+        "sensors": [PERSON],
+        "exit": 60,
+        "entry": 30,
+        "duration": 3,
+        "auto_arm": False,
+        "zone": "zone.home",
+        "ignore_untracked": False,
+        "silent": True,
+    }
     assert clean({"sensors": [], "exit": 0, "entry": 0, "duration": 10, "auto_arm": True, "silent": False, "other": 1}, SENSORS) == {
         "sensors": [],
         "exit": 0,
         "entry": 0,
         "duration": 10,
         "auto_arm": True,
+        "zone": "zone.home",
+        "ignore_untracked": False,
         "silent": False,
     }
     # noise is asked for with an explicit false, nothing else turns the trial off
@@ -55,6 +68,8 @@ def test_settings_keep_known_fields_and_start_as_a_trial():
         ({"entry": "30"}, "entry"),
         ({"entry": True}, "entry"),
         ({"duration": 0}, "duration"),
+        ({"zone": "person.alex"}, "zone"),
+        ({"zone": 3}, "zone"),
     ],
 )
 def test_settings_are_refused(settings, code):
@@ -122,3 +137,50 @@ def test_the_history_keeps_the_last_lines():
     for _ in range(LOG_KEPT + 10):
         log = logged(log, "wrong_code", NOW)
     assert len(log) == LOG_KEPT
+
+
+def _entity(entity_id, state, **attributes):
+    return {"entity_id": entity_id, "state": state, "attributes": attributes}
+
+
+# a home zone of 100 m, a wider one of 500 m around it, an office 5 km away
+HOME = _entity("zone.home", "1", latitude=45.0, longitude=5.0, radius=100, friendly_name="Home")
+STREET = _entity("zone.street", "0", latitude=45.0, longitude=5.0, radius=500, friendly_name="Street")
+OFFICE = _entity("zone.office", "0", latitude=45.045, longitude=5.0, radius=100, friendly_name="Office")
+ZONES = [HOME, STREET, OFFICE]
+
+
+def _north(metres):
+    return 45.0 + metres / 111_195
+
+
+def test_a_phone_is_placed_by_its_distance_its_accuracy_counting_towards_inside():
+    def at(metres, accuracy=10):
+        return _entity("person.alex", "not_home", latitude=_north(metres), longitude=5.0, gps_accuracy=accuracy)
+
+    assert whereabouts(at(300), STREET, ZONES) == "inside"
+    assert whereabouts(at(300), HOME, ZONES) == "outside"
+    assert whereabouts(at(560, accuracy=80), STREET, ZONES) == "inside"
+    assert whereabouts(at(700), STREET, ZONES) == "outside"
+
+
+def test_a_tracker_without_position_is_placed_by_the_zone_it_names():
+    assert whereabouts(_entity("person.alex", "home"), HOME, ZONES) == "inside"
+    # Home Assistant names the smallest zone: home lies within the wider one
+    assert whereabouts(_entity("person.alex", "home"), STREET, ZONES) == "inside"
+    assert whereabouts(_entity("person.alex", "Office"), STREET, ZONES) == "outside"
+    assert whereabouts(_entity("person.alex", "not_home"), STREET, ZONES) == "outside"
+
+
+def test_nobody_is_placed_without_a_tracker_nor_once_the_zone_is_gone():
+    assert whereabouts(_entity("person.sam", "unknown"), HOME, ZONES) == "unknown"
+    assert whereabouts(None, HOME, ZONES) == "unknown"
+    assert whereabouts(_entity("person.alex", "home"), None, ZONES) == "unknown"
+
+
+def test_it_arms_by_itself_only_when_nobody_is_inside_and_by_default_everyone_is_placed():
+    assert may_arm(["outside", "outside"], False) is None
+    assert may_arm(["outside", "inside"], True) == "inside"
+    assert may_arm(["outside", "unknown"], False) == "unknown"
+    assert may_arm(["outside", "unknown"], True) is None
+    assert may_arm(["unknown"], True) == "nobody"

@@ -24,6 +24,8 @@ from homeassistant.util import dt as dt_util
 from .alarm_model import (
     DEFAULTS,
     advance,
+    may_arm,
+    whereabouts,
     arm,
     check_code,
     clean,
@@ -34,7 +36,7 @@ from .alarm_model import (
     logged,
     valid_code,
 )
-from .automations_model import Invalid, allowed_sensors, enabled, people, presence_event, sensor_event
+from .automations_model import Invalid, allowed_sensors, enabled, people, sensor_event
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -62,7 +64,8 @@ class Alarm:
         self._timer: CALLBACK_TYPE | None = None
         self._sensor_state: dict[str, str] = {}
         self._people: list[str] = []
-        self._home = 0
+        # someone was inside the zone at the last look: leaving it is what arms the alarm
+        self._someone_inside = False
 
     async def async_start(self) -> None:
         data = await self._store.async_load() or {}
@@ -191,18 +194,32 @@ class Alarm:
         if listened:
             self._unlisten.append(async_track_state_change_event(self.hass, listened, self._sensor_changed))
         self._people = people(config) if enabled(config) and self.settings["auto_arm"] else []
-        self._home = self._count_home()
+        self._someone_inside = "inside" in self.places()
         if self._people:
-            self._unlisten.append(async_track_state_change_event(self.hass, self._people, self._presence_changed))
+            # the people, and the zone itself (moved or resized on the map)
+            self._unlisten.append(async_track_state_change_event(self.hass, [*self._people, self.settings["zone"]], self._presence_changed))
 
-    def _count_home(self) -> int:
-        return sum(1 for entity in self._people if (state := self.hass.states.get(entity)) is not None and state.state == "home")
+    def places(self) -> list[str]:
+        """Where each person of paddock.yaml is with respect to the zone (inside, outside, unknown)."""
+        def plain(state: Any) -> dict[str, Any] | None:
+            return None if state is None else {"entity_id": state.entity_id, "state": state.state, "attributes": dict(state.attributes)}
+
+        zones = [plain(z) for z in self.hass.states.async_all("zone")]
+        zone = plain(self.hass.states.get(self.settings["zone"]))
+        return [whereabouts(plain(self.hass.states.get(entity)), zone, zones) for entity in self._people]
 
     @callback
     def _presence_changed(self, _event: Event) -> None:
-        before, self._home = self._home, self._count_home()
-        if presence_event(before, self._home) == "everyone_left" and self.state["state"] == "disarmed":
+        before, places = self._someone_inside, self.places()
+        self._someone_inside = "inside" in places
+        # only a departure counts: the last one placed inside has just left
+        if not before or self._someone_inside or self.state["state"] != "disarmed":
+            return
+        if (why := may_arm(places, self.settings["ignore_untracked"])) is None:
             self.hass.async_create_task(self._arm_by_itself())
+        elif why == "unknown":
+            self.log = logged(self.log, "auto_blocked", dt_util.utcnow())
+            self._changed()
 
     async def _arm_by_itself(self) -> None:
         try:

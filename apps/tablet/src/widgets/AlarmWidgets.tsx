@@ -8,14 +8,18 @@ import {
   EXIT_DELAYS,
   isAlarmCode,
   lockedFor,
+  mayArm,
   secondsLeft,
+  whereabouts,
   withAlarmSensor,
   type Alarm,
   type AlarmLogLine,
   type AlarmSettings,
+  type Whereabouts,
 } from '@paddock/core'
 import { config } from '../config'
 import { formatShortDate, formatTime, t } from '../i18n'
+import { useHass } from '../stores/hass.store'
 import { armAlarm, closeAlarmSettings, closeDisarm, disarmAlarm, dismissAlert, openAlarmSettings, openDisarm, saveAlarm, setAlarmCode, useAlarm } from '../stores/alarm.store'
 import { automationSensorList, sensorName } from './automationTexts'
 import styles from './AlarmWidgets.module.css'
@@ -187,6 +191,37 @@ const LOG_ICONS: Record<AlarmLogLine['what'], string> = {
   ended: 'restart_alt',
   wrong_code: 'dialpad',
   auto: 'logout',
+  auto_blocked: 'person_search',
+}
+
+/** "Maison · 100 m": a zone of Home Assistant as chosen in the settings. */
+const zoneLabel = (zone: { attributes: Record<string, unknown> }, id: string) =>
+  `${String(zone.attributes.friendly_name ?? id)} · ${typeof zone.attributes.radius === 'number' ? Math.round(zone.attributes.radius) : '?'} m`
+
+/** Where the people of paddock.yaml are now, with respect to the zone chosen, and whether it could arm by itself. */
+function ZonePeople({ zone, ignoreUntracked }: { zone: string; ignoreUntracked: boolean }) {
+  const entities = useHass((s) => s.entities)
+  const places: Whereabouts[] = config.people.map((p) => whereabouts(entities[p.entity], zone, entities))
+  const group = (where: Whereabouts) => config.people.filter((_, i) => places[i] === where).map((p) => p.name)
+  // once everyone placed has left: what would happen then (someone inside now does not change that)
+  const why = mayArm(places.filter((where) => where !== 'inside').concat(places.includes('inside') ? ['outside'] : []), ignoreUntracked)
+  const waiting = places.includes('inside') && why === null
+  const lines = (['inside', 'outside', 'unknown'] as const)
+    .map((where) => ({ where, names: group(where) }))
+    .filter((line) => line.names.length)
+  return (
+    <div className={styles.people}>
+      {lines.map(({ where, names }) => (
+        <span key={where} className={styles.peopleLine}>
+          <Icon name={where === 'inside' ? 'home_pin' : where === 'outside' ? 'directions_walk' : 'location_off'} size={18} />
+          {t(`alarm.zone.${where}`, { names: names.join(', ') })}
+        </span>
+      ))}
+      <span className={why === 'unknown' || why === 'nobody' ? `${styles.peopleNote} ${styles.peopleWarn}` : styles.peopleNote}>
+        {t(waiting ? 'alarm.zone.waits' : why === null ? 'alarm.zone.wouldArm' : why === 'unknown' ? 'alarm.zone.blocked' : 'alarm.zone.nobody')}
+      </span>
+    </div>
+  )
 }
 
 /** A new code typed twice; the one in place first. */
@@ -253,6 +288,12 @@ function AlarmSettingsSheet({ alarm }: { alarm: Alarm }) {
     })),
   ]
   const history = [...alarm.log].reverse().slice(0, 12)
+  // the zones drawn on Home Assistant's map; the one chosen stays offered even if it was deleted since
+  const entities = useHass((s) => s.entities)
+  const zones = Object.values(entities)
+    .filter((e) => e.entity_id.startsWith('zone.') && typeof e.attributes.latitude === 'number')
+    .map((z) => ({ id: z.entity_id, label: zoneLabel(z, z.entity_id) }))
+  if (!zones.some((z) => z.id === draft.zone)) zones.push({ id: draft.zone, label: t('alarm.zone.gone') })
 
   async function save() {
     const refused = await saveAlarm({
@@ -324,6 +365,19 @@ function AlarmSettingsSheet({ alarm }: { alarm: Alarm }) {
               <>
                 <span className={styles.label}>{t('alarm.edit.arming')}</span>
                 <ChipChoice options={[{ id: 'auto', label: t('alarm.edit.autoArm') }]} selected={draft.auto_arm ? ['auto'] : []} onPress={() => change({ ...draft, auto_arm: !draft.auto_arm })} />
+                {draft.auto_arm && (
+                  <>
+                    <span className={styles.label}>{t('alarm.edit.zone')}</span>
+                    <ChipChoice options={zones} selected={[draft.zone]} onPress={(zone) => change({ ...draft, zone })} />
+                    <p className={styles.hint}>{t('alarm.edit.zoneHint')}</p>
+                    <ChipChoice
+                      options={[{ id: 'ignore', label: t('alarm.edit.ignoreUntracked') }]}
+                      selected={draft.ignore_untracked ? ['ignore'] : []}
+                      onPress={() => change({ ...draft, ignore_untracked: !draft.ignore_untracked })}
+                    />
+                    <ZonePeople zone={draft.zone} ignoreUntracked={draft.ignore_untracked} />
+                  </>
+                )}
               </>
             )}
           </section>
