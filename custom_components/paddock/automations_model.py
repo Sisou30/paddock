@@ -29,7 +29,7 @@ Sensors are those paddock.yaml names: `automations.sensors`, the presence detect
 sensors of the cameras. An automation cannot listen to anything else.
 The end of a time range is not checked again: it runs when the start ran.
 
-Actions: on, off (lights, switches), open, close, position (shutters), scene, and for the thermostat of the home
+Actions: on, off (lights, switches), brightness (lights that can dim: a percentage), open, close, position (shutters), scene, and for the thermostat of the home
 (`home.climate`): heat (with `preset`: one of its presets, or `value`: a temperature), auto, off.
 The same shapes are described for the interface in packages/core/src/domain/automations.ts: change both.
 """
@@ -77,7 +77,10 @@ def allowed_entities(config: dict[str, Any] | None) -> dict[str, set[str]]:
 
     lighting = block(config.get("lighting"))
     for light in items(lighting.get("lights")):
-        add(light.get("entity"), "on", "off")
+        entity = light.get("entity")
+        # a light (not a switch, not one paddock.yaml says is on/off) can also be set to a brightness in %
+        dimmable = isinstance(entity, str) and entity.startswith("light.") and light.get("dimmable") is not False
+        add(entity, "on", "off", *(("brightness",) if dimmable else ()))
     for scene in items(lighting.get("scenes")):
         add(scene.get("entity"), "scene")
     for cover in items(config.get("covers")):
@@ -268,6 +271,11 @@ def _action(value: Any, allowed: dict[str, set[str]]) -> dict[str, Any]:
         if not isinstance(position, int) or isinstance(position, bool) or not 0 <= position <= 100:
             raise Invalid("position")
         out["value"] = position
+    if do == "brightness":
+        brightness = value.get("value")
+        if not isinstance(brightness, int) or isinstance(brightness, bool) or not 1 <= brightness <= 100:
+            raise Invalid("brightness")
+        out["value"] = brightness
     if do == "heat":
         temperature, preset = value.get("value"), value.get("preset")
         if temperature is not None:
@@ -373,6 +381,9 @@ def service_calls(actions: list[dict[str, Any]], allowed: dict[str, set[str]], r
             do = "off" if do == "on" else "on"
         if do == "position":
             out.append(("cover", "set_cover_position", {"entity_id": entity, "position": action["value"]}))
+            continue
+        if do == "brightness":
+            out.append(("light", "turn_on", {"entity_id": entity, "brightness_pct": action["value"]}))
             continue
         service = {
             "on": ("homeassistant", "turn_on"),

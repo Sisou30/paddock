@@ -10,6 +10,7 @@ import {
   conditionStates,
   COVER_POSITIONS,
   OFF_AFTER_CHOICES,
+  BRIGHTNESS_RANGE,
   deviceConditionFor,
   deviceConditions,
   heatTemperature,
@@ -63,11 +64,12 @@ interface Choice {
 
 /** Chips offered for a device: one per thing an automation can do with it. */
 function choices(device: AutomatableDevice): Choice[] {
-  return device.choices.flatMap((kind): Choice[] =>
-    kind === 'position'
-      ? COVER_POSITIONS.map((value) => ({ id: `position-${value}`, label: t(value <= 20 ? 'automations.do.ajar' : 'automations.do.position', { n: value }), do: kind, value }))
-      : [{ id: kind, label: t(`automations.do.${kind}`), do: kind }],
-  )
+  return device.choices.flatMap((kind): Choice[] => {
+    if (kind === 'position') return COVER_POSITIONS.map((value) => ({ id: `position-${value}`, label: t(value <= 20 ? 'automations.do.ajar' : 'automations.do.position', { n: value }), do: kind, value }))
+    // a light that dims: the stepper ("Brightness") and the shortcut to half, as the shutters have theirs
+    if (kind === 'brightness') return [{ id: kind, label: t('automations.do.dim'), do: kind }, { id: 'brightness-50', label: t('automations.do.brightness', { n: 50 }), do: kind, value: 50 }]
+    return [{ id: kind, label: t(`automations.do.${kind}`), do: kind }]
+  })
 }
 
 /** Create or change a mode or a schedule: name, when it runs, what each device does. */
@@ -86,6 +88,8 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
   const { layout } = useStage()
   // the list of devices shows what they do, or the state a condition asks of them
   const [panel, setPanel] = useState<'actions' | 'states'>('actions')
+  // the lights whose brightness is being stepped (the "Brightness" chip); the 50 % chip sets it and closes this
+  const [steppers, setSteppers] = useState<string[]>([])
   useEffect(() => {
     // On the tablet the device list scrolls on its own: show the first device already set.
     // On a phone the whole sheet is one column, which must open on the name.
@@ -465,19 +469,60 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
                       )
                     }
                     const options = choices(device)
+                    // a light that dims: its brightness is a stepper under the chips, chosen while the device is set
+                    const dims = current?.do === 'brightness'
+                    const level = current?.value ?? BRIGHTNESS_RANGE.start
+                    // a fixed 50 % (the shortcut) has no stepper; any other value does, as does the "Brightness" chip
+                    const stepping = dims && (steppers.includes(device.entity) || level !== 50)
+                    const closeStepper = () => setSteppers((list) => list.filter((e) => e !== device.entity))
+                    const stepLevel = (dir: 1 | -1) => {
+                      const next = Math.min(BRIGHTNESS_RANGE.max, Math.max(BRIGHTNESS_RANGE.min, level + dir * BRIGHTNESS_RANGE.step))
+                      setDraft(withAction(draft, device.entity, { do: 'brightness', value: next }))
+                    }
+                    const classes = [styles.device, current && styles.deviceOn, stepping && styles.deviceTall].filter(Boolean).join(' ')
                     return (
-                      <div key={device.entity} className={current ? `${styles.device} ${styles.deviceOn}` : styles.device}>
+                      <div key={device.entity} className={classes}>
                         <Icon name={device.icon} size={22} filled={!!current} />
                         <span className={styles.deviceName}>{device.name}</span>
                         <ChipChoice
                           options={options}
-                          selected={options.filter((o) => sameAction(current, o.do, o.value)).map((o) => o.id)}
+                          selected={options.filter((o) => (o.do !== 'brightness' ? sameAction(current, o.do, o.value) : o.value === undefined ? stepping : dims && !stepping && level === o.value)).map((o) => o.id)}
                           onPress={(id) => {
                             const o = options.find((x) => x.id === id)!
+                            if (o.do === 'brightness' && o.value === undefined) {
+                              // the stepper: a second press on its chip leaves the light off
+                              if (stepping) {
+                                closeStepper()
+                                return setDraft(withAction(draft, device.entity, null))
+                              }
+                              setSteppers((list) => [...list.filter((e) => e !== device.entity), device.entity])
+                              if (!dims) setDraft(withAction(draft, device.entity, { do: 'brightness', value: BRIGHTNESS_RANGE.start }))
+                              return
+                            }
+                            if (o.do === 'brightness') {
+                              // 50 % is set as it is: a second press leaves the light alone, and no stepper opens
+                              closeStepper()
+                              if (dims && !stepping && level === o.value) return setDraft(withAction(draft, device.entity, null))
+                              return setDraft(withAction(draft, device.entity, { do: 'brightness', value: o.value }))
+                            }
                             // a second press on the chosen chip leaves the device alone
                             setDraft(withAction(draft, device.entity, sameAction(current, o.do, o.value) ? null : { do: o.do, value: o.value }))
                           }}
                         />
+                        {stepping && (
+                          <div className={styles.setting}>
+                            <span className={styles.settingName}>{t('automations.do.dim')}</span>
+                            <div className={styles.stepper}>
+                              <button className={styles.step} aria-label={t('automations.dim.less')} onClick={() => stepLevel(-1)}>
+                                <Icon name="remove" size={20} />
+                              </button>
+                              <span className={styles.degrees}>{t('automations.do.brightness', { n: level })}</span>
+                              <button className={styles.step} aria-label={t('automations.dim.more')} onClick={() => stepLevel(1)}>
+                                <Icon name="add" size={20} />
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )
                   })}

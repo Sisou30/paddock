@@ -71,6 +71,25 @@ describe('automatableDevices', () => {
     const other = { ...config, home: { ...config.home, climate: { entity: 'switch.heater', name: 'Heater' } } } as PaddockConfig
     expect(automatableDevices(other, groups).some((d) => d.kind === 'climate')).toBe(false)
   })
+
+  it('offers a brightness to a light that can dim, not to one that is only on or off', () => {
+    const lights = { ...config, lighting: { ...config.lighting, lights: [{ ...config.lighting.lights[0] }, { ...config.lighting.lights[0], entity: 'light.hall', dimmable: false }] } } as PaddockConfig
+    const [dimmable, switched] = automatableDevices(lights, groups)
+    expect(dimmable.choices).toEqual(['on', 'brightness', 'off'])
+    expect(switched.choices).toEqual(['on', 'off'])
+    // Home Assistant says a lamp is on/off only: no brightness there either
+    const reported = automatableDevices(lights, groups, (entity) => entity !== 'light.desk')
+    expect(reported[0].choices).toEqual(['on', 'off'])
+  })
+})
+
+describe('brightness', () => {
+  it('keeps the percentage and tells the levels apart', () => {
+    const a = withAction(newAutomation('mode'), 'light.desk', { do: 'brightness', value: 50 })
+    expect(actionFor(a, 'light.desk')).toEqual({ entity: 'light.desk', do: 'brightness', value: 50 })
+    expect(sameAction(actionFor(a, 'light.desk'), 'brightness', 50)).toBe(true)
+    expect(sameAction(actionFor(a, 'light.desk'), 'brightness', 75)).toBe(false)
+  })
 })
 
 describe('editing', () => {

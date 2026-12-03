@@ -21,6 +21,11 @@ const domainOf = (entity: string) => entity.split('.')[0]
  */
 function canDim(cfg: LightConfig, entity: HassEntity | undefined): boolean {
   if (cfg.dimmable === false || domainOf(cfg.entity) !== 'light') return false
+  return supportsBrightness(entity)
+}
+
+/** Does this light report that it can be set to a brightness? Unknown (no state yet) counts as yes. */
+export function supportsBrightness(entity: HassEntity | undefined): boolean {
   const modes = entity?.attributes.supported_color_modes as string[] | undefined
   return !modes?.length || modes.some((mode) => mode !== 'onoff')
 }

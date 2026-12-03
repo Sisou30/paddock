@@ -75,7 +75,8 @@ Modifier une automatisation remet à zéro les délais en cours.
 | Appareil | Choix |
 |---|---|
 | Chauffage (le thermostat de `home.climate`) | Chauffer, Auto (son propre programme), éteindre. Avec *Chauffer* : un de ses réglages (Hors-gel, Éco, Confort, Boost) ou une température, selon ce que le thermostat accepte. |
-| Lumières, appareils extérieurs, ampli | Allumer, éteindre |
+| Lumières qui varient | Allumer, luminosité, éteindre. La luminosité se règle avec − / + de 5 % à 100 %, dans l'éditeur ; elle n'est pas remise à zéro à la fin d'une plage. |
+| Autres lumières, appareils extérieurs, ampli | Allumer, éteindre |
 | Toute lumière ou prise que l'automatisation allume | Sous les jours, *Éteindre après* : jamais, 1, 5, 15 ou 30 min. Ces appareils s'éteignent autant de minutes après le début de l'automatisation. |
 | Volets | Ouvrir, entrouvert (20 %), 50 %, fermer |
 | Scènes | Activer |
