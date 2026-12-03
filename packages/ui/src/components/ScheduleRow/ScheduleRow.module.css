@@ -64,6 +64,15 @@
   text-overflow: ellipsis;
 }
 
+.after {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--pd-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .paused .name {
   color: var(--pd-text-2);
 }

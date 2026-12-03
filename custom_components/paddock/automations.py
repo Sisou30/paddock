@@ -38,6 +38,8 @@ from .automations_model import (
     presence_event,
     runs_on,
     sensor_event,
+    delays,
+    running_actions,
     service_calls,
     started_since,
     watched_entities,
@@ -57,6 +59,8 @@ class Automations:
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.automations")
         self.items: list[dict[str, Any]] = []
         self._timers: list[CALLBACK_TYPE] = []
+        # the switchings-off that wait ("off after 5 min"): cancelled when Paddock stops
+        self._delays: list[CALLBACK_TYPE] = []
         self._listeners: set[Callable[[list[dict[str, Any]]], None]] = set()
         self._people: list[str] = []
         self._home = 0
@@ -71,10 +75,11 @@ class Automations:
 
     @callback
     def async_stop(self) -> None:
-        for cancel in [*self._timers, *self._pending.values()]:
+        for cancel in [*self._timers, *self._pending.values(), *self._delays]:
             cancel()
         self._timers = []
         self._pending = {}
+        self._delays = []
 
     async def _config(self) -> dict[str, Any]:
         """paddock.yaml as it is now; no settings (or a broken file) means nothing is allowed."""
@@ -126,14 +131,36 @@ class Automations:
 
     async def _run(self, item: dict[str, Any], reverse: bool = False) -> None:
         allowed = allowed_entities(await self._config())
-        for domain, service, data in service_calls(item["actions"], allowed, reverse):
+        actions = running_actions(item)
+        await self._call(item, service_calls(actions, allowed, reverse))
+        # the actions that wait: the lights go off a few minutes later (not at the end of a range)
+        if not reverse:
+            for minutes in delays(actions):
+                self._delays.append(async_call_later(self.hass, minutes * 60, self._later(item["id"], minutes)))
+        if not reverse:
+            item["last_run"] = dt_util.utcnow().isoformat()
+        await self._changed(reschedule=False)
+
+    @callback
+    def _later(self, identifier: str, minutes: int) -> Callable[[Any], None]:
+        @callback
+        def fire(_now: Any) -> None:
+            item = next((i for i in self.items if i["id"] == identifier), None)
+            if item is not None:
+                self.hass.async_create_task(self._run_later(item, minutes))
+
+        return fire
+
+    async def _run_later(self, item: dict[str, Any], minutes: int) -> None:
+        allowed = allowed_entities(await self._config())
+        await self._call(item, service_calls(running_actions(item), allowed, minutes=minutes))
+
+    async def _call(self, item: dict[str, Any], calls: list[tuple[str, str, dict[str, Any]]]) -> None:
+        for domain, service, data in calls:
             try:
                 await self.hass.services.async_call(domain, service, data, blocking=False)
             except Exception as err:  # noqa: BLE001 - one device failing must not stop the others
                 _LOGGER.warning("Automation %s: %s.%s failed: %s", item["name"], domain, service, err)
-        if not reverse:
-            item["last_run"] = dt_util.utcnow().isoformat()
-        await self._changed(reschedule=False)
 
     async def _due(self, item: dict[str, Any]) -> bool:
         """Switched on, on one of its days, and with its conditions holding right now."""

@@ -44,6 +44,7 @@ from typing import Any
 ENTITY_ID = re.compile(r"^[a-z_]+\.[a-z0-9_]+$")
 CLOCK = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 MAX_ACTIONS = 60
+MAX_OFF_AFTER = 60  # minutes: the lights and switches an automation turns on may go off this long after
 MAX_OFFSET = 180
 SENSOR_DOMAINS = ("binary_sensor", "input_boolean")
 MAX_SENSOR_DELAY = 120
@@ -305,6 +306,9 @@ def clean(item: Any, allowed: dict[str, set[str]], sensors: set[str] | None = No
     if not isinstance(actions, list) or not actions or len(actions) > MAX_ACTIONS:
         raise Invalid("actions")
     cleaned = [_action(a, allowed) for a in actions]
+    off_after = item.get("offAfter")
+    if off_after is not None and (not isinstance(off_after, int) or isinstance(off_after, bool) or not 1 <= off_after <= MAX_OFF_AFTER):
+        raise Invalid("offAfter")
     if len({a["entity"] for a in cleaned}) != len(cleaned):
         raise Invalid("actions")
     identifier = item.get("id")
@@ -324,23 +328,42 @@ def clean(item: Any, allowed: dict[str, set[str]], sensors: set[str] | None = No
         # "one is enough" only means something from two conditions on
         **({"match": "any"} if match == "any" and len(conditions) >= 2 else {}),
         "actions": cleaned,
+        **({"offAfter": off_after} if off_after else {}),
     }
 
 
 Call = tuple[str, str, dict[str, Any]]
 
 
-def service_calls(actions: list[dict[str, Any]], allowed: dict[str, set[str]], reverse: bool = False) -> list[Call]:
+def running_actions(item: dict[str, Any]) -> list[dict[str, Any]]:
+    """What the automation does when it starts: its actions, and with `offAfter`, the switching off of what it turns on."""
+    actions = list(item["actions"])
+    minutes = item.get("offAfter")
+    if minutes:
+        actions += [{"entity": a["entity"], "do": "off", "after": minutes} for a in item["actions"] if a["do"] in ("on", "brightness")]
+    return actions
+
+
+def delays(actions: list[dict[str, Any]]) -> list[int]:
+    """The minutes after which some action waits, in order (none for the actions that run at once)."""
+    return sorted({action["after"] for action in actions if action.get("after")})
+
+
+def service_calls(actions: list[dict[str, Any]], allowed: dict[str, set[str]], reverse: bool = False, minutes: int = 0) -> list[Call]:
     """Home Assistant service calls for the actions still allowed today.
 
+    minutes: only the actions that wait that many minutes (0: the ones that run at once).
     reverse: the end of a time range — what was switched on goes off and the reverse; shutters and scenes are left alone.
     The heating that was started stops, and the one that was stopped heats again, with the setting it has.
+    An action that waits is not reversed: the end of a range does not cancel it.
     """
     groups: dict[tuple[str, str], list[str]] = {}
     out: list[Call] = []
     for action in actions:
         entity, do = action["entity"], action["do"]
-        if do not in allowed.get(entity, ()):
+        if (action.get("after") or 0) != minutes or do not in allowed.get(entity, ()):
+            continue
+        if reverse and action.get("after"):
             continue
         if "heat" in allowed[entity]:
             # a thermostat: its mode first (many ignore a setting while off), then what it is asked for

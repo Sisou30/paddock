@@ -1,6 +1,6 @@
 """The integration inside a real (test) Home Assistant: storage, timers, websocket commands."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from unittest.mock import patch
 
 import pytest
@@ -526,3 +526,25 @@ async def test_on_wednesdays_the_office_is_heated_from_half_past_six(hass, hass_
             assert len(modes) == expected, moment
     assert modes[0].data == {"entity_id": "climate.office", "hvac_mode": "heat"}
     assert presets[0].data == {"entity_id": "climate.office", "preset_mode": "comfort"}
+
+
+async def test_lights_switched_on_by_an_automation_go_off_after_its_delay(hass, hass_ws_client, paddock, freezer):
+    on = async_mock_service(hass, "homeassistant", "turn_on")
+    off = async_mock_service(hass, "homeassistant", "turn_off")
+    client = await hass_ws_client(hass)
+    freezer.move_to(datetime(2026, 6, 1, 5, 59, 30, tzinfo=dt_util.DEFAULT_TIME_ZONE))
+    hall = {"name": "Hall", "trigger": {"type": "time", "at": "06:00"}, "actions": [{"entity": "switch.pool_pump", "do": "on"}], "offAfter": 1}
+    await save(client, hall)
+
+    moment = datetime(2026, 6, 1, 6, 0, 0, tzinfo=dt_util.DEFAULT_TIME_ZONE)
+    freezer.move_to(moment)
+    async_fire_time_changed(hass, moment)
+    await hass.async_block_till_done()
+    assert (len(on), len(off)) == (1, 0)
+
+    later = moment + timedelta(seconds=60)
+    freezer.move_to(later)
+    async_fire_time_changed(hass, later)
+    await hass.async_block_till_done()
+    assert (len(on), len(off)) == (1, 1)
+    assert off[0].data == {"entity_id": ["switch.pool_pump"]}
