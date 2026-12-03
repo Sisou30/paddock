@@ -7,6 +7,7 @@ change of state, so that Home Assistant's own automations can follow (a notifica
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from datetime import datetime
 import logging
@@ -54,6 +55,8 @@ class Alarm:
         self._code: dict[str, str] | None = None
         self._tries = 0
         self._last_wrong: datetime | None = None
+        # one code at a time: the lock check, the hash and the counter must not interleave
+        self._code_lock = asyncio.Lock()
         self._listeners: set[Callable[[dict[str, Any]], None]] = set()
         self._unlisten: list[CALLBACK_TYPE] = []
         self._timer: CALLBACK_TYPE | None = None
@@ -67,6 +70,9 @@ class Alarm:
         self.state = data.get("state") or disarmed(dt_util.utcnow())
         self.log = list(data.get("log", []))
         self._code = data.get("code")
+        self._tries = int(data.get("tries", 0))
+        last_wrong = data.get("last_wrong")
+        self._last_wrong = datetime.fromisoformat(last_wrong) if last_wrong else None
         await self._listen()
         # what ran out while Home Assistant was stopped
         self._advance()
@@ -152,20 +158,23 @@ class Alarm:
 
     async def _ask(self, code: Any) -> None:
         """Raises Invalid when the code is wrong, or when too many wrong ones were just typed."""
-        now = dt_util.utcnow()
-        locked = locked_until(self._tries, self._last_wrong)
-        if locked and locked > now:
-            raise Invalid("locked")
-        if await self.hass.async_add_executor_job(check_code, code, self._code):
-            self._tries = 0
-            self._last_wrong = None
-            return
-        # once the lock is over, one more wrong code locks again
-        self._tries += 1
-        self._last_wrong = now
-        self.log = logged(self.log, "wrong_code", now)
-        self._changed()
-        raise Invalid("code")
+        async with self._code_lock:
+            now = dt_util.utcnow()
+            locked = locked_until(self._tries, self._last_wrong)
+            if locked and locked > now:
+                raise Invalid("locked")
+            if await self.hass.async_add_executor_job(check_code, code, self._code):
+                if self._tries:
+                    self._tries = 0
+                    self._last_wrong = None
+                    self._changed()
+                return
+            # once the lock is over, one more wrong code locks again
+            self._tries += 1
+            self._last_wrong = now
+            self.log = logged(self.log, "wrong_code", now)
+            self._changed()
+            raise Invalid("code")
 
     # ---------- running ----------
 
@@ -255,8 +264,20 @@ class Alarm:
         self._advance()
 
     @callback
+    def _saved(self) -> dict[str, Any]:
+        """What is kept on disk: the code only as a hash, and the wrong tries, so that a restart keeps a lock."""
+        return {
+            "settings": self.settings,
+            "code": self._code,
+            "state": self.state,
+            "log": self.log,
+            "tries": self._tries,
+            "last_wrong": self._last_wrong.isoformat() if self._last_wrong else None,
+        }
+
+    @callback
     def _changed(self) -> None:
-        self._store.async_delay_save(lambda: {"settings": self.settings, "code": self._code, "state": self.state, "log": self.log}, 1)
+        self._store.async_delay_save(self._saved, 1)
         view = self.view()
         for listener in list(self._listeners):
             listener(view)

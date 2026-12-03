@@ -1,5 +1,6 @@
 """The alarm inside a real (test) Home Assistant: storage, sensors, delays, websocket commands."""
 
+import asyncio
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -220,3 +221,31 @@ async def test_no_alarm_once_paddock_yaml_turns_automations_off(hass, hass_ws_cl
     with patch("custom_components.paddock._read", return_value={**SENSOR_HOME, "automations": {"enabled": False}}):
         assert (await ask(client, "save", settings={"sensors": [ROOM]}))["error"]["message"] == "disabled"
         assert (await ask(client, "arm"))["error"]["message"] == "disabled"
+
+
+async def test_wrong_codes_sent_all_at_once_still_lock_after_five(hass, hass_ws_client, home, freezer):
+    client = await hass_ws_client(hass)
+    await ask(client, "save", settings={"sensors": [ROOM], "exit": 0})
+    await ask(client, "set_code", code="4321")
+    await ask(client, "arm")
+    alarm = hass.data["paddock"]["alarm"]
+    # ten attempts at the same moment: each waits for the one before, so exactly five are tried
+    results = await asyncio.gather(*(alarm._ask("1111") for _ in range(10)), return_exceptions=True)
+    assert [str(r) for r in results] == ["code"] * 5 + ["locked"] * 5
+    assert alarm._tries == 5
+
+
+async def test_the_lock_survives_a_restart(hass, hass_ws_client, home, paddock, hass_storage, freezer):  # noqa: F811
+    client = await hass_ws_client(hass)
+    await ask(client, "save", settings={"sensors": [ROOM], "exit": 0})
+    await ask(client, "set_code", code="4321")
+    await ask(client, "arm")
+    for _ in range(5):
+        await ask(client, "disarm", code="1111")
+    alarm = hass.data["paddock"]["alarm"]
+    await alarm._store.async_save(alarm._saved())
+
+    assert await hass.config_entries.async_unload(paddock.entry_id)
+    assert await hass.config_entries.async_setup(paddock.entry_id)
+    await hass.async_block_till_done()
+    assert (await ask(client, "disarm", code="4321"))["error"]["message"] == "locked"
