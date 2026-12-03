@@ -9,6 +9,7 @@ import {
   conditionOf,
   conditionStates,
   COVER_POSITIONS,
+  OFF_AFTER_CHOICES,
   deviceConditionFor,
   deviceConditions,
   heatTemperature,
@@ -286,6 +287,14 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
               <p className={styles.hint}>{t('automations.hint.sensor')}</p>
             </>
           )}
+
+          <span className={styles.label}>{t('automations.offAfter.title')}</span>
+          <ChipChoice
+            options={[{ id: 'never', label: t('automations.offAfter.never') }, ...OFF_AFTER_CHOICES.map((m) => ({ id: String(m), label: t('automations.offAfter.minutes', { n: m }) }))]}
+            selected={[draft.offAfter ? String(draft.offAfter) : 'never']}
+            onPress={(id) => setDraft({ ...draft, offAfter: id === 'never' ? undefined : Number(id) })}
+          />
+          <p className={styles.hint}>{t('automations.offAfter.hint')}</p>
 
           {trigger.type !== 'manual' && (
             <>

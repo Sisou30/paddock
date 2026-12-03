@@ -76,6 +76,8 @@ export interface Automation {
   /** 'any': one condition holding is enough. Absent or 'all': every one of them. */
   match?: 'all' | 'any'
   actions: AutomationAction[]
+  /** Minutes after which the lights and switches it turns on go off again. Absent = they stay on. */
+  offAfter?: number
   /** ISO time of the last run */
   last_run?: string
 }
@@ -128,6 +130,9 @@ export function automationSensors(config: PaddockConfig, names: { presence: (pla
 
 /** Shutter positions offered in the editor, besides open and closed. */
 export const COVER_POSITIONS = [20, 50] as const
+
+/** "Turn off after" choices offered in the editor, in minutes (besides never). */
+export const OFF_AFTER_CHOICES = [1, 5, 15, 30] as const
 
 /**
  * Devices of the configuration that automations may use: the heating, lights, shutters, scenes, outdoor devices, the amplifier.

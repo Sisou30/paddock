@@ -11,7 +11,9 @@ from custom_components.paddock.automations_model import (
     clean,
     conditions_met,
     enabled,
+    delays,
     device_states,
+    running_actions,
     people,
     presence_event,
     runs_on,
@@ -420,3 +422,28 @@ def test_the_heating_is_on_in_any_mode_but_off():
     assert conditions_met(off, 1, True, 600, {OFFICE: "off"}) is True
     assert conditions_met(off, 1, True, 600, {OFFICE: "heat"}) is False
     assert conditions_met(off, 1, True, 600, {OFFICE: "unavailable"}) is False
+
+
+def test_off_after_is_kept_and_the_lights_it_turns_on_go_off_later():
+    item = clean(automation(actions=[{"entity": "light.living_room", "do": "on"}], offAfter=5), ALLOWED)
+    assert item["offAfter"] == 5
+    assert running_actions(item) == [
+        {"entity": "light.living_room", "do": "on"},
+        {"entity": "light.living_room", "do": "off", "after": 5},
+    ]
+    assert service_calls(running_actions(item), ALLOWED) == [("homeassistant", "turn_on", {"entity_id": ["light.living_room"]})]
+    assert service_calls(running_actions(item), ALLOWED, minutes=5) == [("homeassistant", "turn_off", {"entity_id": ["light.living_room"]})]
+    assert delays(running_actions(item)) == [5]
+
+
+def test_off_after_is_not_set_when_absent_and_is_not_undone_at_the_end_of_a_range():
+    item = clean(automation(actions=[{"entity": "light.living_room", "do": "on"}]), ALLOWED)
+    assert "offAfter" not in item and running_actions(item) == item["actions"]
+    later = clean(automation(actions=[{"entity": "light.living_room", "do": "on"}], offAfter=5), ALLOWED)
+    assert service_calls(running_actions(later), ALLOWED, reverse=True) == [("homeassistant", "turn_off", {"entity_id": ["light.living_room"]})]
+
+
+@pytest.mark.parametrize("value", [0, 61, True, "5"])
+def test_off_after_is_between_1_and_60_minutes(value):
+    with pytest.raises(Invalid, match="offAfter"):
+        clean(automation(actions=[{"entity": "light.living_room", "do": "on"}], offAfter=value), ALLOWED)

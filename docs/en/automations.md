@@ -75,6 +75,7 @@ Changing an automation resets the delays that are running.
 |---|---|
 | Heating (the thermostat of `home.climate`) | Heat, Auto (its own programme), turn off. With *Heat*: one of its presets (Frost, Eco, Comfort, Boost) or a temperature, whichever the thermostat accepts. |
 | Lights, outdoor devices, the amplifier | Turn on, turn off |
+| Any light or switch the automation turns on | Under the days, *Turn off after*: never, 1, 5, 15 or 30 min. Those devices go off that many minutes after the automation started. |
 | Shutters | Open, ajar (20 %), 50 %, close |
 | Scenes | Activate |
 | Gate or garage door | Close only |
