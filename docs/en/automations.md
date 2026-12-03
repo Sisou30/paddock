@@ -74,7 +74,7 @@ Changing an automation resets the delays that are running.
 | Device | Choices |
 |---|---|
 | Heating (the thermostat of `home.climate`) | Heat, Auto (its own programme), turn off. With *Heat*: one of its presets (Frost, Eco, Comfort, Boost) or a temperature, whichever the thermostat accepts. |
-| Lights that can dim | Turn on, brightness, turn off. The brightness is a stepper from 5 % to 100 % in 5 % steps, set in the editor; it is not reset at the end of a range. |
+| Lights that can dim | Turn on, brightness, turn off. The brightness is a stepper from 5 % to 100 % in 5 % steps, set in the editor; at the end of a range the light goes off, as with *on*. |
 | Other lights, outdoor devices, the amplifier | Turn on, turn off |
 | Any light or switch the automation turns on | Under the days, *Turn off after*: never, 1, 5, 15 or 30 min. Those devices go off that many minutes after the automation started. |
 | Shutters | Open, ajar (20 %), 50 %, close |

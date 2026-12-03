@@ -376,9 +376,10 @@ def service_calls(actions: list[dict[str, Any]], allowed: dict[str, set[str]], r
                     out.append(("climate", "set_temperature", {"entity_id": entity, "temperature": action["value"]}))
             continue
         if reverse:
-            if do not in ("on", "off"):
+            # the end of a range: a light set to a brightness goes off, as one set to "on" does
+            if do not in ("on", "off", "brightness"):
                 continue
-            do = "off" if do == "on" else "on"
+            do = "on" if do == "off" else "off"
         if do == "position":
             out.append(("cover", "set_cover_position", {"entity_id": entity, "position": action["value"]}))
             continue
