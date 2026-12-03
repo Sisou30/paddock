@@ -548,3 +548,60 @@ async def test_lights_switched_on_by_an_automation_go_off_after_its_delay(hass, 
     await hass.async_block_till_done()
     assert (len(on), len(off)) == (1, 1)
     assert off[0].data == {"entity_id": ["switch.pool_pump"]}
+
+
+async def run(client, identifier):
+    await client.send_json_auto_id({"type": "paddock/automations/run", "automation": identifier})
+    return await client.receive_json()
+
+
+async def clock_reaches(hass, freezer, moment):
+    freezer.move_to(moment)
+    async_fire_time_changed(hass, moment)
+    await hass.async_block_till_done()
+
+
+async def test_a_new_run_restarts_the_wait_before_the_lights_go_off(hass, hass_ws_client, paddock, freezer):
+    async_mock_service(hass, "homeassistant", "turn_on")
+    off = async_mock_service(hass, "homeassistant", "turn_off")
+    client = await hass_ws_client(hass)
+    hall = (await save(client, {"name": "Hall", "trigger": {"type": "manual"}, "actions": [{"entity": "switch.pool_pump", "do": "on"}], "offAfter": 10}))["result"]
+    first = datetime(2026, 6, 1, 0, 50, tzinfo=dt_util.DEFAULT_TIME_ZONE)
+    freezer.move_to(first)
+    await run(client, hall["id"])
+    # a second detection half a minute later: the light goes off 10 minutes after that one, not the first
+    freezer.move_to(first + timedelta(seconds=30))
+    await run(client, hall["id"])
+    await clock_reaches(hass, freezer, first + timedelta(minutes=10, seconds=10))
+    assert len(off) == 0
+    await clock_reaches(hass, freezer, first + timedelta(minutes=10, seconds=40))
+    assert len(off) == 1
+
+
+async def test_saving_or_deleting_an_automation_does_not_cancel_its_switching_off(hass, hass_ws_client, paddock, freezer):
+    async_mock_service(hass, "homeassistant", "turn_on")
+    off = async_mock_service(hass, "homeassistant", "turn_off")
+    client = await hass_ws_client(hass)
+    hall = (await save(client, {"name": "Hall", "trigger": {"type": "manual"}, "actions": [{"entity": "switch.pool_pump", "do": "on"}], "offAfter": 1}))["result"]
+    start = datetime(2026, 6, 1, 0, 50, tzinfo=dt_util.DEFAULT_TIME_ZONE)
+    freezer.move_to(start)
+    await run(client, hall["id"])
+    # paused, then deleted, while the light is still on: it is switched off all the same
+    freezer.move_to(start + timedelta(seconds=20))
+    await save(client, {**hall, "enabled": False})
+    freezer.move_to(start + timedelta(seconds=40))
+    await client.send_json_auto_id({"type": "paddock/automations/delete", "automation": hall["id"]})
+    await client.receive_json()
+    await clock_reaches(hass, freezer, start + timedelta(minutes=1, seconds=5))
+    assert len(off) == 1
+
+
+async def test_an_older_interface_keeps_the_turn_off_delay_and_null_removes_it(hass, hass_ws_client, paddock):
+    client = await hass_ws_client(hass)
+    saved = (await save(client, {**PUMP, "offAfter": 5}))["result"]
+    assert saved["offAfter"] == 5
+    # an app that does not send the field keeps it
+    older = {key: value for key, value in saved.items() if key != "offAfter"}
+    assert (await save(client, {**older, "enabled": False}))["result"]["offAfter"] == 5
+    # the interface sends null for "never"
+    assert "offAfter" not in (await save(client, {**saved, "offAfter": None}))["result"]

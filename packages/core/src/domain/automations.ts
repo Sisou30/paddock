@@ -76,8 +76,8 @@ export interface Automation {
   /** 'any': one condition holding is enough. Absent or 'all': every one of them. */
   match?: 'all' | 'any'
   actions: AutomationAction[]
-  /** Minutes after which the lights and switches it turns on go off again. Absent = they stay on. */
-  offAfter?: number
+  /** Turn the lights and switches it turns on off after this many minutes; null or absent: never. */
+  offAfter?: number | null
   /** ISO time of the last run */
   last_run?: string
 }

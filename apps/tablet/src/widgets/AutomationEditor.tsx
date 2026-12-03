@@ -292,7 +292,7 @@ export function AutomationEditor({ initial, devices, onClose }: { initial: Autom
           <ChipChoice
             options={[{ id: 'never', label: t('automations.offAfter.never') }, ...OFF_AFTER_CHOICES.map((m) => ({ id: String(m), label: t('automations.offAfter.minutes', { n: m }) }))]}
             selected={[draft.offAfter ? String(draft.offAfter) : 'never']}
-            onPress={(id) => setDraft({ ...draft, offAfter: id === 'never' ? undefined : Number(id) })}
+            onPress={(id) => setDraft({ ...draft, offAfter: id === 'never' ? null : Number(id) })}
           />
           <p className={styles.hint}>{t('automations.offAfter.hint')}</p>
 
