@@ -5,7 +5,7 @@ import { t } from '../i18n'
 import { openAutomation, runAutomation, saveAutomation, showAutomationsOf, useAutomations } from '../stores/automations.store'
 import { AlarmSection } from '../widgets/AlarmWidgets'
 import { automationDevices } from '../widgets/AutomationOverlays'
-import { conditionsText, whatText, whenText } from '../widgets/automationTexts'
+import { conditionsText, offAfterText, whatText, whenText } from '../widgets/automationTexts'
 import styles from './AutomationsPage.module.css'
 
 /** The alarm and the modes (buttons) on the left, schedules and triggers on the right; all edited in place. */
@@ -84,6 +84,7 @@ export function AutomationsPage() {
                 when={whenText(a.trigger)}
                 condition={conditionsText(a, devices)}
                 what={whatText(a, devices)}
+                after={offAfterText(a)}
                 enabled={a.enabled}
                 toggleLabel={t('automations.enabled')}
                 onToggle={() => saveAutomation({ ...a, enabled: !a.enabled })}

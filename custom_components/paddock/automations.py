@@ -38,6 +38,8 @@ from .automations_model import (
     presence_event,
     runs_on,
     sensor_event,
+    delays,
+    running_actions,
     service_calls,
     started_since,
     watched_entities,
@@ -57,6 +59,9 @@ class Automations:
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.automations")
         self.items: list[dict[str, Any]] = []
         self._timers: list[CALLBACK_TYPE] = []
+        # the switching-off that waits ("off after 5 min") for each automation: a new run replaces it,
+        # saving, pausing or deleting the automation does not cancel it; only stopping Paddock does
+        self._delays: dict[str, CALLBACK_TYPE] = {}
         self._listeners: set[Callable[[list[dict[str, Any]]], None]] = set()
         self._people: list[str] = []
         self._home = 0
@@ -70,11 +75,26 @@ class Automations:
         await self._schedule()
 
     @callback
-    def async_stop(self) -> None:
+    def _unschedule(self) -> None:
+        """Stops the triggers and the sensor delays. The switchings-off that wait are kept."""
         for cancel in [*self._timers, *self._pending.values()]:
             cancel()
         self._timers = []
         self._pending = {}
+
+    @callback
+    def async_stop(self) -> None:
+        """Paddock stops (unload): nothing runs any more, the switchings-off that wait included."""
+        self._unschedule()
+        for cancel in self._delays.values():
+            cancel()
+        self._delays = {}
+
+    @callback
+    def _cancel_delay(self, identifier: str) -> None:
+        cancel = self._delays.pop(identifier, None)
+        if cancel is not None:
+            cancel()
 
     async def _config(self) -> dict[str, Any]:
         """paddock.yaml as it is now; no settings (or a broken file) means nothing is allowed."""
@@ -88,6 +108,11 @@ class Automations:
     async def async_save(self, item: Any) -> dict[str, Any]:
         if not enabled(await self._config()):
             raise Invalid("disabled")
+        if isinstance(item, dict) and "offAfter" not in item:
+            # an interface that does not send the turn-off delay (sends null for "never"): the stored one stays
+            known = next((i for i in self.items if i["id"] == item.get("id")), None)
+            if known and "offAfter" in known:
+                item = {**item, "offAfter": known["offAfter"]}
         if isinstance(item, dict) and "conditions" not in item:
             # an interface from before conditions existed (an app not yet updated, a page still cached)
             # pauses or renames an automation without knowing about them: they stay
@@ -126,14 +151,39 @@ class Automations:
 
     async def _run(self, item: dict[str, Any], reverse: bool = False) -> None:
         allowed = allowed_entities(await self._config())
-        for domain, service, data in service_calls(item["actions"], allowed, reverse):
+        actions = running_actions(item)
+        await self._call(item, service_calls(actions, allowed, reverse))
+        # the actions that wait: the lights go off a few minutes later (not at the end of a range)
+        if not reverse:
+            # a run restarts the wait: the switching-off of the previous run would turn the light off too early.
+            # An automation has one turn-off delay (offAfter), so one pending switching-off at most.
+            self._cancel_delay(item["id"])
+            for minutes in delays(actions):
+                self._delays[item["id"]] = async_call_later(self.hass, minutes * 60, self._later(item, minutes))
+        if not reverse:
+            item["last_run"] = dt_util.utcnow().isoformat()
+        await self._changed(reschedule=False)
+
+    @callback
+    def _later(self, item: dict[str, Any], minutes: int) -> Callable[[Any], None]:
+        @callback
+        def fire(_now: Any) -> None:
+            # what it started is switched off even if the automation was changed, paused or deleted meanwhile
+            self._delays.pop(item["id"], None)
+            self.hass.async_create_task(self._run_later(item, minutes))
+
+        return fire
+
+    async def _run_later(self, item: dict[str, Any], minutes: int) -> None:
+        allowed = allowed_entities(await self._config())
+        await self._call(item, service_calls(running_actions(item), allowed, minutes=minutes))
+
+    async def _call(self, item: dict[str, Any], calls: list[tuple[str, str, dict[str, Any]]]) -> None:
+        for domain, service, data in calls:
             try:
                 await self.hass.services.async_call(domain, service, data, blocking=False)
             except Exception as err:  # noqa: BLE001 - one device failing must not stop the others
                 _LOGGER.warning("Automation %s: %s.%s failed: %s", item["name"], domain, service, err)
-        if not reverse:
-            item["last_run"] = dt_util.utcnow().isoformat()
-        await self._changed(reschedule=False)
 
     async def _due(self, item: dict[str, Any]) -> bool:
         """Switched on, on one of its days, and with its conditions holding right now."""
@@ -177,7 +227,7 @@ class Automations:
 
     async def _schedule(self) -> None:
         """Set every timer again from the current list (cheap: a home has a handful of automations)."""
-        self.async_stop()
+        self._unschedule()
         config = await self._config()
         self._people = people(config)
         self._home = self._count_home()

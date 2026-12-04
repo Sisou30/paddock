@@ -10,6 +10,8 @@ export interface ScheduleRowProps {
   condition?: string
   /** What it does, e.g. "Pump on" */
   what: string
+  /** A line of its own under what it does, e.g. "off after 5 min" */
+  after?: string
   enabled: boolean
   toggleLabel: string
   onToggle: () => void
@@ -17,7 +19,7 @@ export interface ScheduleRowProps {
 }
 
 /** A schedule or trigger: tap the row to change it, the switch to pause it. */
-export function ScheduleRow({ name, icon, when, condition, what, enabled, toggleLabel, onToggle, onEdit }: ScheduleRowProps) {
+export function ScheduleRow({ name, icon, when, condition, what, after, enabled, toggleLabel, onToggle, onEdit }: ScheduleRowProps) {
   return (
     <div className={enabled ? styles.row : `${styles.row} ${styles.paused}`}>
       <button className={styles.main} onClick={onEdit}>
@@ -27,6 +29,7 @@ export function ScheduleRow({ name, icon, when, condition, what, enabled, toggle
         <span className={styles.texts}>
           <span className={styles.name}>{name}</span>
           <span className={styles.what}>{what}</span>
+          {after && <span className={styles.after}>{after}</span>}
         </span>
         <span className={styles.moment}>
           <span className={styles.when}>{when}</span>

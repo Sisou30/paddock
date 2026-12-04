@@ -78,6 +78,10 @@ export function heatText(action: Pick<AutomationAction, 'do' | 'value' | 'preset
   return action.value !== undefined ? t('automations.heat.degrees', { n: decimal(action.value) }) : t('automations.do.heat')
 }
 
+/** "Turn off after 5 min" on a line of its own, or nothing when the lights stay on. */
+export const offAfterText = (automation: Automation): string | undefined =>
+  automation.offAfter ? t('automations.offAfter.summary', { n: automation.offAfter }) : undefined
+
 /** One device: "Pump · Turn on", "Office heating · Comfort"; several: "3 shutters · 2 lights". */
 export function whatText(automation: Automation, devices: AutomatableDevice[]): string {
   const known = automation.actions.map((a) => ({ action: a, device: devices.find((d) => d.entity === a.entity) })).filter((x) => x.device)
@@ -89,7 +93,9 @@ export function whatText(automation: Automation, devices: AutomatableDevice[]): 
         ? heatText(action)
         : action.do === 'position'
           ? t((action.value ?? 0) <= 20 ? 'automations.do.ajar' : 'automations.do.position', { n: action.value ?? 0 })
-          : t(`automations.do.${action.do}`)
+          : action.do === 'brightness'
+            ? t('automations.do.brightness', { n: action.value ?? 0 })
+            : t(`automations.do.${action.do}`)
     return `${device!.name} · ${what}`
   }
   const count = (kinds: AutomatableDevice['kind'][]) => known.filter((x) => kinds.includes(x.device!.kind)).length
