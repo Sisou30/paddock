@@ -1,7 +1,7 @@
 import {
   createConnection,
   createLongLivedTokenAuth,
-  subscribeEntities,
+  subscribeEntityStates,
   ERR_INVALID_AUTH,
   type Connection,
 } from 'home-assistant-js-websocket'
@@ -38,7 +38,7 @@ export class HomeAssistant {
       conn.addEventListener('ready', () => this.setStatus('live'))
       conn.addEventListener('disconnected', () => this.setStatus('reconnecting'))
       conn.addEventListener('reconnect-error', () => this.setStatus('error'))
-      subscribeEntities(conn, (entities) => {
+      subscribeEntityStates(conn, (entities) => {
         this.entities = entities as HassEntities
         this.entityListeners.forEach((listener) => listener(this.entities))
       })
