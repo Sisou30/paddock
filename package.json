@@ -13,6 +13,7 @@
     "config:check": "tsx tools/config-check.ts",
     "discover": "tsx tools/discover.ts",
     "check:private": "tsx tools/check-private.ts",
+    "check:i18n": "tsx tools/check-i18n.ts",
     "desktop:dev": "pnpm --filter @paddock/desktop dev",
     "desktop:build": "pnpm --filter @paddock/desktop build"
   },

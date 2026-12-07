@@ -1,6 +1,6 @@
 import { Icon } from '@paddock/ui'
 import { t } from '../i18n'
-import type { MessageKey } from '../i18n/fr'
+import type { MessageKey } from '../i18n'
 import styles from './PlaceholderPage.module.css'
 
 /** Shown for a tab that has no screen yet. */

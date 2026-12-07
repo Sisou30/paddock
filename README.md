@@ -21,7 +21,8 @@ schedules and modes — that also runs on a phone, and as a desktop app on Mac, 
 - **Only what you have.** A screen you do not configure (games, music, energy, cameras…) is simply not shown.
 - **Schedules and modes, made on the wall.** "Leaving", "Good night", the pool pump from 6 to 8, the shutters at sunset:
   created and edited in the interface, run by Home Assistant.
-- **English and French.**
+- **In nine languages.** English, French, Spanish, German, Italian, Polish, Russian, Chinese and Japanese
+  ([help with the translations](CONTRIBUTING.md#translations)).
 - **The design file is open too.** Variables for colours, spacing, radii and motion, 117 components and 66 screens:
   [Paddock on Figma](https://www.figma.com/community/file/1707764094286027560/paddock-home-assistant-wall-tablet-ui-kit-design-system) (on Figma Community, free to duplicate).
 
@@ -103,7 +104,7 @@ packages/
   core/     no React — Home Assistant connection (ha/), rules of the home (domain/), shape of paddock.yaml (config/)
   ui/       no Home Assistant — touch components, design tokens, fonts. Props in, events out.
 apps/
-  tablet/   the app: stores (controllers), widgets (store + ui), pages, i18n (fr / en)
+  tablet/   the app: stores (controllers), widgets (store + ui), pages, i18n (9 languages)
   desktop/  the same app in a desktop window (Tauri shell, no interface code of its own)
 custom_components/paddock/   Home Assistant integration: serves paddock.yaml to signed-in devices
 server/plex-info/            optional: read-only view of a Plex library for the Films screen

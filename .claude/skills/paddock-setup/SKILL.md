@@ -44,7 +44,7 @@ pnpm discover --draft
 A good wall tablet shows what the household uses every day, not everything Home Assistant knows.
 Summarise what you found in two or three lines, then ask — a few questions at a time:
 
-- **Language** of the interface (`locale`: `fr` or `en`).
+- **Language** of the interface (`locale`: `en`, `fr`, `es`, `de`, `it`, `pl`, `ru`, `zh` or `ja`; `pnpm discover --draft` takes Home Assistant's).
 - **Lights**: which ones, grouped under which room names? Technical entities (LED indicators, groups that
   duplicate their members) usually do not belong.
 - **Shutters**: which, and how to group them (shutters of one group move together).

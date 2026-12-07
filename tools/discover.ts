@@ -12,6 +12,7 @@ import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { PaddockConfig } from '../packages/core/src/config/schema'
 import { describeProblem, validateConfig } from '../packages/core/src/config/validate'
+import { matchLocale } from '../packages/core/src/config/locales'
 import { connect, NO_HA, root, writeYaml } from './lib/ha'
 
 interface Found {
@@ -131,7 +132,7 @@ if (process.argv.includes('--draft')) {
   const vacuums = domain('vacuum')
 
   const draft: PaddockConfig = {
-    locale: haConfig.language === 'fr' ? 'fr' : 'en',
+    locale: matchLocale(haConfig.language) ?? 'en',
     idleMinutes: 2,
     home: {
       ...(climate ? { climate: { entity: climate.entity, name: climate.name } } : {}),

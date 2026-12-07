@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Icon, PhoneTabBar, Segmented, Stage } from '@paddock/ui'
 import { formatLongDate, t } from '../i18n'
-import type { MessageKey } from '../i18n/fr'
+import type { MessageKey } from '../i18n'
 import { PlaceholderPage } from '../pages/PlaceholderPage'
 import { useCameraList } from '../stores/cameras.store'
 import { useMinute } from '../stores/clock.store'

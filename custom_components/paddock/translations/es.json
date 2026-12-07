@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Paddock",
+        "description": "Envía los ajustes de la tableta mural (paddock.yaml, junto a configuration.yaml) solo a los dispositivos que han iniciado sesión."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Paddock ya está configurado."
+    }
+  },
+  "services": {
+    "assign_account": {
+      "name": "Asignar una cuenta a la tableta",
+      "description": "Pasa una tableta Paddock conectada con un token de administrador a un usuario sin derechos de administrador. La tableta cambia sola en 10 minutos; después elimina su antiguo token en tu perfil.",
+      "fields": {
+        "user": {
+          "name": "Usuario",
+          "description": "Nombre de un usuario de Home Assistant sin derechos de administrador."
+        }
+      }
+    }
+  }
+}

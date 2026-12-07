@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Paddock",
+        "description": "仅向已登录的设备提供墙面平板的设置（paddock.yaml，位于 configuration.yaml 旁边）。"
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Paddock 已经设置好了。"
+    }
+  },
+  "services": {
+    "assign_account": {
+      "name": "为平板分配账户",
+      "description": "将使用管理员令牌登录的 Paddock 平板切换到没有管理员权限的用户。平板会在 10 分钟内自动切换；之后请在你的个人资料中删除它的旧令牌。",
+      "fields": {
+        "user": {
+          "name": "用户",
+          "description": "没有管理员权限的 Home Assistant 用户名。"
+        }
+      }
+    }
+  }
+}

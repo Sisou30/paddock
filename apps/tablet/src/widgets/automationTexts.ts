@@ -1,7 +1,7 @@
 import { activeDays, automationSensors, matchOf, type AutomatableDevice, type Automation, type AutomationAction, type AutomationSensor, type Trigger } from '@paddock/core'
 import { config } from '../config'
 import { decimal, t } from '../i18n'
-import type { MessageKey } from '../i18n/fr'
+import type { MessageKey } from '../i18n'
 
 /** Sensors automations can use, with the names of those that have none of their own ("Presence Office"). */
 export const automationSensorList = (): AutomationSensor[] =>

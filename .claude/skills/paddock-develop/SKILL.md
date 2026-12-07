@@ -54,12 +54,14 @@ as booleans (the two existing `on` / `off` pairs are restored by `_named_keys` i
    texts with `t('…')`.
 4. Place it in a page (`apps/tablet/src/pages/`). A new screen also needs: a `ViewId` in `stores/ui.store.ts`,
    an entry in `shell/tabs.ts` (with its "configured?" condition), the page in `shell/Shell.tsx`.
-5. Texts: the same key in `apps/tablet/src/i18n/fr.ts` and `en.ts`. Plurals use `one|many` with `{n}`.
+5. Texts: the same key, at the same place, in every file of `apps/tablet/src/i18n/locales/` (`en.json` first).
+   A count is `{n}`; when a word changes with it, plural forms `{ "one": …, "other": … }`, with each language's own forms
+   (Polish, Russian: `one`, `few`, `many`, `other`; Chinese, Japanese: a plain string). `pnpm check:i18n` checks it all.
 
 ## The integration (`custom_components/paddock`)
 
 - Keep it small: it serves `paddock.yaml` and handles the account switch. Rules of the home do not go in Python.
-- A new WebSocket command or service needs its texts in `strings.json` and `translations/en.json`, `fr.json`.
+- A new WebSocket command or service needs its texts in `strings.json` and `translations/en.json` and every other file of `translations/`.
 - Rules go in a module without any Home Assistant import (see `automations_model.py`) so they can be tested alone;
   the plumbing is tested in `tests/` with `pytest` inside a test Home Assistant.
 - Bump `version` in `manifest.json` when its behaviour changes. It only takes effect after a restart of
@@ -76,7 +78,7 @@ as booleans (the two existing `on` / `off` pairs are restored by `_named_keys` i
 ## Before you say it is done
 
 ```bash
-pnpm check:private && pnpm typecheck && pnpm test && pnpm build && pnpm config:check --example
+pnpm check:private && pnpm check:i18n && pnpm typecheck && pnpm test && pnpm build && pnpm config:check --example
 pytest            # when custom_components/paddock changed
 ```
 

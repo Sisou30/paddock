@@ -6,6 +6,8 @@
  * (validate.test.ts fails when the example configuration and the shape disagree).
  */
 
+import { LOCALES } from './locales'
+
 export interface ConfigProblem {
   /** Where, e.g. `lighting.lights[2].entity` */
   path: string
@@ -52,7 +54,7 @@ const device = obj({ entity: ent(), name: str, icon: str, on: str, off: str, mod
 const labelled = list(obj({ id: str, label: str, icon: opt(str) }))
 
 const SHAPE: Shape = {
-  locale: choice('fr', 'en'),
+  locale: choice(...LOCALES),
   idleMinutes: num,
   automations: opt(obj({ enabled: opt(bool), sensors: opt(list(obj({ entity: ent('binary_sensor', 'input_boolean'), name: str, icon: opt(str), on: opt(str), off: opt(str) }))) })),
   homeAfterMinutes: opt(num),

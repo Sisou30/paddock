@@ -1,8 +1,9 @@
 import '@paddock/ui/styles.css'
 import { backFromSignIn, loadCredentials, returnFromSignIn, saveCredentials, type PaddockConfig } from '@paddock/core'
-import { applyConfig, cachedConfig, receiveConfig } from './config'
+import { applyConfig, cachedConfig, config, receiveConfig } from './config'
 import { deviceName } from './device'
 import { ha } from './ha'
+import { loadLanguage } from './i18n'
 
 /**
  * Sign in first, then fetch the home's settings from Home Assistant, then load the screens:
@@ -29,6 +30,8 @@ async function boot() {
       if (cached) applyConfig(cached, 'cache')
     }
   }
+  // texts are read when the screens' modules are evaluated: the language comes first
+  await loadLanguage(config.locale)
   const { start } = await import('./start')
   start()
 }

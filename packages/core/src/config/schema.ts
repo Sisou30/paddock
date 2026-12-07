@@ -1,3 +1,4 @@
+import type { Locale } from './locales'
 /**
  * Paddock configuration: which Home Assistant entities appear where. This is the shape of paddock.yaml.
  * Kept as plain data so a future visual editor can read and write it.
@@ -393,7 +394,8 @@ export interface HeatingConfig {
 }
 
 export interface PaddockConfig {
-  locale: 'fr' | 'en'
+  /** Language of the interface: en, fr, es, de, it, pl, ru, zh (Simplified Chinese) or ja. */
+  locale: Locale
   /** Minutes without a touch before the screensaver; 0 = no screensaver. */
   idleMinutes: number
   /** Schedules and modes made on the wall; on when absent. */

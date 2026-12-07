@@ -13,7 +13,7 @@
 
 | Setting | | |
 |---|---|---|
-| `locale` | required | `en` or `fr`: language of the interface. |
+| `locale` | required | Language of the interface: `en` English, `fr` French, `es` Spanish, `de` German, `it` Italian, `pl` Polish, `ru` Russian, `zh` Simplified Chinese, `ja` Japanese. Dates and numbers follow it. Before signing in, the sign-in screen uses the device's language. |
 | `idleMinutes` | required | Minutes without a touch before the screensaver (tablet only). `0`: never a screensaver, the page shown stays (the clock button still opens it on demand). |
 | `automations.enabled` | optional | `false`: no schedules or modes made on the wall. The Automations tab and the badges on the tiles disappear, and Home Assistant refuses to save or run any (existing ones are kept but no longer run; a time range already started still ends). Useful when Home Assistant's own automations already drive the home. The refusal in Home Assistant needs the integration 0.6.0 or later. Default: on. |
 | `automations.sensors[]` | optional | `{ entity, name, icon?, on?, off? }`: two-state sensors (`binary_sensor`, `input_boolean`) a schedule can start from or have as a condition, besides the presence detectors of the lights and the "person" sensors of the cameras, which are offered on their own. `on` / `off`: its two states in words ("Open" / "Closed"). Needs the integration 0.7.0 or later. |

@@ -51,18 +51,34 @@ async function rawg(title: string, key: string, now: number): Promise<GameInfo |
 }
 
 /** Summary of the Wikipedia article about the game, checked to really be about a video game. */
+/**
+ * Per Wikipedia language: the word added to the search, and the words one of which the summary must contain
+ * to be about a video game. Other languages use the English pair.
+ */
+const GAME_WORDS: Record<string, { search: string; about: string[] }> = {
+  en: { search: 'video game', about: ['video game'] },
+  fr: { search: 'jeu vidéo', about: ['jeu vidéo'] },
+  es: { search: 'videojuego', about: ['videojuego'] },
+  de: { search: 'Computerspiel', about: ['computerspiel', 'videospiel'] },
+  it: { search: 'videogioco', about: ['videogioco'] },
+  pl: { search: 'gra komputerowa', about: ['gra komputerowa', 'gra wideo', 'gra akcji', 'gra przygodowa', 'gra fabularna'] },
+  ru: { search: 'компьютерная игра', about: ['компьютерная игра', 'видеоигра'] },
+  zh: { search: '电子游戏', about: ['游戏', '遊戲'] },
+  ja: { search: 'ゲーム', about: ['ゲーム'] },
+}
+
 export async function wikipedia(title: string, lang: string): Promise<{ text: string; url: string; item: string | null } | null> {
-  const kind = lang === 'fr' ? 'jeu vidéo' : 'video game'
+  const words = GAME_WORDS[lang] ?? GAME_WORDS.en
   const base = `https://${lang}.wikipedia.org`
   const search = await json<{ query?: { search?: { title: string }[] } }>(
-    `${base}/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(`${cleanGameTitle(title)} ${kind}`)}&srlimit=3&format=json&origin=*`,
+    `${base}/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(`${cleanGameTitle(title)} ${words.search}`)}&srlimit=3&format=json&origin=*`,
   )
   for (const hit of search?.query?.search ?? []) {
     const page = await json<{ extract?: string; description?: string; content_urls?: { desktop?: { page?: string } }; type?: string; wikibase_item?: string }>(
       `${base}/api/rest_v1/page/summary/${encodeURIComponent(hit.title.replace(/ /g, '_'))}`,
     )
     const about = `${page?.description ?? ''} ${page?.extract ?? ''}`.toLowerCase()
-    if (page?.extract && page.type !== 'disambiguation' && about.includes(kind)) return { text: shorten(page.extract, 1200), url: page.content_urls?.desktop?.page ?? `${base}/wiki/${encodeURIComponent(hit.title)}`, item: page.wikibase_item ?? null }
+    if (page?.extract && page.type !== 'disambiguation' && words.about.some((word) => about.includes(word))) return { text: shorten(page.extract, 1200), url: page.content_urls?.desktop?.page ?? `${base}/wiki/${encodeURIComponent(hit.title)}`, item: page.wikibase_item ?? null }
   }
   return null
 }

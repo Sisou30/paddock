@@ -1,5 +1,5 @@
 import { automationsEnabled, config } from '../config'
-import type { MessageKey } from '../i18n/fr'
+import type { MessageKey } from '../i18n'
 import type { ViewId } from '../stores/ui.store'
 
 /** Navigation tabs; a tab whose feature is not configured is hidden. */

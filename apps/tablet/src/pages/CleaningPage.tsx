@@ -3,7 +3,7 @@ import { ModePicker, RobotActions, RobotBattery, RobotStatus, RobotStatusPill, R
 import { isCharging, modeOptionOf, selectedZone, zoneState, type ModeChoice, type Robot, type RobotConfig } from '@paddock/core'
 import { config } from '../config'
 import { t } from '../i18n'
-import type { MessageKey } from '../i18n/fr'
+import type { MessageKey } from '../i18n'
 import { robots, useModeChoice, useRobot, useRoomSelection } from '../stores/robots.store'
 import styles from './CleaningPage.module.css'
 

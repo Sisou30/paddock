@@ -2,7 +2,7 @@ import { ThermostatCard } from '@paddock/ui'
 import { availablePresets, HVAC_MODES, isHeating, RULER } from '@paddock/core'
 import { config } from '../config'
 import { decimal, t } from '../i18n'
-import type { MessageKey } from '../i18n/fr'
+import type { MessageKey } from '../i18n'
 import { climate, useThermostat } from '../stores/climate.store'
 
 const MODE_ICONS: Record<string, string> = { heat: 'local_fire_department', off: 'power_settings_new', auto: 'schedule' }

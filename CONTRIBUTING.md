@@ -35,14 +35,31 @@ rule (`ui` never knows Home Assistant, `core/domain` never knows React), and wha
 Before you open a pull request:
 
 ```bash
-pnpm check:private && pnpm typecheck && pnpm test && pnpm build && pnpm config:check --example
+pnpm check:private && pnpm check:i18n && pnpm typecheck && pnpm test && pnpm build && pnpm config:check --example
 pytest          # only when custom_components/paddock changed
 ```
 
-- Code, comments and commit messages are in English. Interface texts exist in French and English, always both.
+- Code, comments and commit messages are in English. Interface texts exist in every language, always all of them (see below).
 - The example configuration stays a fictional home with neutral names.
 - Styling uses the tokens (`var(--pd-…)`) and CSS Modules.
 - One subject per pull request, with a message that says why.
+
+## Translations
+
+The interface speaks English, French, Spanish, German, Italian, Polish, Russian, Simplified Chinese and Japanese.
+Each language is one file, `apps/tablet/src/i18n/locales/<code>.json`, with the same keys as `en.json`, in the same order.
+The French and English texts are written by the author; the others were translated with an AI and **are waiting for
+native speakers to read them**. A correction is welcome as a pull request that only touches that file:
+
+- Keep every `{placeholder}` as it is: `{n}`, `{name}`, `{time}`… are filled in by the app.
+- A text with plural forms (`{ "one": …, "other": … }`) needs the forms of your language: Polish and Russian
+  `one`, `few`, `many`, `other`; Chinese and Japanese a plain string. You may give plural forms to a text that is a plain
+  string in English, as long as `{n}` is in it.
+- Space is short on a wall tablet: a label on a button or a tab should not be much longer than the English one.
+- `pnpm check:i18n` tells you what is missing or wrong. To see the result, `pnpm dev` and set the browser's language
+  (or `locale:` in `paddock.yaml`).
+
+A new language is welcome too: [AGENTS.md](AGENTS.md#changing-the-code) lists the five places it touches.
 
 ## Licence
 

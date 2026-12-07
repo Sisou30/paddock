@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Paddock",
+        "description": "Liefert die Einstellungen des Wandtablets (paddock.yaml, neben configuration.yaml) nur an angemeldete Geräte."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Paddock ist bereits eingerichtet."
+    }
+  },
+  "services": {
+    "assign_account": {
+      "name": "Dem Tablet ein Konto zuweisen",
+      "description": "Stellt ein Paddock-Tablet, das mit einem Administrator-Token angemeldet ist, auf einen Benutzer ohne Administratorrechte um. Das Tablet wechselt innerhalb von 10 Minuten von selbst; lösche danach sein altes Token in deinem Profil.",
+      "fields": {
+        "user": {
+          "name": "Benutzer",
+          "description": "Name eines Home-Assistant-Benutzers ohne Administratorrechte."
+        }
+      }
+    }
+  }
+}

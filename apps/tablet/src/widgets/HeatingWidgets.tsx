@@ -2,7 +2,7 @@ import { ClimatePanel, HeatingZoneTile, QuickAction, SwitchTile } from '@paddock
 import { hasZonePanel, type HeatingAction, type HeatingActionConfig, type HeatingZone, type HeatingZoneConfig } from '@paddock/core'
 import { config } from '../config'
 import { decimal, t } from '../i18n'
-import type { MessageKey } from '../i18n/fr'
+import type { MessageKey } from '../i18n'
 import { heating, useHeatingZones, useStarted } from '../stores/heating.store'
 import { useUi } from '../stores/ui.store'
 

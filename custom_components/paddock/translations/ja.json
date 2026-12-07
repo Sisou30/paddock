@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Paddock",
+        "description": "壁掛けタブレットの設定（configuration.yaml の隣の paddock.yaml）を、サインイン済みの機器にだけ提供します。"
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Paddock はすでに設定されています。"
+    }
+  },
+  "services": {
+    "assign_account": {
+      "name": "タブレットにアカウントを割り当てる",
+      "description": "管理者トークンでサインインした Paddock タブレットを、管理者権限のないユーザーに切り替えます。タブレットは 10 分以内に自動で切り替わります。その後、プロフィールで古いトークンを削除してください。",
+      "fields": {
+        "user": {
+          "name": "ユーザー",
+          "description": "管理者権限のない Home Assistant ユーザーの名前。"
+        }
+      }
+    }
+  }
+}

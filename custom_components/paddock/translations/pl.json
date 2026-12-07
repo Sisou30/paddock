@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Paddock",
+        "description": "Przekazuje ustawienia tabletu ściennego (paddock.yaml, obok configuration.yaml) tylko zalogowanym urządzeniom."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Paddock jest już skonfigurowany."
+    }
+  },
+  "services": {
+    "assign_account": {
+      "name": "Przypisz konto do tabletu",
+      "description": "Przenosi tablet Paddock zalogowany tokenem administratora na użytkownika bez uprawnień administratora. Tablet przełączy się sam w ciągu 10 minut; potem usuń jego stary token w swoim profilu.",
+      "fields": {
+        "user": {
+          "name": "Użytkownik",
+          "description": "Nazwa użytkownika Home Assistant bez uprawnień administratora."
+        }
+      }
+    }
+  }
+}

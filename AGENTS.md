@@ -22,7 +22,8 @@ Two kinds of requests come up:
    fine. Deploying, restarting Home Assistant, or calling a service that moves something (a gate, a shutter,
    a heater) needs the person's explicit yes. Never test a setting by operating a real device.
 4. **Do not invent entity ids.** Use the ones `pnpm discover` found. If something is missing, say so and ask.
-5. **English for code, comments and commit messages.** Interface texts exist in French and English, always both.
+5. **English for code, comments and commit messages.** Interface texts exist in every language of `LOCALES`, always all of them
+   (`pnpm check:i18n` refuses a missing one).
 
 ## Map
 
@@ -31,6 +32,7 @@ packages/core/               no React, no browser UI
   src/ha/                    the Home Assistant connection (WebSocket), credentials, signing in (signin.ts)
   src/domain/                rules of the home: entity state → what to show, action → which service to call. Tested.
   src/config/schema.ts       the shape of paddock.yaml (TypeScript interfaces, each field commented)
+  src/config/locales.ts      the languages of the interface (LOCALES) and how a device's language is matched
   src/config/validate.ts     the same shape as a runtime check (errors and warnings with their path)
 packages/ui/                 no Home Assistant: touch components, props in, events out
   src/components/<Name>/     <Name>.tsx + <Name>.module.css
@@ -43,7 +45,8 @@ apps/tablet/                 the app
   src/pages/*Page.tsx        a screen: layout of widgets
   src/shell/                 sidebar, tabs (tabs.ts hides unconfigured screens), setup screen
   src/phone/                 the phone layout: its shell (header, five tabs, selectors) and its home page
-  src/i18n/fr.ts, en.ts      every text of the interface; fr.ts defines the keys
+  src/i18n/locales/*.json    every text of the interface, one file per language; en.json defines the keys
+  src/i18n/index.ts          t(), plural forms, dates and numbers in the chosen language
   src/desktop.ts             the only file that knows about the desktop shell
 apps/desktop/                Tauri shell (Rust): a window around the tablet build, three commands, no UI code
 custom_components/paddock/   Home Assistant integration (Python): serves paddock.yaml to signed-in devices,
@@ -82,6 +85,7 @@ The layering rule: `ui` never imports `core`'s Home Assistant code and never kno
 | `pnpm dev` | The app at http://localhost:5173 with live reload. | signs in |
 | `pnpm typecheck` / `pnpm test` / `pnpm build` | TypeScript, Vitest, production build. | no |
 | `pnpm check:private` | Refuses tracked files that hold what looks like a token, a key, a home address, an e-mail. | no |
+| `pnpm check:i18n` | Checks every language against English: same keys, same placeholders, the plural forms each language needs. | no |
 | `pytest` | Tests of the integration (`pip install pytest-homeassistant-custom-component` first). | no |
 | `pnpm run deploy` | Builds, checks `paddock.yaml`, copies app + integration + `paddock.yaml` over SSH. | **writes — ask first** |
 | `pnpm desktop:dev` / `pnpm desktop:build` | Desktop app (needs Rust). | no |
@@ -115,7 +119,16 @@ The step-by-step version is the skill `.claude/skills/paddock-develop/SKILL.md`.
   Then `pnpm config:export --example`.
 - **A new behaviour** starts as a pure function in `core/src/domain/` with a test next to it, then a store,
   then a widget. Presentation goes in `packages/ui` with no knowledge of Home Assistant.
-- **A new text** is added to `fr.ts` and `en.ts` with the same key. No hard-coded text in components.
+- **A new text** is added to `apps/tablet/src/i18n/locales/en.json` first, then to every other file of that folder, at the same
+  place (`pnpm check:i18n` checks the keys, their order, the placeholders and the plural forms). No hard-coded text in components.
+  A count is written `{n}` and, when a word changes with it, as plural forms: `{ "one": "{n} light", "other": "{n} lights" }`.
+  Each language has its own forms (Polish and Russian: `one`, `few`, `many`, `other`; Chinese and Japanese: a plain string), and
+  a language may need them where English does not ("{n} days"). A text you cannot translate well is still added, in your best
+  attempt, and said in the pull request so a native speaker can check it.
+- **A new language** is a new `locales/<code>.json` (copy `en.json`), its code in `LOCALES` and its names in `locales.ts`,
+  the integration's `custom_components/paddock/translations/<code>.json`, and a line in both `configuration.md`.
+  A script that Manrope does not cover (it has Latin, Greek and Cyrillic) needs a system font stack in `packages/ui/src/styles.css`,
+  as Chinese and Japanese have.
 - **Styling** uses the tokens (`var(--pd-…)`) and CSS Modules. No inline colours, no new font.
 - **Animated backgrounds** (a fire while heating, the water line of the pool) are `packages/ui/src/components/Ambience`.
   The wall tablet is slow: the water only moves by `transform` and `opacity`, each on its own element; the fire, whose
@@ -147,7 +160,7 @@ The step-by-step version is the skill `.claude/skills/paddock-develop/SKILL.md`.
   never leaves Home Assistant: only a salted hash is kept, and no command returns it. What can weaken an armed alarm
   (its settings) is refused until it is disarmed. It arms by itself only when every person of `paddock.yaml` is
   known to be outside the chosen zone (`whereabouts`, `may_arm`): someone Home Assistant cannot place may be at home.
-- Before finishing: `pnpm check:private && pnpm typecheck && pnpm test && pnpm build && pnpm config:check --example`, and `pytest` when the integration changed.
+- Before finishing: `pnpm check:private && pnpm check:i18n && pnpm typecheck && pnpm test && pnpm build && pnpm config:check --example`, and `pytest` when the integration changed.
   An address in a document or a test is one of the examples listed at the top of `tools/check-private.ts`.
 
 ## Things that are easy to get wrong

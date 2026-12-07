@@ -22,7 +22,8 @@
 - **Seulement ce que vous avez.** Un écran que vous ne configurez pas (jeux, musique, énergie, caméras…) n'est pas affiché.
 - **Des horaires et des modes, créés sur le mur.** « Départ », « Bonne nuit », la pompe de la piscine de 6 h à 8 h,
   les volets au coucher du soleil : créés et modifiés dans l'interface, exécutés par Home Assistant.
-- **En français et en anglais.**
+- **En neuf langues.** Français, anglais, espagnol, allemand, italien, polonais, russe, chinois et japonais
+  ([aider aux traductions](CONTRIBUTING.md#translations)).
 - **Le fichier de design est ouvert aussi.** Des variables pour les couleurs, les espaces, les rayons et le mouvement,
   117 composants et 66 écrans : [Paddock sur Figma](https://www.figma.com/community/file/1707764094286027560/paddock-home-assistant-wall-tablet-ui-kit-design-system) (sur Figma Community, à dupliquer librement).
 
