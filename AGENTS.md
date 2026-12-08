@@ -119,6 +119,8 @@ The step-by-step version is the skill `.claude/skills/paddock-develop/SKILL.md`.
 - **A new setting** changes four places together: `schema.ts` (interface + comment), `validate.ts` (same shape),
   `paddock.config.example.ts` (fictional value), `docs/en/configuration.md` and `docs/fr/configuration.md`.
   Then `pnpm config:export --example`.
+  The Apple apps have their own copy of the shape, `apps/apple/Shared/PaddockConfig.swift`: add the setting there too.
+  `config:export --example` also writes the example as JSON for their test, which fails on a setting the Swift model does not read.
 - **A new behaviour** starts as a pure function in `core/src/domain/` with a test next to it, then a store,
   then a widget. Presentation goes in `packages/ui` with no knowledge of Home Assistant.
 - **A new text** is added to `apps/tablet/src/i18n/locales/en.json` first, then to every other file of that folder, at the same

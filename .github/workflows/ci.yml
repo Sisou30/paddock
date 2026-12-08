@@ -24,7 +24,7 @@ jobs:
       - run: pnpm test
       - run: pnpm config:check --example
       - name: paddock.example.yaml is up to date
-        run: pnpm config:export --example && git diff --exit-code paddock.example.yaml
+        run: pnpm config:export --example && git diff --exit-code paddock.example.yaml apps/apple/Tests/Fixtures/paddock.example.json
       - run: pnpm build
 
   apple:
@@ -38,6 +38,9 @@ jobs:
         run: |
           xcodegen
           xcodebuild -project Homation.xcodeproj -scheme Homation -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build -quiet
+      - name: The example configuration is read whole by the Swift model
+        working-directory: apps/apple
+        run: xcodebuild -project Homation.xcodeproj -scheme SharedTests -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO test -quiet
       - name: Mac app
         working-directory: apps/apple
         run: xcodebuild -project Homation.xcodeproj -scheme PaddockMac CODE_SIGNING_ALLOWED=NO build -quiet

@@ -1,0 +1,197 @@
+import Foundation
+
+/// The shape of `paddock.yaml`, as the Paddock integration serves it (`paddock/config`).
+/// Mirror of `packages/core/src/config/schema.ts`: a setting added there is added here, and
+/// `Tests/PaddockConfigTests.swift` checks that the example configuration is read whole.
+/// Unknown settings are ignored; a list the file leaves out is empty.
+struct PaddockConfig: Decodable, Equatable {
+    var locale: String
+    var idleMinutes: Double?
+    var homeAfterMinutes: Double?
+    var automations: Automations?
+    var home: Home
+    @OrEmpty var covers: [Cover]
+    var movies: Movies?
+    var gaming: Gaming?
+    var music: Music?
+    var energy: Energy?
+    var outdoor: Outdoor?
+    var heating: Heating?
+    var cleaning: Cleaning?
+    var cameras: Cameras?
+    var lighting: Lighting
+    @OrEmpty var people: [Person]
+    @OrEmpty var calendars: [Calendar]
+    var sidebar: Sidebar
+
+    struct Automations: Decodable, Equatable {
+        var enabled: Bool?
+        @OrEmpty var sensors: [Sensor]
+        struct Sensor: Decodable, Equatable { var entity: String; var name: String; var icon: String?; var on: String?; var off: String? }
+    }
+
+    struct Home: Decodable, Equatable {
+        var summary: String?
+        var climate: Climate?
+        var gate: Gate?
+        var cinema: Cinema?
+        var alerts: Alerts?
+    }
+    struct Climate: Decodable, Equatable { var entity: String; var name: String; var temperatureSensor: String? }
+    struct Gate: Decodable, Equatable { var entity: String; var name: String; var alertAfterMinutes: Double? }
+    struct Cinema: Decodable, Equatable {
+        var toggle: String
+        @OrEmpty var dimLights: [String]
+        var screen: Screen?
+        var projector: OnOff?
+        var amplifier: String?
+        var light: String?
+        var player: Player?
+        struct Screen: Decodable, Equatable { var down: String; var up: String }
+        struct Player: Decodable, Equatable { var name: String; var media: String; var remote: String }
+    }
+    /// Two entities or two texts named `on` and `off`.
+    struct OnOff: Decodable, Equatable { var on: String; var off: String }
+    struct Alerts: Decodable, Equatable {
+        @OrEmpty var batteries: [String]
+        var batteryLow: Double?
+        var vigilance: String?
+        var nextRain: String?
+        @OrEmpty var people: [PersonAlert]
+        struct PersonAlert: Decodable, Equatable { var name: String; var sensor: String }
+    }
+
+    struct Cover: Decodable, Equatable, Identifiable { var id: String; var entity: String; var name: String; var group: String; var window: Bool? }
+
+    struct Movies: Decodable, Equatable {
+        var server: String
+        var playScript: String
+        @OrEmpty var tvs: [TV]
+        struct TV: Decodable, Equatable { var media: String; var remote: String; var name: String; var plexKeyword: String; var `where`: String; var remoteTitle: String }
+    }
+
+    struct Gaming: Decodable, Equatable {
+        var name: String
+        var console: String
+        var account: Account?
+        var power: String?
+        var rawgKey: String?
+        var trailerSound: TrailerSound?
+        var wikipedia: String?
+        struct Account: Decodable, Equatable {
+            var status: String?; var lastOnline: String?; var nowPlaying: String?; var trophyLevel: String?; var onlineId: String?; var avatar: String?
+            var plus: String?; var nextLevel: String?; var platinum: String?; var gold: String?; var silver: String?; var bronze: String?
+        }
+        struct TrailerSound: Decodable, Equatable { var player: String; var volume: Double?; var restore: Double? }
+    }
+
+    struct Music: Decodable, Equatable {
+        var player: String
+        @OrEmpty var speakers: [Speaker]
+        var playlist: String?
+        struct Speaker: Decodable, Equatable { var entity: String; var name: String; @OrEmpty var members: [String]; var icon: String? }
+    }
+
+    struct Energy: Decodable, Equatable {
+        var autonomy: String?; var selfConsumption: String?
+        var battery: String?; var batteryCapacityKwh: Double?; var batteryNote: String?; var batteryScaleKwh: Double?
+        var solar: String?; var grid: String?; var green: String?; var discharge: String?; var charge: String?
+        var power: String?; var gas: String?
+        var rate: Rate?
+        struct Rate: Decodable, Equatable {
+            var name: String
+            var today: String
+            var tomorrow: String?
+            @OrEmpty var colours: [Colour]
+            struct Colour: Decodable, Equatable { var state: String; var name: String; var tone: String; var alert: String?; var left: String? }
+        }
+    }
+
+    struct Device: Decodable, Equatable { var entity: String; var name: String; var icon: String; var on: String?; var off: String?; var mode: String? }
+    struct Outdoor: Decodable, Equatable {
+        var pool: String?
+        var poolDevice: Device?
+        @OrEmpty var devices: [Device]
+    }
+
+    struct Heating: Decodable, Equatable {
+        @OrEmpty var zones: [Zone]
+        var mode: Mode?
+        @OrEmpty var actions: [Action]
+        @OrEmpty var readings: [Reading]
+        struct Zone: Decodable, Equatable {
+            var name: String; var icon: String
+            var entity: String?; var temperature: String?; var humidity: String?; var setpoint: String?
+            var readOnly: Bool?; var modes: [String]?; var fanModes: [String: String]?; var home: Bool?
+        }
+        struct Mode: Decodable, Equatable { var entity: String; var name: String; var labels: [String: String]? }
+        struct Action: Decodable, Equatable { var entity: String; var name: String; var icon: String; var detail: String?; var home: Bool? }
+        struct Reading: Decodable, Equatable { var name: String; var entity: String; var icon: String? }
+    }
+
+    struct Cleaning: Decodable, Equatable {
+        @OrEmpty var robots: [Robot]
+        struct Robot: Decodable, Equatable {
+            var entity: String; var name: String; var model: String?
+            var battery: String?; var mode: String?; var modes: Modes?; var modeLabels: [String: String]?; var error: String?
+            @OrEmpty var rooms: [Room]
+            @OrEmpty var zones: [Zone]
+            struct Room: Decodable, Equatable { var area: String; var name: String }
+            struct Zone: Decodable, Equatable, Identifiable { var id: String; var name: String; var icon: String?; @OrEmpty var rooms: [String] }
+            struct Modes: Decodable, Equatable {
+                @OrEmpty var kinds: [Choice]
+                @OrEmpty var levels: [Choice]
+                var options: [String: [String: String]]?
+                var `default`: Default?
+                struct Choice: Decodable, Equatable, Identifiable { var id: String; var label: String; var icon: String? }
+                struct Default: Decodable, Equatable { var kind: String; var level: String }
+            }
+        }
+    }
+
+    struct Cameras: Decodable, Equatable {
+        @OrEmpty var list: [Camera]
+        var doorbell: Doorbell?
+        @OrEmpty var security: [String]
+        var eventsRoot: String?
+        struct Camera: Decodable, Equatable { var entity: String; var name: String; var person: String?; var live: Bool? }
+        struct Doorbell: Decodable, Equatable { var event: String; var camera: String }
+    }
+
+    struct Lighting: Decodable, Equatable {
+        @OrEmpty var rows: [Row]
+        @OrEmpty var lights: [Light]
+        @OrEmpty var scenes: [Scene]
+        /// A row of the Lighting screen: the lights of a room, or the scenes.
+        struct Row: Decodable, Equatable { var type: String; var room: String? }
+        struct Light: Decodable, Equatable, Identifiable { var id: String; var entity: String; var name: String; var room: String; var icon: String; var presence: String?; var dimmable: Bool? }
+        struct Scene: Decodable, Equatable, Identifiable { var id: String; var entity: String; var name: String; var icon: String }
+    }
+
+    struct Person: Decodable, Equatable { var name: String; var entity: String; var avatar: String? }
+    struct Calendar: Decodable, Equatable { var entity: String; var name: String; var source: String?; var people: String? }
+
+    struct Sidebar: Decodable, Equatable {
+        var weather: String?; var sun: String?; var outdoorTemperature: String?; var outdoorHumidity: String?
+        @OrEmpty var indoor: [Indoor]
+        var pool: String?
+        struct Indoor: Decodable, Equatable { var label: String; var icon: String; var tone: String?; var temperature: String; var humidity: String? }
+    }
+
+    /// Reads what `paddock/config` answered (the JSON of its `result`).
+    static func decode(_ data: Data) throws -> PaddockConfig { try JSONDecoder().decode(PaddockConfig.self, from: data) }
+}
+
+/// A list that is empty when the file leaves it out. A list that is there is read strictly: a mistake in one item is an error.
+@propertyWrapper
+struct OrEmpty<Item: Decodable & Equatable>: Decodable, Equatable {
+    var wrappedValue: [Item]
+    init(wrappedValue: [Item] = []) { self.wrappedValue = wrappedValue }
+    init(from decoder: Decoder) throws { wrappedValue = try [Item](from: decoder) }
+}
+
+extension KeyedDecodingContainer {
+    func decode<Item>(_ type: OrEmpty<Item>.Type, forKey key: Key) throws -> OrEmpty<Item> {
+        try decodeIfPresent(type, forKey: key) ?? OrEmpty()
+    }
+}

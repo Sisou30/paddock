@@ -5,7 +5,7 @@
  * never into paddock.yaml.
  *
  *   pnpm config:export            → paddock.yaml (+ paddock.secrets.local.yaml with the values to add to secrets.yaml)
- *   pnpm config:export --example  → paddock.example.yaml
+ *   pnpm config:export --example  → paddock.example.yaml, and apps/apple/Tests/Fixtures/paddock.example.json
  */
 import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -38,6 +38,8 @@ const header = example
   : '# Paddock — settings of this home. Read by the Paddock integration, served only to signed-in devices.\n'
 const text = header + writeYaml(data).replace(/["']?__SECRET__([\w]+)["']?/g, '!secret $1')
 writeFileSync(join(root, example ? 'paddock.example.yaml' : 'paddock.yaml'), text)
+// the same example as the Home Assistant integration serves it (JSON): what the Apple apps' test decodes
+if (example) writeFileSync(join(root, 'apps/apple/Tests/Fixtures/paddock.example.json'), JSON.stringify(data, null, 2) + '\n')
 if (!example && Object.keys(secretValues).length) {
   writeFileSync(join(root, 'paddock.secrets.local.yaml'), YAML.stringify(secretValues), { mode: 0o600 })
 }

@@ -200,3 +200,27 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: Paddock se connecte à Home Assistant sur le réseau de la maison.
+
+  # Tests of the code shared by every app, run on the Mac without an app around them
+  SharedTests:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: Tests
+        excludes: ["Fixtures"]
+      - path: Tests/Fixtures
+        buildPhase: resources
+      - path: Shared/PaddockConfig.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: how.pad.homation.sharedtests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  SharedTests:
+    build:
+      targets:
+        SharedTests: [test]
+    test:
+      targets: [SharedTests]
