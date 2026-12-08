@@ -1,10 +1,10 @@
 #!/bin/zsh
-# Build + captures de chaque écran dans le simulateur, contre le faux Home Assistant (tablet/test/mock_ha2.py sur :8765).
+# Build + captures de chaque écran dans le simulateur, contre le faux Home Assistant de la maison d'exemple : lancer d'abord `python3 scripts/mock_ha.py` (port 8765).
 # usage : scripts/sim-shots.sh [dossier_sortie] [thème dark|light] [écrans…]
 #   écran = onglet[:section][:bottom|middle]  ex. home  house:covers  leisure:music:bottom  leisure:music:middle  cameras  cameras:events  live:camera.front_door
 set -e
 DIR="${0:A:h}/.."
-OUT="${1:-/tmp/homation-shots}"
+OUT="${1:-/tmp/paddock-shots}"
 THEME="${2:-dark}"
 shift 2 2>/dev/null || true
 SCREENS=("$@")
@@ -14,8 +14,8 @@ mkdir -p "$OUT"
 cd "$DIR"
 xcodegen generate -q >/dev/null
 xcodebuild -project Homation.xcodeproj -scheme Homation -destination "platform=iOS Simulator,name=$SIM" \
-  -derivedDataPath /tmp/homation-dd build -quiet 2>&1 | grep -E "error:|warning: .*Homation/Sources" || true
-APP=/tmp/homation-dd/Build/Products/Debug-iphonesimulator/Homation.app
+  -derivedDataPath /tmp/paddock-shots-dd build -quiet 2>&1 | grep -E "error:|warning: .*Homation/Sources" || true
+APP=/tmp/paddock-shots-dd/Build/Products/Debug-iphonesimulator/Homation.app
 xcrun simctl boot "$SIM" 2>/dev/null || true
 xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4 2>/dev/null || true
 xcrun simctl install "$SIM" "$APP"

@@ -210,7 +210,8 @@ struct AutoDevice: Identifiable, Equatable {
         }
     }
 
-    static let all: [AutoDevice] = {
+    /// Built from the settings of the home each time: they can change while the app runs.
+    static var all: [AutoDevice] {
         var out: [AutoDevice] = HomeConfig.lights.map { AutoDevice(entity: $0.entity, name: $0.name, long: $0.name, group: $0.room, symbol: $0.icon, kind: .light) }
         for group in HomeConfig.coverGroups {
             for cover in group.covers {
@@ -220,16 +221,19 @@ struct AutoDevice: Identifiable, Equatable {
             }
         }
         out += HomeConfig.scenes.map { AutoDevice(entity: $0.entity, name: $0.name, long: $0.name, group: "Scènes", symbol: $0.icon, kind: .scene) }
-        out.append(.init(entity: HomeConfig.pump, name: "Pompe", long: "Pompe", group: "Extérieur", symbol: "drop.circle.fill", kind: .device))
-        out.append(.init(entity: HomeConfig.trees, name: "Lumière des arbres", long: "Lumière des arbres", group: "Extérieur", symbol: "tree.fill", kind: .device))
-        out.append(.init(entity: HomeConfig.plug, name: "Prise extérieure", long: "Prise extérieure", group: "Extérieur", symbol: "powerplug.fill", kind: .device))
-        out.append(.init(entity: HomeConfig.amp, name: "Ampli", long: "Ampli", group: "Cinéma", symbol: "hifispeaker.fill", kind: .device))
-        out.append(.init(entity: HomeConfig.gate, name: "Portail", long: "Portail", group: "Entrée", symbol: "door.garage.closed", kind: .gate))
+        for d in [HomeConfig.poolDevice].compactMap({ $0 }) + HomeConfig.outdoorDevices {
+            out.append(.init(entity: d.entity, name: d.name, long: d.name, group: "Extérieur", symbol: d.icon, kind: .device))
+        }
+        if !HomeConfig.amp.isEmpty { out.append(.init(entity: HomeConfig.amp, name: "Ampli", long: "Ampli", group: "Cinéma", symbol: "hifispeaker.fill", kind: .device)) }
+        if !HomeConfig.gate.isEmpty {
+            let name = HomeConfig.gateName.isEmpty ? "Portail" : HomeConfig.gateName
+            out.append(.init(entity: HomeConfig.gate, name: name, long: name, group: "Entrée", symbol: "door.garage.closed", kind: .gate))
+        }
         return out
-    }()
+    }
 
     /// Les pièces et familles, dans l'ordre de la liste.
-    static let groups: [String] = all.reduce(into: [String]()) { if !$0.contains($1.group) { $0.append($1.group) } }
+    static var groups: [String] { all.reduce(into: [String]()) { if !$0.contains($1.group) { $0.append($1.group) } } }
 }
 
 /// Icônes d'automatisation : le nom gardé par Home Assistant est celui de la tablette (Material Symbols),

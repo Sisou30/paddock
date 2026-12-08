@@ -53,8 +53,7 @@ struct HomeDesk: View {
             }
             HStack(spacing: m.gap) {
                 stat("thermometer.sun.fill", "Dehors", fmtTemp(store.number(HomeConfig.tempOut)))
-                stat("sofa.fill", "Salon", fmtTemp(store.number(HomeConfig.tempIn)))
-                stat("desktopcomputer", "Bureau", fmtTemp(store.number(HomeConfig.tempBureau)))
+                ForEach(HomeConfig.indoor, id: \.temperature) { room in stat(room.icon, room.label, fmtTemp(store.number(room.temperature))) }
                 stat(gateIcon, "Portail", gateText)
             }
             SectionTitle(text: "Commandes rapides")

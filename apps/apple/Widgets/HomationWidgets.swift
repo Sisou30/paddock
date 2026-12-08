@@ -30,10 +30,12 @@ struct ButtonsProvider: AppIntentTimelineProvider {
         ButtonsEntry(date: .now, actions: [.gate, .allOff, .coversClose, .cinema], states: [:], error: nil)
     }
     func snapshot(for configuration: ButtonsConfig, in context: Context) async -> ButtonsEntry {
-        context.isPreview ? placeholder(in: context) : await entry(configuration)
+        await MainActor.run { HomeConfig.restore() }
+        return context.isPreview ? placeholder(in: context) : await entry(configuration)
     }
     func timeline(for configuration: ButtonsConfig, in context: Context) async -> Timeline<ButtonsEntry> {
-        Timeline(entries: [await entry(configuration)], policy: .after(.now.addingTimeInterval(15 * 60)))
+        await MainActor.run { HomeConfig.restore() }
+        return Timeline(entries: [await entry(configuration)], policy: .after(.now.addingTimeInterval(15 * 60)))
     }
     private func entry(_ c: ButtonsConfig) async -> ButtonsEntry { await buttonsEntry(c.actions) }
 }
@@ -133,10 +135,12 @@ struct CarProvider: AppIntentTimelineProvider {
         ButtonsEntry(date: .now, actions: [.gate, .coversClose, .officeClose, .surveillance], states: [:], error: nil)
     }
     func snapshot(for c: CarConfig, in context: Context) async -> ButtonsEntry {
-        context.isPreview ? placeholder(in: context) : await buttonsEntry(c.actions)
+        await MainActor.run { HomeConfig.restore() }
+        return context.isPreview ? placeholder(in: context) : await buttonsEntry(c.actions)
     }
     func timeline(for c: CarConfig, in context: Context) async -> Timeline<ButtonsEntry> {
-        Timeline(entries: [await buttonsEntry(c.actions)], policy: .after(.now.addingTimeInterval(15 * 60)))
+        await MainActor.run { HomeConfig.restore() }
+        return Timeline(entries: [await buttonsEntry(c.actions)], policy: .after(.now.addingTimeInterval(15 * 60)))
     }
 }
 
@@ -173,6 +177,7 @@ struct DoorbellProvider: TimelineProvider {
         Task { completion(Timeline(entries: [await load()], policy: .after(.now.addingTimeInterval(15 * 60)))) }
     }
     private func load() async -> DoorbellEntry {
+        await MainActor.run { HomeConfig.restore() }
         guard Keychain.get("ha.token") != nil else { return DoorbellEntry(date: .now, image: nil, lastRing: nil, error: HARest.Err.notConfigured.errorDescription) }
         async let ring = try? HARest.state(HomeConfig.doorbellEvent)
         let data = try? await HARest.cameraImage(HomeConfig.doorbellCamera)

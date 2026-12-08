@@ -7,6 +7,7 @@ struct OutdoorScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if !HomeConfig.tempPool.isEmpty {
             SectionHeader(title: "Piscine")
             Button { sheet = .pool } label: {
                 VStack(alignment: .leading, spacing: 4) {
@@ -25,26 +26,35 @@ struct OutdoorScreen: View {
                         .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
                 }
             }.buttonStyle(PressStyle(scale: 0.98))
-            let pump = store.isOn(HomeConfig.pump)
-            Button { store.toggleSwitch(HomeConfig.pump) } label: {
-                HStack(spacing: 12) {
-                    IconCircle(symbol: "drop.circle.fill", size: 44, bg: pump ? pal.accent : pal.control, fg: pump ? pal.onAccent : pal.text)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("Pompe").font(.m(16, .bold)).foregroundStyle(pal.text)
-                        Text(pump ? "Filtration en cours" : "Arrêtée").font(.m(13, .medium)).foregroundStyle(pump ? pal.onSub : pal.text2)
-                        // la place de la pastille (posée par-dessus, pour recevoir son propre appui)
-                        AutoBadge(entity: HomeConfig.pump, compact: false).hidden().allowsHitTesting(false).padding(.top, 5)
+            }
+            if let device = HomeConfig.poolDevice {
+                let pump = store.isOn(device.entity)
+                Button { store.toggleSwitch(device.entity) } label: {
+                    HStack(spacing: 12) {
+                        IconCircle(symbol: device.icon, size: 44, bg: pump ? pal.accent : pal.control, fg: pump ? pal.onAccent : pal.text)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(device.name).font(.m(16, .bold)).foregroundStyle(pal.text)
+                            Text(pump ? device.on : device.off).font(.m(13, .medium)).foregroundStyle(pump ? pal.onSub : pal.text2)
+                            // la place de la pastille (posée par-dessus, pour recevoir son propre appui)
+                            AutoBadge(entity: device.entity, compact: false).hidden().allowsHitTesting(false).padding(.top, 5)
+                        }
+                        Spacer(); PillToggle(on: pump)
                     }
-                    Spacer(); PillToggle(on: pump)
-                }
-                .padding(12).background(pump ? pal.on : pal.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            }.buttonStyle(PressStyle(scale: 0.98))
-            .overlay(alignment: .bottomLeading) { AutoBadge(entity: HomeConfig.pump, compact: false).padding(.leading, 12 + 44 + 12).padding(.bottom, 12) }
+                    .padding(12).background(pump ? pal.on : pal.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                }.buttonStyle(PressStyle(scale: 0.98))
+                .overlay(alignment: .bottomLeading) { AutoBadge(entity: device.entity, compact: false).padding(.leading, 12 + 44 + 12).padding(.bottom, 12) }
+            }
 
-            SectionHeader(title: "Extérieur")
-            HStack(spacing: 10) {
-                sw("tree.fill", "Lumière des arbres", HomeConfig.trees, on: "Allumée", off: "Éteinte")
-                sw("powerplug.fill", "Prise extérieure", HomeConfig.plug, on: "Alimentée", off: "Coupée")
+            if !HomeConfig.outdoorDevices.isEmpty {
+                SectionHeader(title: "Extérieur")
+                // two tiles a row
+                let rows = stride(from: 0, to: HomeConfig.outdoorDevices.count, by: 2).map { Array(HomeConfig.outdoorDevices[$0..<min($0 + 2, HomeConfig.outdoorDevices.count)]) }
+                ForEach(rows, id: \.first?.entity) { row in
+                    HStack(spacing: 10) {
+                        ForEach(row) { d in sw(d.icon, d.name, d.entity, on: d.on, off: d.off) }
+                        if row.count == 1 { Color.clear.frame(maxWidth: .infinity) }
+                    }
+                }
             }
         }
     }

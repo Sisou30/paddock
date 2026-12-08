@@ -12,9 +12,10 @@ struct HomeScreen: View {
             AlertsRow()
             weatherCard
             HStack(spacing: 10) {
-                tempTile("house.fill", "Maison", HomeConfig.tempIn, hum: HomeConfig.humIn, pool: false) { sheet = .climate }
-                tempTile("desktopcomputer", "Bureau", HomeConfig.tempBureau, hum: HomeConfig.humBureau, pool: false) { sheet = .climate }
-                tempTile("figure.pool.swim", "Piscine", HomeConfig.tempPool, hum: nil, pool: true) { sheet = .pool }
+                ForEach(HomeConfig.indoor, id: \.temperature) { room in
+                    tempTile(room.icon, room.label, room.temperature, hum: room.humidity.isEmpty ? nil : room.humidity, pool: false) { sheet = .climate }
+                }
+                if !HomeConfig.tempPool.isEmpty { tempTile("figure.pool.swim", "Piscine", HomeConfig.tempPool, hum: nil, pool: true) { sheet = .pool } }
             }
             AgendaCard { sheet = .agenda }
             summaryCard

@@ -107,7 +107,7 @@ struct ClimateSheet: View {
 
     private var series: [(String, String, Color)] {
         initial == .pool ? [(HomeConfig.tempPool, "Piscine", pal.blue)]
-            : [(HomeConfig.tempIn, "Maison", pal.accent), (HomeConfig.tempBureau, "Bureau", pal.green), (HomeConfig.tempOut, "Extérieur", pal.blue)]
+            : zip(HomeConfig.indoor, [pal.accent, pal.green]).map { ($0.temperature, $0.label, $1) } + (HomeConfig.tempOut.isEmpty ? [] : [(HomeConfig.tempOut, "Extérieur", pal.blue)])
     }
 
     var body: some View {

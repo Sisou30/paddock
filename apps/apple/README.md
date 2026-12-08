@@ -3,22 +3,25 @@
 SwiftUI apps that talk to Home Assistant directly: the iPhone app (with home-screen widgets, one of which also
 shows in CarPlay, and a notification extension), an Apple TV app and a Mac app.
 
-**State: work in progress, not ready for another home yet.** These apps were written for one home and are being
-opened up. Today the home they show is written in `Shared/HomeConfig.swift` (the fictional home of
-`paddock.example.yaml`); the next step is to read `paddock.yaml` from Home Assistant, like the tablet does.
-Interface texts are still in French in the code.
+**State: work in progress.** These apps were written for one home and are being opened up. They now read the home
+from `paddock.yaml`, served by the Paddock integration, like the tablet: lights, shutters, outdoor devices, cameras,
+energy, robots. Not done yet: a first-launch screen for a home without the integration, screens that hide when their
+block is missing, widgets set from the settings, and translations (texts are still French in the code).
 
 ## Layout
 
 ```
 project.yml            XcodeGen project: targets Homation (iPhone), HomationWidgets, HomationNotifications, PaddockTV, PaddockMac
 Signing.xcconfig       signing settings; your own team goes in Signing.local.xcconfig (git-ignored)
-Shared/                used by every target: sign-in (HALogin), REST calls, keychain, palette, the home (HomeConfig), widget actions
+Shared/                used by every target: sign-in (HALogin), REST calls, keychain, palette, widget actions,
+                       the shape of paddock.yaml (PaddockConfig), what the apps make of it (HomeConfig), icons (Symbols)
 Homation/Sources/      the iPhone app: HA (WebSocket client), Store (state of the home), Screens, Sheets, Components, App
 Widgets/               home-screen widgets (interactive buttons, car, doorbell)
 NotificationService/   adds the camera picture to a doorbell notification
 Desk/                  Apple TV and Mac apps on a common code (Desk/Common)
-scripts/sim-shots.sh   screenshots in the simulator
+scripts/mock_ha.py     a pretend Home Assistant with the example home (`pip install websockets`)
+scripts/sim-shots.sh   screenshots in the simulator, against it
+Tests/                 tests of Shared, run on the Mac (scheme SharedTests)
 ```
 
 ## Build

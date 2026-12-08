@@ -1,0 +1,50 @@
+import XCTest
+
+/// What the apps make of the example settings (HomeConfig.apply).
+final class HomeConfigTests: XCTestCase {
+    @MainActor
+    override func setUp() async throws {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "paddock.example", withExtension: "json"))
+        HomeConfig.apply(try PaddockConfig.decode(try Data(contentsOf: url)))
+    }
+
+    func testLightsKeepTheOrderOfTheRows() {
+        XCTAssertEqual(HomeConfig.lightRooms, ["Living room", "Office", "Other"])
+        XCTAssertEqual(HomeConfig.lights.count, 5)
+        XCTAssertEqual(HomeConfig.lights.first { $0.id == "desk" }?.icon, "lamp.desk.fill")
+    }
+
+    func testARoofWindowStaysOutOfOpenAndCloseAll() {
+        XCTAssertEqual(HomeConfig.coverGroups.map(\.name), ["Living room", "Bedroom"])
+        XCTAssertEqual(HomeConfig.coverGroups[0].covers.map(\.id), ["living", "skylight"])
+        XCTAssertEqual(HomeConfig.allCovers.map(\.id), ["living", "bedroom"])
+    }
+
+    func testOutdoorDevicesComeFromTheSettings() {
+        XCTAssertEqual(HomeConfig.poolDevice?.entity, "switch.pool_pump")
+        XCTAssertEqual(HomeConfig.poolDevice?.on, "Filtering")
+        XCTAssertEqual(HomeConfig.outdoorDevices.map(\.name), ["Garden lights"])
+        XCTAssertEqual(HomeConfig.outdoorDevices.first?.icon, "tree.fill")
+    }
+
+    func testTheRestOfTheHome() {
+        XCTAssertEqual(HomeConfig.gate, "cover.garage_door")
+        XCTAssertEqual(HomeConfig.indoor.map(\.label), ["House", "Office"])
+        XCTAssertEqual(HomeConfig.tempPool, "sensor.pool_temperature")
+        XCTAssertEqual(HomeConfig.vacuumHouse, "vacuum.robot")
+        XCTAssertEqual(HomeConfig.vacuum, "")
+        XCTAssertEqual(HomeConfig.vacuumOptions["both"]?["normal"], "Vacuum And Mop")
+        XCTAssertEqual(HomeConfig.vacuumDefault.kind, "both")
+        XCTAssertEqual(HomeConfig.cameras.map(\.id), ["camera.front_door", "camera.garden"])
+        XCTAssertEqual(HomeConfig.doorbellCamera, "camera.front_door")
+        XCTAssertEqual(HomeConfig.speakers.map(\.symbol), ["hifispeaker.fill", "homepodmini.fill"])
+        XCTAssertEqual(HomeConfig.PS5.console, "media_player.playstation_5")
+        XCTAssertEqual(HomeConfig.appleTVs.first?.media, "media_player.apple_tv")
+        XCTAssertEqual(HomeConfig.people.map(\.name), ["Alex", "Sam"])
+    }
+
+    func testAnUnknownIconFallsBack() {
+        XCTAssertEqual(Symbols.sf("not_an_icon", "power"), "power")
+        XCTAssertEqual(Symbols.sf(nil, "power"), "power")
+    }
+}

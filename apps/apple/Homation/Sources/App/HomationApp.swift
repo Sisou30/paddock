@@ -9,6 +9,7 @@ struct HomationApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .id(store.configVersion)   // new settings of the home: every screen is drawn again
                 .environment(store)
                 .onAppear {
                     if store.isConfigured { store.start() }

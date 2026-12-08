@@ -138,6 +138,8 @@ targets:
       - path: Shared/HARest.swift
       - path: Shared/HomeAction.swift
       - path: Shared/HomeConfig.swift
+      - path: Shared/PaddockConfig.swift
+      - path: Shared/Symbols.swift
       - path: Shared/Keychain.swift
       - path: Shared/Palette.swift
       - path: Shared/Typography.swift
@@ -176,6 +178,8 @@ targets:
       - path: Shared/HARest.swift
       - path: Shared/HomeAction.swift
       - path: Shared/HomeConfig.swift
+      - path: Shared/PaddockConfig.swift
+      - path: Shared/Symbols.swift
       - path: Shared/Keychain.swift
       - path: Shared/Palette.swift
       - path: Shared/Typography.swift
@@ -212,6 +216,9 @@ targets:
       - path: Tests/Fixtures
         buildPhase: resources
       - path: Shared/PaddockConfig.swift
+      - path: Shared/HomeConfig.swift
+      - path: Shared/Symbols.swift
+      - path: Shared/Keychain.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: how.pad.homation.sharedtests

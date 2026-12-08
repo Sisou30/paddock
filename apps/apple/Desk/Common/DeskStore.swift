@@ -24,6 +24,7 @@ final class DeskStore {
     @ObservationIgnored private var ticker: Task<Void, Never>?
 
     init() {
+        HomeConfig.restore()
         #if DEBUG
         // essais avec le faux Home Assistant : `-debugToken T -ha.local http://127.0.0.1:8765` (jamais en Release)
         if let t = UserDefaults.standard.string(forKey: "debugToken") { Keychain.set("ha.token", t) }
@@ -37,12 +38,24 @@ final class DeskStore {
             for e in list { d[e.id] = e }
             self.entities = d
             self.lastRing = d[HomeConfig.doorbellEvent]?.state
+            Task { await self.loadHome() }
         }
         client.onStateChanged = { [weak self] id, e in
             guard let self else { return }
             self.entities[id] = e
             if id == HomeConfig.doorbellEvent { self.doorbellChanged(e) }
         }
+    }
+
+    /// Grows when the settings of the home (paddock.yaml) change.
+    var configVersion = 0
+
+    /// The home comes from paddock.yaml, served by the Paddock integration (same as the iPhone and the tablet).
+    private func loadHome() async {
+        guard let answer = try? await client.send(["type": "paddock/config"]) as? [String: Any],
+              let json = try? JSONSerialization.data(withJSONObject: answer, options: [.sortedKeys]) else { return }
+        if HomeConfig.loaded, String(data: json, encoding: .utf8) == Keychain.get("paddock.config") { return }
+        if HomeConfig.receive(json: json) { lastRing = entities[HomeConfig.doorbellEvent]?.state; configVersion += 1 }
     }
 
     var isConfigured: Bool { hasToken && URL(string: serverURL) != nil }

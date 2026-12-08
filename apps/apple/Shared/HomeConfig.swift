@@ -1,141 +1,218 @@
 import Foundation
 
-/// The home the apps show, until they read `paddock.yaml` from Home Assistant like the tablet does
-/// (`paddock/config`). For now this is the fictional home of `paddock.example.yaml`: neutral names,
-/// invented entity ids. Nothing about a real home belongs in this file.
+/// The home the apps show: what `paddock.yaml` says, as the Paddock integration serves it (`paddock/config`),
+/// the same settings as the wall tablet. `apply` fills these values from a `PaddockConfig`; until the first
+/// answer of Home Assistant they hold the last settings seen on this device (shared keychain, so the widgets
+/// read them too), or nothing. Nothing about a real home is written in this file.
+///
+/// The values are plain statics, changed on the main thread only; a screen that must redraw when they change
+/// watches `HomeStore.configVersion`.
 enum HomeConfig {
     /// Proposed in the sign-in form; each person types their own address.
     static let defaultURL = "http://homeassistant.local:8123"
-    /// Push relay for the doorbell notification (see the plan, notifications): none by default.
+    /// Push relay for the doorbell notification: none by default (registration is then skipped).
     static let pushRelay = ""
 
+    /// False until settings were read (from Home Assistant or from this device).
+    private(set) static var loaded = false
+
     struct Light: Identifiable { let id: String; let entity: String; let name: String; let room: String; let icon: String }
-    static let lights: [Light] = [
-        .init(id: "living", entity: "light.living_room", name: "Salon", room: "Salon", icon: "lamp.ceiling.fill"),
-        .init(id: "tv", entity: "light.tv", name: "Rétroéclairage TV", room: "Salon", icon: "tv.fill"),
-        .init(id: "desk", entity: "light.desk", name: "Lampe de bureau", room: "Bureau", icon: "lamp.desk.fill"),
-        .init(id: "shelf", entity: "light.shelf", name: "Étagère", room: "Bureau", icon: "light.strip.2.fill"),
-        .init(id: "pantry", entity: "light.pantry", name: "Cellier", room: "Autres", icon: "lightbulb.fill")
-    ]
-    static let lightRooms = ["Salon", "Bureau", "Autres"]
-    static let scenes: [(entity: String, name: String, icon: String)] = [
-        ("scene.relax", "Détente", "sun.horizon.fill"), ("scene.focus", "Concentration", "mountain.2.fill")
-    ]
+    private(set) static var lights: [Light] = []
+    private(set) static var lightRooms: [String] = []
+    private(set) static var scenes: [(entity: String, name: String, icon: String)] = []
 
-    struct Cover: Identifiable { let id: String; let entity: String; let name: String }
-    static let coverGroups: [(name: String, covers: [Cover])] = [
-        ("Salon", [.init(id: "living", entity: "cover.living_room", name: "Fenêtre"), .init(id: "living_2", entity: "cover.living_room_2", name: "Baie")]),
-        ("Chambre", [.init(id: "bedroom", entity: "cover.bedroom", name: "Fenêtre")]),
-        ("Bureau", [.init(id: "office", entity: "cover.office", name: "Bureau")])
-    ]
-    static var allCovers: [Cover] { coverGroups.flatMap(\.covers) }
+    struct Cover: Identifiable { let id: String; let entity: String; let name: String; let window: Bool }
+    private(set) static var coverGroups: [(name: String, covers: [Cover])] = []
+    /// What "open all" and "close all" move: every shutter but the roof windows (`window: true`), as on the tablet.
+    static var allCovers: [Cover] { coverGroups.flatMap(\.covers).filter { !$0.window } }
 
-    static let amp = "switch.amplifier", pump = "switch.pool_pump", trees = "switch.garden_lights", plug = "switch.garage_plug"
-    static let projectorOn = "script.projector_on", projectorOff = "script.projector_off"
-    static let screenDown = "script.screen_down", screenUp = "script.screen_up"
-    static let cinema = "input_boolean.cinema_mode"
-    static let gate = "cover.garage_door"
-    static let office = "cover.office"
-    static let climate = "climate.office"
-    static let tempIn = "sensor.living_room_temperature", tempBureau = "sensor.office_temperature"
-    static let tempOut = "sensor.outdoor_temperature", tempPool = "sensor.pool_temperature"
-    static let humIn = "sensor.living_room_humidity", humBureau = "sensor.office_humidity", humOut = "sensor.outdoor_humidity"
-    static let weather = "weather.home"
-    static let vigilance = "sensor.weather_alert"
-    static let nextRain = "sensor.next_rain"
-    static let summary = "input_text.daily_summary"
+    /// A switch of the Outdoor screen, with its two status texts.
+    struct Device: Identifiable { let entity: String; let name: String; let icon: String; let on: String; let off: String; var id: String { entity } }
+    private(set) static var poolDevice: Device?
+    private(set) static var outdoorDevices: [Device] = []
+    /// The pool pump (or ""), then the first two outdoor devices: what the fixed widget actions drive.
+    static var pump: String { poolDevice?.entity ?? "" }
+    static var trees: String { outdoorDevices.first?.entity ?? "" }
+    static var plug: String { outdoorDevices.dropFirst().first?.entity ?? "" }
 
-    static let energyAuto = "sensor.autonomy_rate", energySelf = "sensor.self_consumption_rate", battery = "sensor.battery_energy"
-    static let batteryCapKwh: Double? = 10
-    static let solar = "sensor.solar_energy", grid = "sensor.grid_import_energy", green = "sensor.solar_self_consumed_energy"
-    static let discharge = "sensor.battery_discharge_energy", charge = "sensor.battery_charge_energy"
+    private(set) static var amp = ""
+    private(set) static var projectorOn = "", projectorOff = ""
+    private(set) static var screenDown = "", screenUp = ""
+    private(set) static var cinema = ""
+    private(set) static var gate = "", gateName = ""
+    /// The shutter the "office" widget action closes: none until widgets are set from the settings.
+    static let office = ""
+    private(set) static var climate = ""
 
-    /// A second robot kept to one room.
-    static let vacuum = "vacuum.office_robot"
-    static let vacuumBattery = "sensor.office_robot_battery"
-    /// The robot of the rest of the house.
-    static let vacuumHouse = "vacuum.robot"
-    static let vacuumHouseMode = "select.robot_cleaning_mode"
-    static let vacuumHouseError = "sensor.robot_error"
-    /// its rooms = Home Assistant areas linked to the robot's rooms (vacuum.clean_area)
-    static let vacuumRooms: [(area: String, name: String)] = [
-        ("living_room", "Salon"), ("kitchen", "Cuisine"), ("bedroom", "Chambre"), ("bathroom", "Salle de bain")
-    ]
-    /// its modes as "what × how hard": the option of the select for each pair
-    static let vacuumKinds: [(id: String, label: String, symbol: String)] = [
-        ("vac", "Aspiration", "wind"), ("mop", "Serpillère", "drop.fill"), ("both", "Les deux", "sparkles")
-    ]
-    static let vacuumLevels: [(id: String, label: String, symbol: String)] = [
-        ("normal", "Normal", "smallcircle.filled.circle"), ("deep", "Intensif", "flame.fill")
-    ]
-    static let vacuumOptions: [String: [String: String]] = [
-        "vac": ["normal": "Vacuum", "deep": "Vacuum Deep"],
-        "mop": ["normal": "Mop", "deep": "Mop Deep"],
-        "both": ["normal": "Vacuum And Mop", "deep": "Vacuum And Mop Deep"]
-    ]
-    /// mode offered for each new run
-    static let vacuumDefault = (kind: "both", level: "normal")
-    /// rooms grouped in zones
-    static let vacuumZones: [(id: String, name: String, symbol: String, rooms: [String])] = [
-        ("living", "Pièces de vie", "sofa.fill", ["living_room", "kitchen"]),
-        ("night", "Nuit", "bed.double.fill", ["bedroom", "bathroom"])
-    ]
-    static let vacuumModes: [String: String] = [
-        "Vacuum": "Aspiration", "Vacuum Deep": "Aspiration intensive",
-        "Mop": "Lavage", "Mop Deep": "Lavage intensif",
-        "Vacuum And Mop": "Aspiration + lavage", "Vacuum And Mop Deep": "Aspiration + lavage intensifs"
-    ]
-    static let media = "media_player.apple_tv", remote = "remote.apple_tv"
+    /// The rooms whose temperature the home page shows (`sidebar.indoor`, two at most).
+    struct Indoor { let label: String; let icon: String; let temperature: String; let humidity: String }
+    private(set) static var indoor: [Indoor] = []
+    static var tempIn: String { indoor.first?.temperature ?? "" }
+    static var humIn: String { indoor.first?.humidity ?? "" }
+    static var tempBureau: String { indoor.dropFirst().first?.temperature ?? "" }
+    static var humBureau: String { indoor.dropFirst().first?.humidity ?? "" }
+    private(set) static var tempOut = "", humOut = "", tempPool = ""
+    private(set) static var weather = ""
+    private(set) static var vigilance = ""
+    private(set) static var nextRain = ""
+    private(set) static var summary = ""
+
+    private(set) static var energyAuto = "", energySelf = "", battery = ""
+    private(set) static var batteryCapKwh: Double?
+    private(set) static var solar = "", grid = "", green = ""
+    private(set) static var discharge = "", charge = ""
+
+    /// A second robot, driven simply (start, pause, dock): the first of `cleaning.robots` that is not the house's.
+    private(set) static var vacuum = ""
+    private(set) static var vacuumBattery = ""
+    /// The robot of the house: the first of `cleaning.robots` with rooms or modes, otherwise the first.
+    private(set) static var vacuumHouse = ""
+    private(set) static var vacuumHouseMode = ""
+    private(set) static var vacuumHouseError = ""
+    private(set) static var vacuumRooms: [(area: String, name: String)] = []
+    private(set) static var vacuumKinds: [(id: String, label: String, symbol: String)] = []
+    private(set) static var vacuumLevels: [(id: String, label: String, symbol: String)] = []
+    private(set) static var vacuumOptions: [String: [String: String]] = [:]
+    private(set) static var vacuumDefault = (kind: "", level: "")
+    private(set) static var vacuumZones: [(id: String, name: String, symbol: String, rooms: [String])] = []
+    private(set) static var vacuumModes: [String: String] = [:]
+
+    private(set) static var media = "", remote = ""
 
     /// speakers: [player, name, players grouped with it, symbol]
-    /// The symbols are Apple's own for its devices: they only have their place in these Apple apps,
-    /// not in the web interface.
-    static let speakers: [(entity: String, name: String, members: [String], symbol: String)] = [
-        ("media_player.living_room", "Salon", ["media_player.living_room_2"], "homepodmini.2.fill"),
-        ("media_player.kitchen", "Cuisine", [], "hifispeaker.fill"),
-        ("media_player.apple_tv", "Apple TV", [], "appletv.fill")
-    ]
-    static let defaultSpeaker = "media_player.living_room"
-    static let playlistName = "Favourites"
+    private(set) static var speakers: [(entity: String, name: String, members: [String], symbol: String)] = []
+    private(set) static var defaultSpeaker = ""
+    private(set) static var playlistName = ""
 
-    static let people: [(name: String, entity: String)] = [("Alex", "person.alex"), ("Sam", "person.sam")]
-    static let calendars = ["calendar.family"]
-    static let batteries = ["sensor.door_sensor_battery"]
-    static let batteryLow = 10.0
+    private(set) static var people: [(name: String, entity: String)] = []
+    private(set) static var calendars: [String] = []
+    private(set) static var batteries: [String] = []
+    private(set) static var batteryLow = 10.0
 
     // MARK: cameras
     struct Camera: Identifiable { let id: String; let name: String; let person: String }
-    static let cameras: [Camera] = [
-        .init(id: "camera.front_door", name: "Entrée", person: "binary_sensor.front_door_person"),
-        .init(id: "camera.garden", name: "Jardin", person: "binary_sensor.garden_person")
-    ]
-    static let doorbellEvent = "event.front_door_ring"
-    static let doorbellCamera = "camera.front_door"
-    static let securityMain = "select.security_mode"
-    static let securityAll = ["select.security_mode"]
-    /// folder of the pictures and videos of events
-    static let eventsRoot = "media-source://media_source/local/eufy_home_security"
+    private(set) static var cameras: [Camera] = []
+    private(set) static var doorbellEvent = ""
+    private(set) static var doorbellCamera = ""
+    private(set) static var securityMain = ""
+    private(set) static var securityAll: [String] = []
+    private(set) static var eventsRoot = ""
 
-    // MARK: gaming (PlayStation Network integration)
+    // MARK: gaming
     enum PS5 {
-        static let name = "PS5"
-        static let console = "media_player.playstation_5"
-        static let power = "switch.ps5_power"
-        static let status = "sensor.my_psn_id_online_status"
-        static let lastOnline = "sensor.my_psn_id_last_online"
-        static let nowPlaying = "sensor.my_psn_id_now_playing"
-        static let trophyLevel = "sensor.my_psn_id_trophy_level"
-        static let onlineId = "sensor.my_psn_id_online_id"
-        static let avatar = "image.my_psn_id_avatar"
-        static let plus = "binary_sensor.my_psn_id_playstation_plus"
-        static let nextLevel = "sensor.my_psn_id_next_level"
-        static let platinum = "sensor.my_psn_id_platinum_trophies"
-        static let gold = "sensor.my_psn_id_gold_trophies"
-        static let silver = "sensor.my_psn_id_silver_trophies"
-        static let bronze = "sensor.my_psn_id_bronze_trophies"
+        fileprivate(set) static var name = ""
+        fileprivate(set) static var console = ""
+        fileprivate(set) static var power = ""
+        fileprivate(set) static var status = "", lastOnline = "", nowPlaying = "", trophyLevel = "", onlineId = "", avatar = ""
+        fileprivate(set) static var plus = "", nextLevel = "", platinum = "", gold = "", silver = "", bronze = ""
         /// RAWG id of the PS5 platform
         static let rawgPlatform = 187
     }
     /// Apple TVs that can open a trailer in their YouTube app
-    static let appleTVs: [(media: String, name: String)] = [("media_player.apple_tv", "Apple TV du salon")]
+    private(set) static var appleTVs: [(media: String, name: String)] = []
+
+    // MARK: - filling
+
+    /// Takes the settings of a home. Call on the main thread.
+    static func apply(_ c: PaddockConfig) {
+        loaded = true
+        lights = c.lighting.lights.map { Light(id: $0.id, entity: $0.entity, name: $0.name, room: $0.room, icon: Symbols.sf($0.icon, "lightbulb.fill")) }
+        let rowRooms = c.lighting.rows.compactMap { $0.type == "room" ? $0.room : nil }
+        lightRooms = unique(rowRooms.isEmpty ? lights.map(\.room) : rowRooms)
+        scenes = c.lighting.scenes.map { ($0.entity, $0.name, Symbols.sf($0.icon, "sparkles")) }
+
+        coverGroups = unique(c.covers.map(\.group)).map { group in
+            (group, c.covers.filter { $0.group == group }.map { Cover(id: $0.id, entity: $0.entity, name: $0.name, window: $0.window ?? false) })
+        }
+
+        func device(_ d: PaddockConfig.Device, _ fallback: String) -> Device {
+            Device(entity: d.entity, name: d.name, icon: Symbols.sf(d.icon, fallback), on: d.on ?? "", off: d.off ?? "")
+        }
+        poolDevice = c.outdoor?.poolDevice.map { device($0, "drop.circle.fill") }
+        outdoorDevices = (c.outdoor?.devices ?? []).map { device($0, "power") }
+
+        let cine = c.home.cinema
+        amp = cine?.amplifier ?? ""
+        projectorOn = cine?.projector?.on ?? ""; projectorOff = cine?.projector?.off ?? ""
+        screenDown = cine?.screen?.down ?? ""; screenUp = cine?.screen?.up ?? ""
+        cinema = cine?.toggle ?? ""
+        media = cine?.player?.media ?? ""; remote = cine?.player?.remote ?? ""
+        gate = c.home.gate?.entity ?? ""; gateName = c.home.gate?.name ?? ""
+        climate = c.home.climate?.entity ?? ""
+
+        indoor = c.sidebar.indoor.prefix(2).map { Indoor(label: $0.label, icon: Symbols.sf($0.icon, "house.fill"), temperature: $0.temperature, humidity: $0.humidity ?? "") }
+        tempOut = c.sidebar.outdoorTemperature ?? ""; humOut = c.sidebar.outdoorHumidity ?? ""
+        tempPool = c.sidebar.pool ?? c.outdoor?.pool ?? ""
+        weather = c.sidebar.weather ?? ""
+        vigilance = c.home.alerts?.vigilance ?? ""; nextRain = c.home.alerts?.nextRain ?? ""
+        summary = c.home.summary ?? ""
+        batteries = c.home.alerts?.batteries ?? []; batteryLow = c.home.alerts?.batteryLow ?? 10
+
+        let e = c.energy
+        energyAuto = e?.autonomy ?? ""; energySelf = e?.selfConsumption ?? ""; battery = e?.battery ?? ""
+        batteryCapKwh = e?.batteryCapacityKwh
+        solar = e?.solar ?? ""; grid = e?.grid ?? ""; green = e?.green ?? ""
+        discharge = e?.discharge ?? ""; charge = e?.charge ?? ""
+
+        let robots = c.cleaning?.robots ?? []
+        let house = robots.first { !$0.rooms.isEmpty || $0.modes != nil } ?? robots.first
+        let other = robots.first { $0.entity != house?.entity }
+        vacuum = other?.entity ?? ""; vacuumBattery = other?.battery ?? ""
+        vacuumHouse = house?.entity ?? ""; vacuumHouseMode = house?.mode ?? ""; vacuumHouseError = house?.error ?? ""
+        vacuumRooms = (house?.rooms ?? []).map { ($0.area, $0.name) }
+        vacuumKinds = (house?.modes?.kinds ?? []).map { ($0.id, $0.label, Symbols.sf($0.icon, "sparkles")) }
+        vacuumLevels = (house?.modes?.levels ?? []).map { ($0.id, $0.label, Symbols.sf($0.icon, "smallcircle.filled.circle")) }
+        vacuumOptions = house?.modes?.options ?? [:]
+        vacuumDefault = (house?.modes?.default?.kind ?? vacuumKinds.first?.id ?? "", house?.modes?.default?.level ?? vacuumLevels.first?.id ?? "")
+        vacuumZones = (house?.zones ?? []).map { ($0.id, $0.name, Symbols.sf($0.icon, "square.split.2x2.fill"), $0.rooms) }
+        vacuumModes = house?.modeLabels ?? [:]
+
+        speakers = (c.music?.speakers ?? []).map { s in
+            (s.entity, s.name, s.members, Symbols.sf(s.icon, s.members.isEmpty ? "hifispeaker.fill" : "hifispeaker.2.fill"))
+        }
+        defaultSpeaker = c.music?.player ?? speakers.first?.entity ?? ""
+        playlistName = c.music?.playlist ?? ""
+
+        people = c.people.map { ($0.name, $0.entity) }
+        calendars = c.calendars.map(\.entity)
+
+        let cams = c.cameras
+        cameras = (cams?.list ?? []).map { Camera(id: $0.entity, name: $0.name, person: $0.person ?? "") }
+        doorbellEvent = cams?.doorbell?.event ?? ""; doorbellCamera = cams?.doorbell?.camera ?? ""
+        securityAll = cams?.security ?? []; securityMain = securityAll.first ?? ""
+        eventsRoot = cams?.eventsRoot ?? ""
+
+        let g = c.gaming, a = g?.account
+        PS5.name = g?.name ?? ""; PS5.console = g?.console ?? ""; PS5.power = g?.power ?? ""
+        PS5.status = a?.status ?? ""; PS5.lastOnline = a?.lastOnline ?? ""; PS5.nowPlaying = a?.nowPlaying ?? ""
+        PS5.trophyLevel = a?.trophyLevel ?? ""; PS5.onlineId = a?.onlineId ?? ""; PS5.avatar = a?.avatar ?? ""
+        PS5.plus = a?.plus ?? ""; PS5.nextLevel = a?.nextLevel ?? ""
+        PS5.platinum = a?.platinum ?? ""; PS5.gold = a?.gold ?? ""; PS5.silver = a?.silver ?? ""; PS5.bronze = a?.bronze ?? ""
+
+        let tvs = (c.movies?.tvs ?? []).map { (media: $0.media, name: $0.remoteTitle) }
+        appleTVs = !tvs.isEmpty ? tvs : (cine?.player).map { [(media: $0.media, name: $0.name)] } ?? []
+    }
+
+    private static func unique(_ list: [String]) -> [String] { list.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } } }
+
+    // MARK: - kept on the device
+
+    private static let cacheKey = "paddock.config"
+
+    /// What Home Assistant answered to `paddock/config`: applied when it can be read, and kept for the next start and for the widgets.
+    /// False when the settings cannot be read (then nothing changes).
+    @discardableResult
+    static func receive(json: Data) -> Bool {
+        guard let config = try? PaddockConfig.decode(json) else { return false }
+        apply(config)
+        Keychain.set(cacheKey, String(data: json, encoding: .utf8))
+        return true
+    }
+
+    /// The settings last seen on this device. Call once at the start of the app, and of a widget or an intent
+    /// (they run in a process of their own).
+    static func restore() {
+        guard !loaded, let text = Keychain.get(cacheKey), let config = try? PaddockConfig.decode(Data(text.utf8)) else { return }
+        apply(config)
+    }
 }

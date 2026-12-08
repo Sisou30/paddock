@@ -13,6 +13,10 @@ final class HomeStore {
     var externalURL: String { didSet { UserDefaults.standard.set(externalURL, forKey: "ha.external") } }
     var hasToken: Bool
     var lastError: String?
+    /// Grows each time the settings of the home (paddock.yaml) change: the screens are drawn again.
+    var configVersion = 0
+    /// Signed in, but Home Assistant has no settings for Paddock (integration or paddock.yaml missing, or a file it cannot read).
+    var configMissing = false
 
     // données chargées
     var forecast: [DailyForecast] = []
@@ -20,9 +24,9 @@ final class HomeStore {
     var energy: EnergyDay?
     var playlist: Playlist?
     var playlists: [PlaylistRef] = []
-    var playlistChoice: String = HomeConfig.playlistName
+    var playlistChoice: String = ""
     var pendingTrack: PendingTrack?
-    var speaker: String = HomeConfig.defaultSpeaker
+    var speaker: String = ""
     var climSeries: [String: [SeriesPoint]] = [:]
 
     // états locaux (commandes dont HA ne renvoie pas l'état)
@@ -76,6 +80,10 @@ final class HomeStore {
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
 
     init() {
+        // the settings last seen on this device, until Home Assistant answers
+        HomeConfig.restore()
+        playlistChoice = HomeConfig.playlistName
+        speaker = HomeConfig.defaultSpeaker
         #if DEBUG
         // tests simulateur : `-debugToken T -ha.local http://127.0.0.1:8765` (jamais compilé en Release)
         if let t = UserDefaults.standard.string(forKey: "debugToken") { Keychain.set("ha.token", t) }

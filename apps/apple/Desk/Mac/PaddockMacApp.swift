@@ -8,6 +8,7 @@ struct PaddockMacApp: App {
     var body: some Scene {
         WindowGroup("Paddock") {
             MacRoot()
+                .id(store.configVersion)
                 .environment(store)
                 .frame(minWidth: 900, minHeight: 600)
                 .onAppear {

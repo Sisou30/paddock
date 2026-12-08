@@ -9,6 +9,7 @@ struct PaddockTVApp: App {
     var body: some Scene {
         WindowGroup {
             TVRoot()
+                .id(store.configVersion)
                 .environment(store)
                 .environment(\.pal, .dark)
                 .preferredColorScheme(.dark)

@@ -1,4 +1,5 @@
 import Foundation
+import WidgetKit
 import UIKit
 
 /// Jeux : état de la PS5, parties, fiches de jeux et listes (gardées sur l'iPhone).
@@ -24,7 +25,12 @@ extension HomeStore {
     /// Réglages communs (paddock.yaml, servis par l'intégration Paddock aux appareils connectés) :
     /// la clé RAWG est la même pour la tablette, l'iPhone et tout autre appareil. Gardée dans le trousseau pour le hors-ligne.
     func loadPaddockConfig() async {
-        guard let r = try? await client.send(["type": "paddock/config"]) as? [String: Any] else { return }
+        guard let r = try? await client.send(["type": "paddock/config"]) as? [String: Any] else {
+            // no answer: the integration is missing or older, or paddock.yaml is not there
+            if conn == .connected { configMissing = !HomeConfig.loaded }
+            return
+        }
+        applyHome(r)
         let firstMovies = moviesCfg == nil
         moviesCfg = MoviesCfg(r["movies"] as? [String: Any])
         if firstMovies, moviesCfg != nil { Task { await loadMovies(force: true) } }
@@ -35,6 +41,23 @@ extension HomeStore {
         hasRawgKey = new != nil
         shelves = nil; shelvesError = false; gameMissed = [:]
         await loadShelves()
+    }
+
+    /// The home itself comes from the same answer: lights, shutters, cameras… (Shared/HomeConfig.swift).
+    /// Sorted keys, so the same settings give the same text and nothing is redrawn for nothing.
+    private func applyHome(_ answer: [String: Any]) {
+        guard let json = try? JSONSerialization.data(withJSONObject: answer, options: [.sortedKeys]) else { return }
+        let text = String(data: json, encoding: .utf8)
+        if HomeConfig.loaded, text == Keychain.get("paddock.config") { configMissing = false; return }
+        guard HomeConfig.receive(json: json) else { configMissing = !HomeConfig.loaded; return }
+        configMissing = false
+        if !HomeConfig.speakers.contains(where: { $0.entity == speaker }) { speaker = HomeConfig.defaultSpeaker }
+        if playlistChoice.isEmpty { playlistChoice = HomeConfig.playlistName }
+        lastRing = entities[HomeConfig.doorbellEvent]?.state
+        configVersion += 1
+        WidgetCenter.shared.reloadAllTimelines()
+        // what depends on the entities of the home is read again
+        Task { await loadForecast() }; Task { await loadEvents() }; Task { await loadEnergy() }; Task { await loadPlaylist() }; Task { await loadGameHistory() }
     }
 
     /// pochette : celle de la console pendant la partie, sinon celle gardée, sinon l'illustration RAWG

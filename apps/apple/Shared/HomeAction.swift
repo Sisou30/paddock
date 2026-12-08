@@ -102,6 +102,7 @@ struct RunHomeAction: AppIntent {
     init(_ action: HomeAction) { self.action = action }
 
     func perform() async throws -> some IntentResult {
+        await MainActor.run { HomeConfig.restore() }
         try await action.run()
         try? await Task.sleep(for: .milliseconds(800))   // laisse HA mettre à jour l'état avant le rafraîchissement du widget
         return .result()
