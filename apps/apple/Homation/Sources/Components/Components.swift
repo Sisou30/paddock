@@ -166,6 +166,8 @@ struct BigNumber: View {
             Text(value.map { Fmt.n($0, decimals) } ?? "—").font(.m(size, .light)).tnum()
             Text(unit).font(.m(size * 0.42, .regular)).padding(.top, size * 0.08)
         }
+        // a number, with its unit, is never cut in two lines nor squeezed: its neighbours give way
+        .lineLimit(1).fixedSize().layoutPriority(1)
         .foregroundStyle(color ?? pal.text)
     }
 }

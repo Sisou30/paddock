@@ -51,12 +51,12 @@ struct HomeScreen: View {
                         .symbolRenderingMode(.multicolor).font(.system(size: 34))
                     BigNumber(value: out, size: 40)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(WeatherIcon.label(w?.state ?? "—")).font(.m(16, .bold)).foregroundStyle(pal.text)
+                        Text(WeatherIcon.label(w?.state ?? "—")).font(.m(16, .bold)).foregroundStyle(pal.text).lineLimit(2).minimumScaleFactor(0.8)
                         if let hum { Text("\(Int(hum)) % hum.").font(.m(13, .medium)).foregroundStyle(pal.text2) }
                     }
-                    Spacer()
+                    Spacer(minLength: 4)
                     HStack(spacing: 4) { Text("15 jours"); Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)) }
-                        .font(.m(13, .semibold)).foregroundStyle(pal.text2)
+                        .font(.m(13, .semibold)).foregroundStyle(pal.text2).lineLimit(1).fixedSize()
                 }
             }
         }.buttonStyle(PressStyle(scale: 0.98))
