@@ -1,0 +1,217 @@
+import SwiftUI
+
+struct HomeScreen: View {
+    @Environment(HomeStore.self) private var store
+    @Environment(\.pal) private var pal
+    @Binding var sheet: Sheet?
+    @Binding var tab: Tab
+    @State private var done: Set<String> = []
+
+    var body: some View {
+        VStack(spacing: 12) {
+            AlertsRow()
+            weatherCard
+            HStack(spacing: 10) {
+                tempTile("house.fill", "Maison", HomeConfig.tempIn, hum: HomeConfig.humIn, pool: false) { sheet = .climate }
+                tempTile("desktopcomputer", "Bureau", HomeConfig.tempBureau, hum: HomeConfig.humBureau, pool: false) { sheet = .climate }
+                tempTile("figure.pool.swim", "Piscine", HomeConfig.tempPool, hum: nil, pool: true) { sheet = .pool }
+            }
+            AgendaCard { sheet = .agenda }
+            summaryCard
+            ThermostatCard()
+            GateCard()
+            // les modes (Maison › Auto) : un appui les lance
+            ForEach(store.automations.filter(\.isMode)) { mode in
+                quick(AutoIcon.symbol(mode.icon), mode.name, mode.whatText) { Task { await store.runAutomation(mode) } }
+            }
+            quick("power", "Tout éteindre", devicesOn > 0 ? Fmt.plural(devicesOn, "appareil allumé", "appareils allumés") : "Tout est éteint") { store.everythingOff() }
+            quick("blinds.horizontal.closed", "Fermer les volets", openCovers > 0 ? Fmt.plural(openCovers, "volet ouvert", "volets ouverts") : "Tous fermés") {
+                store.cover(HomeConfig.allCovers.map(\.entity), "down")
+            }
+            let cine = store.isOn(HomeConfig.cinema)
+            quick("film.fill", "Mode cinéma", cine ? "En cours" : "Projecteur, écran, ampli", active: cine) { store.toggleCinema() }
+        }
+    }
+
+    private var devicesOn: Int {
+        HomeConfig.lights.filter { store.isOn($0.entity) }.count + (store.isOn(HomeConfig.amp) ? 1 : 0) + (store.projectorOn ? 1 : 0)
+    }
+    private var openCovers: Int { HomeConfig.allCovers.filter { (store.e($0.entity)?.int("current_position") ?? 0) > 0 }.count }
+
+    private var weatherCard: some View {
+        let w = store.e(HomeConfig.weather)
+        let out = store.num(HomeConfig.tempOut) ?? w?.double("temperature")
+        let hum = store.num(HomeConfig.humOut) ?? w?.double("humidity")
+        let night = store.e("sun.sun")?.state == "below_horizon"
+        return Button { sheet = .weather } label: {
+            Card(padding: 18) {
+                HStack(spacing: 14) {
+                    Image(systemName: WeatherIcon.symbol(w?.state ?? "", night: night))
+                        .symbolRenderingMode(.multicolor).font(.system(size: 34))
+                    BigNumber(value: out, size: 40)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(WeatherIcon.label(w?.state ?? "—")).font(.m(16, .bold)).foregroundStyle(pal.text)
+                        if let hum { Text("\(Int(hum)) % hum.").font(.m(13, .medium)).foregroundStyle(pal.text2) }
+                    }
+                    Spacer()
+                    HStack(spacing: 4) { Text("15 jours"); Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)) }
+                        .font(.m(13, .semibold)).foregroundStyle(pal.text2)
+                }
+            }
+        }.buttonStyle(PressStyle(scale: 0.98))
+    }
+
+    private func tempTile(_ icon: String, _ label: String, _ id: String, hum: String?, pool: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 5) {
+                    Image(systemName: icon).font(.system(size: 12, weight: .bold)).foregroundStyle(pool ? pal.blue : pal.accent)
+                    Text(label).font(.m(13, .semibold)).foregroundStyle(pool ? pal.poolLabel : pal.text2)
+                }
+                BigNumber(value: store.num(id), size: 26, color: pool ? pal.poolText : pal.text)
+                Text(pool ? "Eau" : hum.flatMap { store.num($0) }.map { "\(Int($0)) % hum." } ?? " ")
+                    .font(.m(11, .medium)).foregroundStyle(pool ? pal.poolDeg : pal.text3)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(pool ? pal.pool : pal.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        }.buttonStyle(PressStyle())
+    }
+
+    @ViewBuilder private var summaryCard: some View {
+        if let s = store.e(HomeConfig.summary), s.available, !s.state.isEmpty {
+            Card(bg: pal.summary, padding: 18) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Image(systemName: "sparkles").foregroundStyle(pal.accent)
+                        Text("RÉSUMÉ DU JOUR").font(.m(12, .heavy)).kerning(0.6).foregroundStyle(pal.accentText)
+                        Spacer()
+                        if let d = s.lastChanged { Text(Fmt.time(d)).font(.m(12, .semibold)).foregroundStyle(pal.summaryMeta) }
+                    }
+                    Text(s.state).font(.m(16, .medium)).lineSpacing(4).foregroundStyle(pal.summaryText)
+                }
+            }
+        }
+    }
+
+    private func quick(_ icon: String, _ label: String, _ sub: String, active: Bool = false, action: @escaping () -> Void) -> some View {
+        let isDone = done.contains(label)
+        return Button {
+            action()
+            withAnimation { _ = done.insert(label) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { withAnimation { _ = done.remove(label) } }
+        } label: {
+            HStack(spacing: 14) {
+                IconCircle(symbol: isDone ? "checkmark" : icon, size: 46,
+                           bg: active ? pal.onAccent : isDone ? pal.green : pal.control,
+                           fg: active ? pal.accent : isDone ? Color(hex: 0x12261C) : pal.text)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(label).font(.m(16, .bold))
+                    Text(isDone ? "C'est fait" : sub).font(.m(13, .medium))
+                        .foregroundStyle(active ? Color(hex: 0x5C4712) : isDone ? pal.doneSub : pal.text2)
+                }
+                Spacer()
+            }
+            .foregroundStyle(active ? pal.onAccent : pal.text)
+            .padding(14)
+            .background(active ? pal.accent : isDone ? pal.done : pal.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }.buttonStyle(PressStyle(scale: 0.98))
+    }
+}
+
+/// Bandeau d'alertes : appareils hors ligne, piles faibles.
+struct AlertsRow: View {
+    @Environment(HomeStore.self) private var store
+    @Environment(\.pal) private var pal
+    private var alerts: [(String, String, String)] {
+        let offline = HomeConfig.lights.filter { store.e($0.entity)?.state == "unavailable" }.map { ("wifi.slash", "Hors ligne", $0.name) }
+        let low = HomeConfig.batteries.compactMap { id -> (String, String, String)? in
+            guard let e = store.e(id), let v = e.number, v <= HomeConfig.batteryLow else { return nil }
+            let n = e.name.replacingOccurrences(of: " Batterie", with: "").replacingOccurrences(of: " Battery", with: "")
+            return ("battery.25percent", "Pile faible", "\(n) · \(Int(v)) %")
+        }
+        var all = offline + low
+        // Météo-France : vigilance du département et pluie dans l'heure
+        if let vg = store.e(HomeConfig.vigilance), ["Jaune", "Orange", "Rouge"].contains(vg.state) {
+            let risks = vg.attributes.compactMap { k, v in (v as? String) == vg.state ? k.replacingOccurrences(of: "-", with: " ").lowercased() : nil }.sorted()
+            all.insert(("exclamationmark.triangle.fill", "Vigilance \(vg.state.lowercased())", risks.isEmpty ? "Météo" : risks.joined(separator: ", ")), at: 0)
+        }
+        if let f = store.e(HomeConfig.nextRain)?.attributes["1_hour_forecast"] as? [String: String] {
+            let steps = f.compactMap { k, v in Int(k.split(separator: " ").first ?? "").map { ($0, v) } }.sorted { $0.0 < $1.0 }
+            if let wet = steps.first(where: { !$0.1.localizedCaseInsensitiveContains("sec") }) {
+                all.append(("cloud.rain.fill", wet.0 == 0 ? "Il pleut" : "Pluie dans \(wet.0) min", wet.1))
+            }
+        }
+        return all
+    }
+
+    var body: some View {
+        let all = alerts
+        let persons = store.personAlerts
+        if !all.isEmpty || !persons.isEmpty {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(persons) { cam in
+                        Button { store.liveCamera = cam.id } label: {
+                            HStack(spacing: 7) {
+                                Image(systemName: "figure.walk").font(.system(size: 13, weight: .bold)).foregroundStyle(pal.coral)
+                                Text("Personne").font(.m(14, .bold)).foregroundStyle(pal.text)
+                                Text(cam.name).font(.m(14, .medium)).foregroundStyle(pal.alertSub)
+                                Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundStyle(pal.alertSub)
+                            }
+                            .padding(.horizontal, 14).frame(height: 40)
+                            .background(pal.alert, in: Capsule())
+                        }.buttonStyle(PressStyle())
+                    }
+                    ForEach(Array(all.enumerated()), id: \.offset) { _, a in
+                        HStack(spacing: 7) {
+                            Image(systemName: a.0).font(.system(size: 13, weight: .bold)).foregroundStyle(pal.coral)
+                            Text(a.1).font(.m(14, .bold)).foregroundStyle(pal.text)
+                            Text(a.2).font(.m(14, .medium)).foregroundStyle(pal.alertSub)
+                        }
+                        .padding(.horizontal, 14).frame(height: 40)
+                        .background(pal.alert, in: Capsule())
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+}
+
+struct AgendaCard: View {
+    @Environment(HomeStore.self) private var store
+    @Environment(\.pal) private var pal
+    let open: () -> Void
+    var body: some View {
+        let now = Date()
+        let upcoming = store.events.filter { $0.end > now }
+        let first = upcoming.first
+        Button(action: open) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("Agenda").font(.m(15, .semibold)).foregroundStyle(pal.text2)
+                    Spacer()
+                    HStack(spacing: 4) { Text(upcoming.isEmpty ? "Rien de prévu" : Fmt.plural(upcoming.count, "événement", "événements")); Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)) }
+                        .font(.m(13, .semibold)).foregroundStyle(pal.text2)
+                }
+                .padding(.horizontal, 4)
+                if let ev = first {
+                    let live = ev.start <= now
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(live ? "En cours" : Calendar.current.isDateInToday(ev.start) ? "Aujourd'hui" : Fmt.dayLong(ev.start))
+                            .font(.m(12, .bold)).foregroundStyle(pal.accentText)
+                        Text(ev.summary).font(.m(17, .bold)).foregroundStyle(pal.text).lineLimit(1)
+                        Text(ev.allDay ? "Toute la journée" : "\(Fmt.time(ev.start)) – \(Fmt.time(ev.end))" + (ev.location.map { " · \($0)" } ?? ""))
+                            .font(.m(13, .medium)).foregroundStyle(pal.text2).lineLimit(1)
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(pal.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }
+            }
+            .padding(10).padding(.top, 4)
+            .background(pal.sunk, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        }.buttonStyle(PressStyle(scale: 0.98))
+    }
+}

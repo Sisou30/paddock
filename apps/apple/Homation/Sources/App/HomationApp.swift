@@ -1,0 +1,32 @@
+import SwiftUI
+
+@main
+struct HomationApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @State private var store = HomeStore()
+    @Environment(\.scenePhase) private var phase
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environment(store)
+                .onAppear {
+                    if store.isConfigured { store.start() }
+                    // notification (sonnette…) : onglet Caméras, puis le direct de la caméra en plein écran
+                    AppDelegate.openCamera = { cam in
+                        UserDefaults.standard.set(Tab.cameras.rawValue, forKey: "tab5")
+                        UserDefaults.standard.set("live", forKey: "camTab")
+                        store.liveCamera = cam
+                    }
+                    AppDelegate.flushPending()
+                    if let t = UserDefaults.standard.string(forKey: "push.token") { Task { await AppDelegate.register(t) } }
+                }
+                // paddock://camera/<entité> (widget Sonnette) : même chemin qu'une notification
+                .onOpenURL { url in
+                    guard url.scheme == "paddock", url.host == "camera", let cam = url.pathComponents.dropFirst().first else { return }
+                    if let open = AppDelegate.openCamera { open(cam) }
+                }
+                .onChange(of: phase) { _, p in if p == .active { store.resume() } }
+        }
+    }
+}

@@ -1,0 +1,177 @@
+import SwiftUI
+
+struct ThermostatCard: View {
+    @Environment(HomeStore.self) private var store
+    @Environment(\.pal) private var pal
+    @State private var pendingTarget: Double?
+    @State private var commit: Task<Void, Never>?
+
+    private let modeLabels: [(String, String, String)] = [("heat", "Chauffe", "flame.fill"), ("off", "Arrêt", "power"), ("auto", "Auto", "clock.fill")]
+    private let presetLabels: [(String, String)] = [("away", "Hors-gel"), ("eco", "Éco"), ("comfort", "Confort"), ("boost", "Boost")]
+
+    var body: some View {
+        if let c = store.e(HomeConfig.climate) {
+            let modes = c.strings("hvac_modes")
+            let target = pendingTarget ?? c.double("temperature")
+            // radiateurs sans sonde (Heatzy) : on affiche la température du bureau
+            let current = c.double("current_temperature") ?? store.num(HomeConfig.tempBureau)
+            let heating = c.string("hvac_action") == "heating"
+            let usesTemp = c.double("temperature") != nil || ((c.int("supported_features") ?? 0) & 1) == 1
+            Card(bg: heating ? pal.heat : nil, padding: 16) {
+                VStack(spacing: 14) {
+                    HStack {
+                        Text(c.name).font(.m(16, .bold)).foregroundStyle(pal.text)
+                        Spacer()
+                        HStack(spacing: 5) {
+                            Image(systemName: heating ? "flame.fill" : c.state == "off" ? "power" : "pause.circle")
+                                .symbolEffect(.pulse, options: .repeating, isActive: heating)
+                            Text(heating ? "Chauffe en cours" : c.state == "off" ? "Arrêté" : "Au repos")
+                        }
+                        .font(.m(13, .semibold)).foregroundStyle(heating ? pal.coralText : pal.text2)
+                    }
+                    // modes
+                    HStack(spacing: 4) {
+                        ForEach(modeLabels.filter { modes.isEmpty || modes.contains($0.0) }, id: \.0) { m in
+                            let a = c.state == m.0
+                            Button { store.climate(hvac: m.0) } label: {
+                                HStack(spacing: 6) { Image(systemName: m.2).font(.system(size: 12, weight: .bold)); Text(m.1).font(.m(15, .bold)) }
+                                    .foregroundStyle(a ? pal.onAccent : pal.text2)
+                                    .frame(maxWidth: .infinity).frame(height: 40)
+                                    .background(a ? pal.accent : .clear, in: Capsule())
+                            }.buttonStyle(PressStyle())
+                        }
+                    }
+                    .padding(4).background(pal.seg, in: Capsule())
+
+                    if usesTemp {
+                        HStack(alignment: .center) {
+                            BigNumber(value: current, size: 62)
+                            Spacer()
+                            HStack(spacing: 10) {
+                                SquareButton(symbol: "minus", size: 46, bg: pal.control) { bump(-0.5, from: target) }.clipShape(Circle())
+                                VStack(spacing: 0) {
+                                    Text(target.map { Fmt.n($0) + "°" } ?? "—").font(.m(22, .bold)).foregroundStyle(pal.text).tnum()
+                                    Text("consigne").font(.m(12, .medium)).foregroundStyle(pal.text3)
+                                }
+                                SquareButton(symbol: "plus", size: 46, bg: pal.control) { bump(0.5, from: target) }.clipShape(Circle())
+                            }
+                        }
+                        Ruler(current: current, target: target)
+                    } else {
+                        HStack(alignment: .center) {
+                            BigNumber(value: current, size: 54)
+                            Spacer()
+                        }
+                        let presets = c.strings("preset_modes")
+                        HStack(spacing: 6) {
+                            ForEach(presetLabels.filter { presets.contains($0.0) }, id: \.0) { p in
+                                let a = c.string("preset_mode") == p.0
+                                Button { store.climate(preset: p.0) } label: {
+                                    Text(p.1).font(.m(14, .bold)).foregroundStyle(a ? pal.onAccent : pal.text)
+                                        .frame(maxWidth: .infinity).frame(height: 40)
+                                        .background(a ? pal.accent : pal.control, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                }.buttonStyle(PressStyle())
+                            }
+                        }
+                    }
+                }
+                // le feu, derrière le contenu ; plus haut quand les boutons de préréglage couvrent le bas
+                .background {
+                    Flames(active: heating, height: usesTemp ? 0.36 : 0.5)
+                        .padding(-16)
+                        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                }
+            }
+            .overlay {
+                if heating { RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(pal.heatLine, lineWidth: 2) }
+            }
+            .animation(.easeOut(duration: 0.4), value: heating)
+        }
+    }
+
+    private func bump(_ d: Double, from t: Double?) {
+        let c = store.e(HomeConfig.climate)
+        let lo = c?.double("min_temp") ?? 7, hi = c?.double("max_temp") ?? 30
+        let v = min(hi, max(lo, (t ?? 20) + d))
+        pendingTarget = v
+        commit?.cancel()
+        commit = Task {
+            try? await Task.sleep(for: .milliseconds(700))
+            guard !Task.isCancelled else { return }
+            store.climate(target: v)
+            try? await Task.sleep(for: .seconds(3))
+            pendingTarget = nil
+        }
+    }
+}
+
+/// Règle 16 → 26 °C de la maquette : graduations dorées jusqu'à la consigne, point = température actuelle.
+struct Ruler: View {
+    @Environment(\.pal) private var pal
+    let current: Double?
+    let target: Double?
+    private let lo = 16.0, hi = 26.0
+    var body: some View {
+        VStack(spacing: 6) {
+            GeometryReader { g in
+                let n = Int((hi - lo) / 0.5)
+                let x: (Double) -> CGFloat = { CGFloat(($0 - lo) / (hi - lo)) * g.size.width }
+                ZStack(alignment: .topLeading) {
+                    ForEach(0...n, id: \.self) { i in
+                        let v = lo + Double(i) * 0.5
+                        let major = i % 2 == 0
+                        Capsule().fill(target.map { v <= $0 } == true ? pal.accent : pal.tickOff)
+                            .frame(width: 2, height: major ? 36 : 24)
+                            .position(x: x(v), y: 26)
+                    }
+                    if let t = target {
+                        Capsule().fill(pal.accent).frame(width: 4, height: 46).position(x: x(min(hi, max(lo, t))), y: 31)
+                    }
+                    if let c = current {
+                        Circle().fill(pal.text).frame(width: 9, height: 9).position(x: x(min(hi, max(lo, c))), y: 2)
+                    }
+                }
+            }
+            .frame(height: 56)
+            HStack {
+                ForEach([16, 18, 20, 22, 24, 26], id: \.self) { v in
+                    Text("\(v)°").font(.m(11, .semibold)).foregroundStyle(pal.text3)
+                    if v != 26 { Spacer() }
+                }
+            }
+        }
+        .animation(.easeOut(duration: 0.25), value: target)
+    }
+}
+
+struct GateCard: View {
+    @Environment(HomeStore.self) private var store
+    @Environment(\.pal) private var pal
+    var body: some View {
+        if let g = store.e(HomeConfig.gate) {
+            let label = ["open": "Ouvert", "closed": "Fermé", "opening": "Ouverture…", "closing": "Fermeture…"][g.state] ?? "Indisponible"
+            let moving = g.state == "opening" || g.state == "closing"
+            Card(bg: moving ? pal.gateMoving : nil, padding: 14) {
+                VStack(spacing: 14) {
+                    HStack(spacing: 12) {
+                        IconCircle(symbol: "door.garage.closed", size: 46)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Portail").font(.m(16, .bold)).foregroundStyle(pal.text)
+                            Text(g.state == "closed" ? "Garage fermé" : g.state == "open" ? "Garage ouvert" : label).font(.m(13, .medium)).foregroundStyle(pal.text2)
+                        }
+                        Spacer()
+                        Text(label).font(.m(28, .regular)).foregroundStyle(moving ? pal.coralText : pal.text)
+                    }
+                    Button { store.gateToggle() } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: g.state == "closed" ? "door.garage.open" : "door.garage.closed")
+                            Text(g.state == "closed" || g.state == "closing" ? "Ouvrir" : "Fermer").font(.m(16, .bold))
+                        }
+                        .foregroundStyle(pal.text).frame(maxWidth: .infinity).frame(height: 54)
+                        .background(pal.control, in: Capsule())
+                    }.buttonStyle(PressStyle(scale: 0.98))
+                }
+            }
+        }
+    }
+}

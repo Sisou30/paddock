@@ -1,0 +1,266 @@
+import SwiftUI
+import WebKit
+import AVKit
+
+/// Direct plein écran : WebRTC (go2rtc intégré à Home Assistant, < 1 s) → HLS → image toutes les 2 s.
+struct CameraLiveView: View {
+    @Environment(HomeStore.self) private var store
+    @Environment(\.pal) private var pal
+    let camera: String
+    enum Mode: Equatable { case rtc, hls(URL), snapshot }
+    @State private var mode: Mode = .rtc
+    @State private var playing = false
+    @State private var muted = false
+    @State private var fallbackTask: Task<Void, Never>?
+
+    private var name: String { HomeConfig.cameras.first { $0.id == camera }?.name ?? store.e(camera)?.name ?? "Caméra" }
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            VStack(spacing: 14) {
+                HStack(spacing: 10) {
+                    Circle().fill(playing ? pal.coral : pal.text3).frame(width: 9, height: 9)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(name).font(.m(22, .bold)).foregroundStyle(.white)
+                        Text(status).font(.m(13, .semibold)).foregroundStyle(store.ringing && camera == HomeConfig.doorbellCamera ? pal.accent : Color(hex: 0x8C8379))
+                    }
+                    Spacer()
+                    if mode != .snapshot {
+                        Button { muted.toggle() } label: {
+                            HStack(spacing: 6) { Image(systemName: muted ? "speaker.slash.fill" : "speaker.wave.2.fill"); Text(muted ? "Son coupé" : "Son").font(.m(14, .bold)) }
+                                .foregroundStyle(muted ? .white : pal.onAccent).padding(.horizontal, 14).frame(height: 44)
+                                .background(muted ? Color(hex: 0x332E29) : pal.accent, in: Capsule())
+                        }.buttonStyle(PressStyle())
+                    }
+                    Button { store.liveCamera = nil } label: {
+                        Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
+                            .frame(width: 44, height: 44).background(Color(hex: 0x332E29), in: Circle())
+                    }.buttonStyle(PressStyle())
+                }
+                .padding(.horizontal, 18)
+                ZStack {
+                    // dernière image en attendant le flux
+                    RemoteImage(url: store.imageURL(store.e(camera)?.string("entity_picture")), contentMode: .fit)
+                    switch mode {
+                    case .rtc:
+                        if let p = store.webRTCParams {
+                            WebRTCPlayer(entity: camera, ws: p.ws, base: p.base, token: p.token, muted: muted) { ev in
+                                switch ev {
+                                case "playing": playing = true; fallbackTask?.cancel()
+                                case "muted": muted = true
+                                default: fallBack()
+                                }
+                            }
+                        }
+                    case .hls(let url):
+                        HLSPlayer(url: url, muted: muted) { ok in if ok { playing = true; fallbackTask?.cancel() } else { mode = .snapshot } }
+                    case .snapshot:
+                        SnapshotLoop(camera: camera)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .padding(.horizontal, 10)
+            }
+            .padding(.vertical, 8)
+        }
+        .preferredColorScheme(.dark)
+        .onAppear {
+            if store.webRTCParams == nil { fallBack() }
+            fallbackTask = Task { try? await Task.sleep(for: .seconds(9)); if !Task.isCancelled && !playing { fallBack() } }
+        }
+        .onDisappear { fallbackTask?.cancel() }
+    }
+
+    private var status: String {
+        let ring = store.ringing && camera == HomeConfig.doorbellCamera ? "On sonne · " : ""
+        switch mode {
+        case .rtc: return ring + (playing ? "En direct" : "Connexion au direct…")
+        case .hls: return ring + (playing ? "En direct · différé de quelques secondes" : "Connexion au direct…")
+        case .snapshot: return ring + "Image toutes les 2 s"
+        }
+    }
+
+    private func fallBack() {
+        guard case .rtc = mode else { if case .hls = mode { mode = .snapshot }; return }
+        playing = false
+        Task {
+            if let u = await store.hlsURL(camera) { mode = .hls(u) } else { mode = .snapshot }
+            fallbackTask = Task { try? await Task.sleep(for: .seconds(15)); if !Task.isCancelled && !playing { mode = .snapshot } }
+        }
+    }
+}
+
+/// Lecteur WebRTC : une petite page embarquée parle à l'API WebSocket de HA (camera/webrtc/offer).
+struct WebRTCPlayer: UIViewRepresentable {
+    let entity: String, ws: URL, base: URL, token: String
+    var muted: Bool
+    var onEvent: (String) -> Void
+
+    func makeCoordinator() -> Coord { Coord(onEvent: onEvent) }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let cfg = WKWebViewConfiguration()
+        cfg.allowsInlineMediaPlayback = true
+        cfg.mediaTypesRequiringUserActionForPlayback = []
+        cfg.userContentController.add(context.coordinator, name: "hm")
+        let v = WKWebView(frame: .zero, configuration: cfg)
+        v.isOpaque = false; v.backgroundColor = .clear; v.scrollView.isScrollEnabled = false
+        let args = try? JSONSerialization.data(withJSONObject: [ws.absoluteString, token, entity])
+        let html = Self.page.replacingOccurrences(of: "__ARGS__", with: String(decoding: args ?? Data("[]".utf8), as: UTF8.self))
+        v.loadHTMLString(html, baseURL: base)
+        context.coordinator.web = v
+        return v
+    }
+
+    func updateUIView(_ v: WKWebView, context: Context) {
+        context.coordinator.onEvent = onEvent
+        if context.coordinator.muted != muted {
+            context.coordinator.muted = muted
+            v.evaluateJavaScript("setMuted(\(muted))")
+        }
+    }
+
+    static func dismantleUIView(_ v: WKWebView, coordinator: Coord) {
+        v.evaluateJavaScript("stop()")
+        v.configuration.userContentController.removeScriptMessageHandler(forName: "hm")
+    }
+
+    final class Coord: NSObject, WKScriptMessageHandler {
+        var onEvent: (String) -> Void
+        var muted = false
+        weak var web: WKWebView?
+        init(onEvent: @escaping (String) -> Void) { self.onEvent = onEvent }
+        func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
+            if let s = m.body as? String { onEvent(s) }
+        }
+    }
+
+    static let page = """
+    <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+    <style>html,body{margin:0;height:100%;background:transparent}video{width:100%;height:100%;object-fit:contain}</style></head>
+    <body><video id="v" autoplay playsinline></video><script>
+    const [WS, TOKEN, ENT] = __ARGS__;
+    const post = s => window.webkit.messageHandlers.hm.postMessage(s);
+    const v = document.getElementById('v');
+    let ws, pc, id = 1, sid = null, done = false;
+    const pend = {}, early = [];
+    function setMuted(m) { v.muted = m; if (!m) v.play().catch(() => {}); }
+    function stop() { done = true; try { pc && pc.close(); } catch (e) {} try { ws && ws.close(); } catch (e) {} }
+    function fail() { if (!done) { done = true; post('error'); } }
+    function send(o) { o.id = id++; ws.send(JSON.stringify(o)); return o.id; }
+    function cand(c) { send({ type: 'camera/webrtc/candidate', entity_id: ENT, session_id: sid, candidate: c }); }
+    v.addEventListener('playing', () => post('playing'));
+    ws = new WebSocket(WS);
+    ws.onclose = () => { if (!done) fail(); };
+    ws.onmessage = async ev => {
+      const m = JSON.parse(ev.data);
+      if (m.type === 'auth_required') ws.send(JSON.stringify({ type: 'auth', access_token: TOKEN }));
+      else if (m.type === 'auth_invalid') fail();
+      else if (m.type === 'auth_ok') start();
+      else if (m.id && pend[m.id]) pend[m.id](m);
+    };
+    async function start() {
+      let conf = {};
+      await new Promise(r => { pend[send({ type: 'camera/webrtc/get_client_config', entity_id: ENT })] = m => { if (m.success && m.result) conf = m.result.configuration || {}; r(); }; });
+      pc = new RTCPeerConnection(conf);
+      pc.addTransceiver('video', { direction: 'recvonly' }); pc.addTransceiver('audio', { direction: 'recvonly' });
+      const ms = new MediaStream(); v.srcObject = ms;
+      pc.ontrack = e => { ms.addTrack(e.track); v.play().catch(() => { v.muted = true; post('muted'); v.play().catch(() => {}); }); };
+      pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) fail(); };
+      pc.onicecandidate = e => { if (!e.candidate) return; const c = e.candidate.toJSON(); sid ? cand(c) : early.push(c); };
+      const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+      const oid = send({ type: 'camera/webrtc/offer', entity_id: ENT, offer: offer.sdp });
+      pend[oid] = async m => {
+        if (m.type === 'result') { if (!m.success) fail(); return; }
+        const e = m.event || {};
+        if (e.type === 'session') { sid = e.session_id; early.splice(0).forEach(cand); }
+        else if (e.type === 'answer') await pc.setRemoteDescription({ type: 'answer', sdp: e.answer });
+        else if (e.type === 'candidate' && e.candidate) { try { await pc.addIceCandidate(typeof e.candidate === 'string' ? { candidate: e.candidate, sdpMLineIndex: 0 } : e.candidate); } catch (x) {} }
+        else if (e.type === 'error') fail();
+      };
+    }
+    </script></body></html>
+    """
+}
+
+/// Lecteur HLS natif (AVPlayer) sans commandes.
+struct HLSPlayer: UIViewRepresentable {
+    let url: URL
+    var muted: Bool
+    var onReady: (Bool) -> Void
+
+    final class PlayerView: UIView {
+        override class var layerClass: AnyClass { AVPlayerLayer.self }
+        var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+        var obs: NSKeyValueObservation?
+    }
+
+    func makeUIView(context: Context) -> PlayerView {
+        let v = PlayerView()
+        let p = AVPlayer(url: url)
+        p.automaticallyWaitsToMinimizeStalling = false
+        p.isMuted = muted
+        v.playerLayer.player = p
+        v.playerLayer.videoGravity = .resizeAspect
+        v.obs = p.observe(\.timeControlStatus) { pl, _ in
+            if pl.timeControlStatus == .playing { DispatchQueue.main.async { onReady(true) } }
+            if pl.currentItem?.status == .failed { DispatchQueue.main.async { onReady(false) } }
+        }
+        try? AVAudioSession.sharedInstance().setCategory(.playback)
+        p.play()
+        return v
+    }
+    func updateUIView(_ v: PlayerView, context: Context) { v.playerLayer.player?.isMuted = muted }
+    static func dismantleUIView(_ v: PlayerView, coordinator: ()) { v.playerLayer.player?.pause(); v.obs = nil }
+}
+
+/// Dernier recours : l'image de la caméra rafraîchie toutes les 2 s.
+struct SnapshotLoop: View {
+    @Environment(HomeStore.self) private var store
+    let camera: String
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 2)) { ctx in
+            let u = store.imageURL(store.e(camera)?.string("entity_picture"))?.busting("\(Int(ctx.date.timeIntervalSince1970))")
+            RemoteImage(url: u, contentMode: .fit)
+        }
+    }
+}
+
+/// Lecture d'un événement enregistré (vidéo si disponible, sinon image).
+struct EventPlayer: View {
+    @Environment(HomeStore.self) private var store
+    @Environment(\.pal) private var pal
+    let event: CamEvent
+    @State private var player: AVPlayer?
+    @State private var image: URL?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            SheetHeader(title: "\(event.kindLabel) · \(event.cameraName)",
+                        sub: event.date.formatted(.dateTime.weekday(.wide).day().month().hour().minute().locale(Fmt.fr)).capitalizedFirst)
+            ZStack {
+                RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.black)
+                if let player { VideoPlayer(player: player) }
+                else if let image { RemoteImage(url: image, contentMode: .fit) }
+                else { ProgressView().tint(pal.text2) }
+            }
+            .aspectRatio(16 / 10, contentMode: .fit)
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .padding(16)
+            if event.video == nil {
+                Text("Pas de vidéo enregistrée pour cette détection").font(.m(13, .medium)).foregroundStyle(pal.text2)
+            }
+            Spacer()
+        }
+        .task {
+            if let i = event.image { image = await store.resolveMedia(i) }
+            if let v = event.video, let u = await store.resolveMedia(v) {
+                try? AVAudioSession.sharedInstance().setCategory(.playback)
+                let p = AVPlayer(url: u); player = p; p.play()
+            }
+        }
+        .onDisappear { player?.pause() }
+    }
+}

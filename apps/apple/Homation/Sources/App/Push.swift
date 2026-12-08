@@ -1,0 +1,60 @@
+import UIKit
+import UserNotifications
+
+/// Notifications push (sonnette…) : enregistrement auprès du relais (HomeConfig.pushRelay, aucun par défaut) et ouverture du direct au toucher.
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    /// caméra à ouvrir quand on touche une notification (lue par RootView)
+    static var openCamera: ((String) -> Void)?
+    private static var pendingCamera: String?
+
+    func application(_ app: UIApplication, didFinishLaunchingWithOptions opts: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        let c = UNUserNotificationCenter.current()
+        c.delegate = self
+        // mode test (faux Home Assistant, captures du simulateur) : pas de notifications ni d'inscription au relais
+        if UserDefaults.standard.string(forKey: "debugToken") != nil { return true }
+        c.requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in
+            if ok { DispatchQueue.main.async { app.registerForRemoteNotifications() } }
+        }
+        return true
+    }
+
+    func application(_ app: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken token: Data) {
+        let hex = token.map { String(format: "%02x", $0) }.joined()
+        UserDefaults.standard.set(hex, forKey: "push.token")
+        Task { await Self.register(hex) }
+    }
+
+    func application(_ app: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        print("push: enregistrement impossible", error)
+    }
+
+    /// le relais garde la liste des iPhone à prévenir ; réessayé à chaque lancement (il peut être injoignable hors de la maison)
+    static func register(_ token: String) async {
+        guard !HomeConfig.pushRelay.isEmpty, let url = URL(string: HomeConfig.pushRelay + "/register") else { return }
+        var r = URLRequest(url: url, timeoutInterval: 5)
+        r.httpMethod = "POST"
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        #if DEBUG
+        let env = "sandbox"
+        #else
+        let env = "production"
+        #endif
+        r.httpBody = try? JSONSerialization.data(withJSONObject: ["token": token, "env": env, "name": UIDevice.current.name])
+        _ = try? await URLSession.shared.data(for: r)
+    }
+
+    static func flushPending() { if let c = pendingCamera { pendingCamera = nil; openCamera?(c) } }
+
+    // notification reçue app ouverte : on l'affiche quand même
+    func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .sound, .list]
+    }
+
+    // toucher la notification : ouvre le direct de la caméra concernée
+    func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse) async {
+        guard let cam = r.notification.request.content.userInfo["camera"] as? String else { return }
+        await MainActor.run {
+            if let open = Self.openCamera { open(cam) } else { Self.pendingCamera = cam }
+        }
+    }
+}

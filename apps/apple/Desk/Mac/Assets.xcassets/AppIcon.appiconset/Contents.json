@@ -1,0 +1,14 @@
+{
+  "info": {
+    "author": "xcode",
+    "version": 1
+  },
+  "images": [
+    {
+      "idiom": "universal",
+      "platform": "macos",
+      "size": "1024x1024",
+      "filename": "icon-mac-1024.png"
+    }
+  ]
+}

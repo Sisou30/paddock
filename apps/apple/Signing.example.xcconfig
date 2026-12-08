@@ -1,0 +1,2 @@
+// Copy to Signing.local.xcconfig and set your Apple Developer team (10 characters, Membership page of developer.apple.com).
+DEVELOPMENT_TEAM = XXXXXXXXXX

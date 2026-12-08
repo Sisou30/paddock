@@ -10,3 +10,12 @@ __pycache__/
 # private
 .env
 .pytest_cache/
+
+# Apple apps: the Xcode project is generated (cd apps/apple && xcodegen), builds stay out
+apps/apple/*.xcodeproj/
+apps/apple/build/
+apps/apple/Homation/Info.plist
+apps/apple/Widgets/Info.plist
+apps/apple/NotificationService/Info.plist
+xcuserdata/
+*.xcuserstate

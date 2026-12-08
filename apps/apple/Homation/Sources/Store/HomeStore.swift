@@ -1,0 +1,467 @@
+import Foundation
+import Observation
+import SwiftUI
+import WidgetKit
+
+@MainActor
+@Observable
+final class HomeStore {
+    // connexion
+    var conn: ConnState = .idle
+    var entities: [String: HAEntity] = [:]
+    var localURL: String { didSet { UserDefaults.standard.set(localURL, forKey: "ha.local") } }
+    var externalURL: String { didSet { UserDefaults.standard.set(externalURL, forKey: "ha.external") } }
+    var hasToken: Bool
+    var lastError: String?
+
+    // données chargées
+    var forecast: [DailyForecast] = []
+    var events: [CalEvent] = []
+    var energy: EnergyDay?
+    var playlist: Playlist?
+    var playlists: [PlaylistRef] = []
+    var playlistChoice: String = HomeConfig.playlistName
+    var pendingTrack: PendingTrack?
+    var speaker: String = HomeConfig.defaultSpeaker
+    var climSeries: [String: [SeriesPoint]] = [:]
+
+    // états locaux (commandes dont HA ne renvoie pas l'état)
+    var projectorOn = false
+    var screenDown = false
+
+    // caméras
+    var camEvents: [CamEvent] = []
+    var camEventsLoading = false
+    var camEventsLoadedAt: Date?
+    var liveCamera: String? {        // caméra ouverte en plein écran
+        didSet { if oldValue != nil && liveCamera == nil { camRefresh += 1 } }   // retour à la grille : nouvelles images
+    }
+    var camRefresh = 0
+    var ringAt: Date?                // dernière sonnerie reçue pendant que l'app est ouverte
+    var securityHeld: (mode: String, until: Date)?
+    @ObservationIgnored var mediaURLs: [String: (url: URL, exp: Date)] = [:]
+    @ObservationIgnored var lastRing: String?
+
+    // films (Plex, via le serveur de la maison ; réglages dans paddock.yaml)
+    var moviesCfg: MoviesCfg?
+    var movieSections: [String] = ["Films", "Animation", "Séries TV"]
+    var movieSection = "Films"
+    var movieView: MoviesView = .recent
+    var movies: [Movie] = []
+    var moviesLoading = false
+    var moviesError = false
+    @ObservationIgnored var moviesLoadedAt: Date?
+
+    // jeux (PS5, fiches RAWG / Wikipédia, listes)
+    var gameHistory: [(Date, String)] = []
+    var gameInfos: [String: GameInfo] = [:]
+    var gamePages: [Int: GamePage] = [:]
+    var gamePageFailed: Set<Int> = []
+    var shelves: GameShelves?
+    var shelvesError = false
+    var gameCovers: [String: URL] = [:]
+    var hasRawgKey = Keychain.get("rawg.key") != nil
+    var ps5Held: (power: ConsolePower, until: Date)?
+    @ObservationIgnored var gameLoading: Set<String> = []
+    @ObservationIgnored var gameMissed: [String: Date] = [:]
+    @ObservationIgnored var lastNowPlaying: String?
+
+    // automatisations : modes et horaires, tenus par l'intégration Paddock
+    var automations: [Automation] = []
+    var autoStatus: AutoStatus = .loading
+    var autoEditing: Automation?     // ouverte dans l'éditeur
+    var autoFilter: AutoDevice?      // Maison › Auto ne montre que celles de cet appareil
+
+    @ObservationIgnored let client = HAClient()
+    @ObservationIgnored private var refreshTask: Task<Void, Never>?
+
+    init() {
+        #if DEBUG
+        // tests simulateur : `-debugToken T -ha.local http://127.0.0.1:8765` (jamais compilé en Release)
+        if let t = UserDefaults.standard.string(forKey: "debugToken") { Keychain.set("ha.token", t) }
+        if let k = UserDefaults.standard.string(forKey: "debugRawgKey"), !k.isEmpty { Keychain.set("rawg.key", k) }
+        #endif
+        localURL = UserDefaults.standard.string(forKey: "ha.local") ?? HomeConfig.defaultURL
+        externalURL = UserDefaults.standard.string(forKey: "ha.external") ?? ""
+        hasToken = Keychain.get("ha.token") != nil
+        projectorOn = UserDefaults.standard.bool(forKey: "cine.projector")
+        screenDown = UserDefaults.standard.bool(forKey: "cine.screen")
+        client.onConnState = { [weak self] s in self?.conn = s }
+        client.onReady = { [weak self] list in
+            guard let self else { return }
+            var d: [String: HAEntity] = [:]
+            for e in list { d[e.id] = e }
+            self.entities = d
+            self.lastRing = d[HomeConfig.doorbellEvent]?.state
+            self.reloadAll()
+            Task { await self.subscribeAutomations() }
+        }
+        client.onStateChanged = { [weak self] id, e in
+            guard let self else { return }
+            self.entities[id] = e
+            if id == HomeConfig.doorbellEvent { self.doorbellChanged(e) }
+            if id == HomeConfig.PS5.nowPlaying || id == HomeConfig.PS5.console { self.gameEntityChanged(id) }
+        }
+        hasRawgKey = Keychain.get("rawg.key") != nil
+        loadGameCaches()
+    }
+
+    var isConfigured: Bool { hasToken && !localURL.isEmpty }
+
+    func start() {
+        let urls = [localURL, externalURL].map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.compactMap(URL.init(string:))
+        // partage avec les widgets (trousseau commun)
+        Keychain.migrateToShared("ha.token")
+        if Keychain.haURLs != urls { Keychain.haURLs = urls; WidgetCenter.shared.reloadAllTimelines() }
+        client.configure(urls: urls, token: Keychain.get("ha.token") ?? "")
+        refreshTask?.cancel()
+        refreshTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(300))
+                guard let self, self.conn == .connected else { continue }
+                await self.loadEnergy(); await self.loadEvents()
+            }
+        }
+    }
+
+    func saveSettings(local: String, external: String, token: String?) {
+        localURL = local; externalURL = external
+        if let token, !token.isEmpty { Keychain.set("ha.token", token); hasToken = true }
+        start()
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    func signOut() { Keychain.set("ha.token", nil); hasToken = false; client.stop(); conn = .idle; entities = [:] }
+
+    func resume() {
+        camRefresh += 1
+        if conn != .connected && conn != .connecting && isConfigured { client.restart() } else if conn == .connected { reloadAll() }
+    }
+
+    private func reloadAll() {
+        Task { await loadForecast() }
+        Task { await loadEvents() }
+        Task { await loadEnergy() }
+        Task { await loadPlaylist() }
+        Task { await loadGameHistory() }
+        Task { await loadPaddockConfig() }
+    }
+
+    // MARK: - lecture
+
+    func e(_ id: String) -> HAEntity? { entities[id] }
+    func isOn(_ id: String) -> Bool { entities[id]?.isOn ?? false }
+    func num(_ id: String) -> Double? { entities[id]?.number }
+    func avail(_ id: String) -> Bool { entities[id]?.available ?? false }
+    func imageURL(_ path: String?) -> URL? { client.absolute(path) }
+
+    // MARK: - actions
+
+    func call(_ domain: String, _ service: String, _ data: [String: Any] = [:]) {
+        Task {
+            do { _ = try await client.callService(domain, service, data); scheduleWidgetReload() }
+            catch { lastError = error.localizedDescription }
+        }
+    }
+
+    @ObservationIgnored private var widgetReload: Task<Void, Never>?
+    /// les widgets suivent les changements faits dans l'app (regroupés sur 3 s)
+    private func scheduleWidgetReload() {
+        widgetReload?.cancel()
+        widgetReload = Task { try? await Task.sleep(for: .seconds(3)); if !Task.isCancelled { WidgetCenter.shared.reloadAllTimelines() } }
+    }
+
+    /// couleur / température / intensité d'une lampe (Hue…)
+    func setLight(_ id: String, rgb: [Int]? = nil, kelvin: Int? = nil, pct: Double? = nil) {
+        var d: [String: Any] = ["entity_id": id]
+        var attrs: [String: Any] = [:]
+        if let rgb { d["rgb_color"] = rgb; attrs["rgb_color"] = rgb; attrs["color_mode"] = "rgb" }
+        if let kelvin { d["color_temp_kelvin"] = kelvin; attrs["color_temp_kelvin"] = kelvin; attrs["color_mode"] = "color_temp" }
+        if let pct { let p = Int(max(1, min(100, pct)).rounded()); d["brightness_pct"] = p; attrs["brightness"] = Double(p) * 2.55 }
+        optimistic(id, state: "on", attrs: attrs)
+        call("light", "turn_on", d)
+    }
+
+    /// change l'état affiché tout de suite, HA confirmera
+    func optimistic(_ id: String, state: String, attrs: [String: Any] = [:]) {
+        guard var x = entities[id] else { return }
+        x.state = state
+        for (k, v) in attrs { x.attributes[k] = v }
+        entities[id] = x
+    }
+
+    func toggleLight(_ id: String) {
+        let on = isOn(id)
+        optimistic(id, state: on ? "off" : "on")
+        call("light", on ? "turn_off" : "turn_on", ["entity_id": id])
+    }
+
+    func setBrightness(_ id: String, pct: Double) {
+        let p = Int(max(1, min(100, pct)).rounded())
+        optimistic(id, state: "on", attrs: ["brightness": Double(p) * 2.55])
+        call("light", "turn_on", ["entity_id": id, "brightness_pct": p])
+    }
+
+    func toggleSwitch(_ id: String) {
+        let on = isOn(id)
+        optimistic(id, state: on ? "off" : "on")
+        call("homeassistant", on ? "turn_off" : "turn_on", ["entity_id": id])
+    }
+
+    func allLightsOff() {
+        let ids = HomeConfig.lights.map(\.entity).filter { isOn($0) }
+        ids.forEach { optimistic($0, state: "off") }
+        if !ids.isEmpty { call("light", "turn_off", ["entity_id": ids]) }
+    }
+
+    func cover(_ ids: [String], _ cmd: String) {
+        let svc = ["up": "open_cover", "down": "close_cover", "stop": "stop_cover"][cmd] ?? "stop_cover"
+        call("cover", svc, ["entity_id": ids])
+    }
+    func coverPosition(_ id: String, _ pos: Int) {
+        optimistic(id, state: pos > 0 ? "open" : "closed", attrs: ["current_position": pos])
+        call("cover", "set_cover_position", ["entity_id": id, "position": pos])
+    }
+
+    func setProjector(_ on: Bool) {
+        projectorOn = on; UserDefaults.standard.set(on, forKey: "cine.projector")
+        call("script", "turn_on", ["entity_id": on ? HomeConfig.projectorOn : HomeConfig.projectorOff])
+    }
+    func screen(_ cmd: String) {
+        switch cmd {
+        case "down": screenDown = true; call("script", "turn_on", ["entity_id": HomeConfig.screenDown])
+        case "up": screenDown = false; call("script", "turn_on", ["entity_id": HomeConfig.screenUp])
+        default: call("script", "turn_off", ["entity_id": [HomeConfig.screenDown, HomeConfig.screenUp]])
+        }
+        UserDefaults.standard.set(screenDown, forKey: "cine.screen")
+    }
+    func toggleCinema() {
+        let on = isOn(HomeConfig.cinema)
+        optimistic(HomeConfig.cinema, state: on ? "off" : "on")
+        call("input_boolean", "toggle", ["entity_id": HomeConfig.cinema])
+        if !on { projectorOn = true; screenDown = true } else { projectorOn = false; screenDown = false }
+    }
+
+    func everythingOff() {
+        allLightsOff()
+        if isOn(HomeConfig.cinema) { toggleCinema() }
+        else {
+            if isOn(HomeConfig.amp) { toggleSwitch(HomeConfig.amp) }
+            if projectorOn { setProjector(false) }
+        }
+        if e(HomeConfig.media)?.state == "playing" { call("media_player", "media_pause", ["entity_id": HomeConfig.media]) }
+        if e(speaker)?.state == "playing" { call("media_player", "media_pause", ["entity_id": speaker]) }
+    }
+
+    func climate(hvac mode: String) { optimistic(HomeConfig.climate, state: mode); call("climate", "set_hvac_mode", ["entity_id": HomeConfig.climate, "hvac_mode": mode]) }
+    func climate(target t: Double) {
+        optimistic(HomeConfig.climate, state: e(HomeConfig.climate)?.state ?? "heat", attrs: ["temperature": t])
+        call("climate", "set_temperature", ["entity_id": HomeConfig.climate, "temperature": t])
+    }
+    func climate(preset p: String) {
+        optimistic(HomeConfig.climate, state: e(HomeConfig.climate)?.state ?? "heat", attrs: ["preset_mode": p])
+        call("climate", "set_preset_mode", ["entity_id": HomeConfig.climate, "preset_mode": p])
+    }
+
+    func gateToggle() {
+        let s = e(HomeConfig.gate)?.state ?? "closed"
+        call("cover", s == "closed" || s == "closing" ? "open_cover" : "close_cover", ["entity_id": HomeConfig.gate])
+    }
+
+    func vacuum(_ cmd: String, _ id: String = HomeConfig.vacuum) { call("vacuum", cmd, ["entity_id": id]) }
+    /// ROMO S : règle d'abord le mode s'il change, puis lance (toute la maison ou les pièces)
+    func startHouseVacuum(mode option: String?, rooms: [String]) {
+        Task {
+            if let option, option != e(HomeConfig.vacuumHouseMode)?.state {
+                optimistic(HomeConfig.vacuumHouseMode, state: option)
+                do { _ = try await client.callService("select", "select_option", ["entity_id": HomeConfig.vacuumHouseMode, "option": option]) }
+                catch { lastError = error.localizedDescription; return }
+            }
+            if rooms.isEmpty { vacuum("start", HomeConfig.vacuumHouse) } else { cleanRooms(rooms) }
+        }
+    }
+    /// nettoyage pièce par pièce (zones HA reliées aux pièces du robot)
+    func cleanRooms(_ areas: [String], _ id: String = HomeConfig.vacuumHouse) {
+        guard !areas.isEmpty else { return }
+        call("vacuum", "clean_area", ["entity_id": id, "cleaning_area_id": areas])
+    }
+
+    func remote(_ key: String) {
+        switch key {
+        case "power": call("remote", "toggle", ["entity_id": HomeConfig.remote])
+        case "mute": call("media_player", "volume_mute", ["entity_id": HomeConfig.media, "is_volume_muted": !(e(HomeConfig.media)?.bool("is_volume_muted") ?? false)])
+        default:
+            let k = ["ok": "select", "back": "menu", "vdown": "volume_down", "vup": "volume_up"][key] ?? key
+            call("remote", "send_command", ["entity_id": HomeConfig.remote, "command": k])
+        }
+    }
+
+    func media(_ id: String, _ svc: String, _ extra: [String: Any] = [:]) {
+        var d = extra; d["entity_id"] = id
+        call("media_player", svc, d)
+    }
+    func volume(_ id: String, _ v: Double) {
+        let x = max(0, min(1, v))
+        optimistic(id, state: e(id)?.state ?? "on", attrs: ["volume_level": x])
+        call("media_player", "volume_set", ["entity_id": id, "volume_level": x])
+    }
+
+    // MARK: - musique (Music Assistant)
+
+    func ensureGroup(_ id: String) async {
+        guard let sp = HomeConfig.speakers.first(where: { $0.entity == id }), !sp.members.isEmpty else { return }
+        let grp = e(id)?.strings("group_members") ?? []
+        if sp.members.allSatisfy(grp.contains) { return }
+        _ = try? await client.callService("media_player", "join", ["entity_id": id, "group_members": sp.members])
+    }
+
+    func play(from item: PlaylistItem) {
+        let items = playlist?.items ?? [item]
+        let i = items.firstIndex(of: item) ?? 0
+        let target = speaker
+        let p = PendingTrack(id: item.id, title: item.title, at: .now)
+        pendingTrack = p
+        Task { [weak self] in   // le retour « Lancement… » s'efface au plus tard après 25 s
+            try? await Task.sleep(for: .seconds(25))
+            if self?.pendingTrack == p { self?.pendingTrack = nil }
+        }
+        Task {
+            await ensureGroup(target)
+            do { _ = try await client.callService("music_assistant", "play_media", ["entity_id": target, "media_id": items[i...].map(\.id), "enqueue": "replace"]) }
+            catch { call("media_player", "play_media", ["entity_id": target, "media_content_id": item.id, "media_content_type": item.type]) }
+        }
+    }
+
+    func musicPlayPause() {
+        let s = e(speaker)?.state ?? "off"
+        // rien en cours : ▶ lance le 1er titre de la playlist affichée (même enceinte éteinte)
+        let off = ["off", "unavailable", "unknown", "standby"].contains(s)
+        if off || e(speaker)?.mediaTitle == nil, let first = playlist?.items.first { play(from: first); return }
+        if off { call("media_player", "turn_on", ["entity_id": speaker]); return }
+        if !["playing", "paused"].contains(s), let first = playlist?.items.first { play(from: first); return }
+        media(speaker, "media_play_pause")
+    }
+
+    func pickSpeaker(_ id: String) {
+        guard id != speaker else { return }
+        let from = speaker, wasPlaying = e(from)?.state == "playing"
+        speaker = id
+        Task {
+            await ensureGroup(id)
+            if wasPlaying { _ = try? await client.callService("music_assistant", "transfer_queue", ["entity_id": id, "source_player": from, "auto_play": true]) }
+        }
+    }
+
+    // MARK: - chargements
+
+    func loadForecast() async {
+        do {
+            let r = try await client.send(["type": "call_service", "domain": "weather", "service": "get_forecasts",
+                                           "target": ["entity_id": HomeConfig.weather], "service_data": ["type": "daily"], "return_response": true]) as? [String: Any]
+            let resp = (r?["response"] as? [String: Any])?[HomeConfig.weather] as? [String: Any]
+            let list = resp?["forecast"] as? [[String: Any]] ?? []
+            forecast = list.compactMap { f in
+                guard let d = HADate.parse(f["datetime"] as? String) else { return nil }
+                return DailyForecast(id: d, condition: f["condition"] as? String ?? "", high: (f["temperature"] as? NSNumber)?.doubleValue,
+                                     low: (f["templow"] as? NSNumber)?.doubleValue, precip: (f["precipitation"] as? NSNumber)?.doubleValue,
+                                     precipProb: (f["precipitation_probability"] as? NSNumber)?.doubleValue)
+            }
+        } catch { }
+    }
+
+    func loadEvents() async {
+        let d0 = Calendar.current.startOfDay(for: .now), d1 = d0.addingTimeInterval(15 * 86400)
+        var out: [CalEvent] = []
+        for cal in HomeConfig.calendars {
+            guard let r = try? await client.send(["type": "call_service", "domain": "calendar", "service": "get_events", "target": ["entity_id": cal],
+                                                  "service_data": ["start_date_time": HADate.iso(d0), "end_date_time": HADate.iso(d1)], "return_response": true]) as? [String: Any]
+            else { continue }
+            let list = (((r["response"] as? [String: Any])?[cal] as? [String: Any])?["events"] as? [[String: Any]]) ?? []
+            for x in list {
+                let s = x["start"] as? String ?? "", en = x["end"] as? String ?? ""
+                guard let ds = HADate.parse(s), let de = HADate.parse(en) else { continue }
+                out.append(CalEvent(summary: x["summary"] as? String ?? "", start: ds, end: de, allDay: s.count <= 10,
+                                    location: x["location"] as? String, description: x["description"] as? String))
+            }
+        }
+        events = out.sorted { $0.start < $1.start }
+    }
+
+    func loadEnergy() async {
+        let d0 = Calendar.current.startOfDay(for: .now)
+        let ids = [HomeConfig.solar, HomeConfig.grid, HomeConfig.green, HomeConfig.discharge, HomeConfig.charge]
+        guard let r = try? await client.send(["type": "recorder/statistics_during_period", "start_time": HADate.iso(d0), "statistic_ids": ids,
+                                              "period": "5minute", "types": ["change"], "units": ["energy": "kWh"]]) as? [String: Any] else { return }
+        func bins(_ id: String) -> [Double] {
+            var a = Array(repeating: 0.0, count: 48)
+            for p in (r[id] as? [[String: Any]]) ?? [] {
+                let t: Double
+                if let n = p["start"] as? NSNumber { t = n.doubleValue / 1000 } else if let d = HADate.parse(p["start"] as? String) { t = d.timeIntervalSince1970 } else { continue }
+                let i = Int((t - d0.timeIntervalSince1970) / 1800)
+                if (0..<48).contains(i), let c = (p["change"] as? NSNumber)?.doubleValue { a[i] += max(0, c) }
+            }
+            return a
+        }
+        let sol = bins(HomeConfig.solar), grid = bins(HomeConfig.grid), green = bins(HomeConfig.green), dis = bins(HomeConfig.discharge), chg = bins(HomeConfig.charge)
+        let S: ([Double]) -> Double = { $0.reduce(0, +) }
+        let used = S(green) + S(dis) + S(grid)
+        energy = EnergyDay(solar: sol, cons: (0..<48).map { grid[$0] + green[$0] + dis[$0] }, gridTotal: S(grid),
+                           autonomy: used > 0.05 ? (S(green) + S(dis)) / used * 100 : nil,
+                           selfUse: S(sol) > 0.05 ? min(100, (S(green) + S(chg)) / S(sol) * 100) : nil)
+    }
+
+    /// playlists automatiques de Music Assistant, masquées dans le sélecteur
+    static let autoPlaylists = ["500 random tracks", "all favorited tracks", "infinite mix", "random album", "random artist", "recently added tracks", "recently played tracks"]
+
+    func selectPlaylist(_ title: String) {
+        playlistChoice = title
+        Task { await loadPlaylist() }
+    }
+
+    func loadPlaylist() async {
+        let name = playlistChoice.lowercased()
+        do {
+            let all = try await client.send(["type": "media_player/browse_media", "entity_id": HomeConfig.defaultSpeaker,
+                                             "media_content_id": "playlists", "media_content_type": "playlists"]) as? [String: Any]
+            let kids = (all?["children"] as? [[String: Any]]) ?? []
+            playlists = kids.compactMap { c in
+                guard let t = c["title"] as? String, let id = c["media_content_id"] as? String,
+                      !Self.autoPlaylists.contains(where: { t.lowercased().hasPrefix($0) }) else { return nil }
+                return PlaylistRef(id: id, title: t, type: c["media_content_type"] as? String ?? "playlist")
+            }
+            guard let pl = kids.first(where: { ($0["title"] as? String ?? "").trimmingCharacters(in: .whitespaces).lowercased() == name }),
+                  let uri = pl["media_content_id"] as? String else { playlist = nil; return }
+            let r = try await client.send(["type": "media_player/browse_media", "entity_id": HomeConfig.defaultSpeaker,
+                                           "media_content_id": uri, "media_content_type": pl["media_content_type"] as? String ?? "playlist"]) as? [String: Any]
+            let items = ((r?["children"] as? [[String: Any]]) ?? []).filter { $0["can_play"] as? Bool != false }.prefix(80).compactMap { c -> PlaylistItem? in
+                guard let id = c["media_content_id"] as? String else { return nil }
+                return PlaylistItem(id: id, title: c["title"] as? String ?? "", type: c["media_content_type"] as? String ?? "music", thumb: c["thumbnail"] as? String)
+            }
+            playlist = Playlist(title: r?["title"] as? String ?? "Playlist", uri: uri, items: Array(items))
+        } catch { }
+    }
+
+    func loadClimate(_ ids: [String], range: ClimRange) async {
+        let start = Date().addingTimeInterval(-range.hours * 3600)
+        if range == .day {
+            guard let r = try? await client.send(["type": "history/history_during_period", "start_time": HADate.iso(start), "entity_ids": ids,
+                                                  "minimal_response": true, "no_attributes": true, "significant_changes_only": false]) as? [String: Any] else { return }
+            for id in ids {
+                climSeries[id + range.rawValue] = ((r[id] as? [[String: Any]]) ?? []).compactMap { p in
+                    let t = (p["lu"] as? NSNumber)?.doubleValue ?? (p["lc"] as? NSNumber)?.doubleValue ?? 0
+                    guard let v = Double(p["s"] as? String ?? ""), t > 0 else { return nil }
+                    return SeriesPoint(date: Date(timeIntervalSince1970: t), value: v)
+                }
+            }
+        } else {
+            guard let r = try? await client.send(["type": "recorder/statistics_during_period", "start_time": HADate.iso(start), "statistic_ids": ids,
+                                                  "period": range == .week ? "hour" : "day", "types": ["mean"]]) as? [String: Any] else { return }
+            for id in ids {
+                climSeries[id + range.rawValue] = ((r[id] as? [[String: Any]]) ?? []).compactMap { p in
+                    guard let s = (p["start"] as? NSNumber)?.doubleValue, let v = (p["mean"] as? NSNumber)?.doubleValue else { return nil }
+                    return SeriesPoint(date: Date(timeIntervalSince1970: s / 1000), value: v)
+                }
+            }
+        }
+    }
+}

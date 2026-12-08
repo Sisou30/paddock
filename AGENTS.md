@@ -48,6 +48,8 @@ apps/tablet/                 the app
   src/i18n/locales/*.json    every text of the interface, one file per language; en.json defines the keys
   src/i18n/index.ts          t(), plural forms, dates and numbers in the chosen language
   src/desktop.ts             the only file that knows about the desktop shell
+apps/apple/                  native apps in Swift (SwiftUI): iPhone with its widgets and notification extension, Apple TV, Mac.
+                             Not yet reading paddock.yaml: Shared/HomeConfig.swift holds the example home (see apps/apple/README.md)
 apps/desktop/                Tauri shell (Rust): a window around the tablet build, three commands, no UI code
 custom_components/paddock/   Home Assistant integration (Python): serves paddock.yaml to signed-in devices,
                              the paddock.assign_account service, the automations (schedules and modes) and the alarm:

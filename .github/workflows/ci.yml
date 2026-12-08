@@ -27,6 +27,24 @@ jobs:
         run: pnpm config:export --example && git diff --exit-code paddock.example.yaml
       - run: pnpm build
 
+  apple:
+    # the iPhone, Apple TV and Mac apps compile (no signing, no device)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: iPhone app, widgets and notification extension
+        working-directory: apps/apple
+        run: |
+          xcodegen
+          xcodebuild -project Homation.xcodeproj -scheme Homation -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build -quiet
+      - name: Mac app
+        working-directory: apps/apple
+        run: xcodebuild -project Homation.xcodeproj -scheme PaddockMac CODE_SIGNING_ALLOWED=NO build -quiet
+      - name: Apple TV app
+        working-directory: apps/apple
+        run: xcodebuild -project Homation.xcodeproj -scheme PaddockTV -sdk appletvsimulator -destination 'generic/platform=tvOS Simulator' CODE_SIGNING_ALLOWED=NO build -quiet
+
   integration:
     runs-on: ubuntu-latest
     steps:

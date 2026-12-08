@@ -1,0 +1,313 @@
+import SwiftUI
+
+enum VacuumText {
+    static func state(_ s: String) -> String {
+        ["docked": "À la base", "cleaning": "Nettoyage en cours", "returning": "Retour à la base", "paused": "En pause",
+         "idle": "En attente", "error": "Erreur", "unavailable": "Hors ligne"][s] ?? "Indisponible"
+    }
+}
+
+/// Modes du ROMO S vus comme « quoi × intensité » (voir `HomeConfig.vacuumOptions`).
+enum VacuumMode {
+    struct Choice: Equatable { var kind: String; var level: String }
+
+    static var preset: Choice { Choice(kind: HomeConfig.vacuumDefault.kind, level: HomeConfig.vacuumDefault.level) }
+
+    /// option du select → choix (nil si l'option n'est pas dans la grille)
+    static func choice(of option: String?) -> Choice? {
+        guard let option else { return nil }
+        for (kind, levels) in HomeConfig.vacuumOptions {
+            if let level = levels.first(where: { $0.value == option })?.key { return Choice(kind: kind, level: level) }
+        }
+        return nil
+    }
+
+    /// choix → option du select (nil si la combinaison n'existe pas ou que le robot ne la propose pas)
+    static func option(_ c: Choice, offered: [String]) -> String? {
+        guard let o = HomeConfig.vacuumOptions[c.kind]?[c.level], offered.isEmpty || offered.contains(o) else { return nil }
+        return o
+    }
+
+    /// garde un choix valide : intensité par défaut puis la première qui existe pour ce type
+    static func fix(_ c: Choice, offered: [String]) -> Choice {
+        if option(c, offered: offered) != nil { return c }
+        let levels = [HomeConfig.vacuumDefault.level] + HomeConfig.vacuumLevels.map(\.id)
+        if let l = levels.first(where: { option(Choice(kind: c.kind, level: $0), offered: offered) != nil }) { return Choice(kind: c.kind, level: l) }
+        return c
+    }
+}
+
+/// Onglet Maison › Ménage : le ROMO S pour la maison, le Xiaomi pour le bureau.
+struct CleaningScreen: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            HouseVacuumCard()
+            OfficeVacuumCard()
+        }
+        .padding(.top, 6)
+    }
+}
+
+/// DJI ROMO S : mode « quoi × intensité », pièces regroupées en zones (détail pièce par pièce sur demande).
+struct HouseVacuumCard: View {
+    @Environment(HomeStore.self) private var store
+    @Environment(\.pal) private var pal
+    @State private var rooms: Set<String> = []
+    /// mode préparé pour le prochain passage (nil = mode par défaut)
+    @State private var next: VacuumMode.Choice?
+    @State private var detail = false
+
+    var body: some View {
+        let v = store.e(HomeConfig.vacuumHouse)
+        let s = v?.state ?? "unavailable"
+        let busy = ["cleaning", "returning", "paused"].contains(s)
+        let mode = store.e(HomeConfig.vacuumHouseMode)
+        let offered = mode?.strings("options") ?? []
+        let err = store.e(HomeConfig.vacuumHouseError)?.state
+        // en cours de nettoyage : le mode réel du robot ; sinon celui préparé pour le prochain passage
+        let choice: VacuumMode.Choice? = busy ? VacuumMode.choice(of: mode?.state) : VacuumMode.fix(next ?? VacuumMode.preset, offered: offered)
+        let zone = HomeConfig.vacuumZones.first { Set($0.rooms) == rooms }
+        VStack(spacing: 8) {
+            Card(padding: 14) {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(spacing: 12) {
+                        IconCircle(symbol: "fan.fill", size: 50, bg: busy ? pal.accent : pal.control, fg: busy ? pal.onAccent : pal.text)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Maison").font(.m(13, .medium)).foregroundStyle(pal.text2)
+                            Text(VacuumText.state(s)).font(.m(20, .bold)).foregroundStyle(s == "error" ? pal.coralText : pal.text)
+                            if let err, err != "no_error", err != "unknown", err != "unavailable" {
+                                Text(err.replacingOccurrences(of: "_", with: " ").capitalizedFirst).font(.m(12, .semibold)).foregroundStyle(pal.coralText)
+                            }
+                        }
+                        Spacer()
+                    }
+                    // mode de nettoyage : quoi, puis intensité
+                    if let mode, mode.available, let choice {
+                        VStack(spacing: 6) {
+                            ChoiceRow(items: HomeConfig.vacuumKinds.map { ($0.id, $0.label, $0.symbol, true) }, selection: choice.kind) {
+                                setMode(VacuumMode.Choice(kind: $0, level: choice.level), busy: busy, offered: offered)
+                            }
+                            ChoiceRow(items: HomeConfig.vacuumLevels.map { l in
+                                (l.id, l.label, l.symbol, VacuumMode.option(VacuumMode.Choice(kind: choice.kind, level: l.id), offered: offered) != nil)
+                            }, selection: choice.level) {
+                                setMode(VacuumMode.Choice(kind: choice.kind, level: $0), busy: busy, offered: offered)
+                            }
+                        }
+                    }
+                    // pièces, regroupées en zones
+                    HStack {
+                        Text(rooms.isEmpty ? "Toucher une zone pour la choisir" : Fmt.plural(rooms.count, "pièce choisie", "pièces choisies"))
+                            .font(.m(13, .bold)).foregroundStyle(pal.text2).lineLimit(1).minimumScaleFactor(0.85)
+                        Spacer()
+                        if !rooms.isEmpty {
+                            SmallButton(title: "Effacer", active: false) { rooms = [] }
+                        }
+                        SmallButton(title: "Détail", symbol: detail ? "chevron.up" : "chevron.down", active: detail) {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { detail.toggle() }
+                        }
+                    }
+                    if detail {
+                        VStack(alignment: .leading, spacing: 12) {
+                            ForEach(HomeConfig.vacuumZones, id: \.id) { z in
+                                VStack(alignment: .leading, spacing: 6) {
+                                    ZoneButton(zone: z, rooms: rooms, compact: true) { toggleZone(z.rooms) }
+                                    FlowLayout(spacing: 6) {
+                                        ForEach(z.rooms, id: \.self) { area in
+                                            let on = rooms.contains(area)
+                                            Button { if on { rooms.remove(area) } else { rooms.insert(area) } } label: {
+                                                Text(roomName(area)).font(.m(13, .bold)).foregroundStyle(on ? pal.onAccent : pal.text)
+                                                    .padding(.horizontal, 12).frame(height: 36).background(on ? pal.accent : pal.control, in: Capsule())
+                                            }.buttonStyle(PressStyle(scale: 0.94))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        HStack(spacing: 8) {
+                            ForEach(HomeConfig.vacuumZones, id: \.id) { z in
+                                ZoneButton(zone: z, rooms: rooms, compact: false) { toggleZone(z.rooms) }
+                            }
+                        }
+                    }
+                }
+            }
+            let title = rooms.isEmpty ? "Nettoyer toute la maison" : zone.map { "Nettoyer \($0.name.lowercased())" } ?? "Nettoyer \(Fmt.plural(rooms.count, "pièce", "pièces"))"
+            VacuumAction(icon: "play.fill", title: title, primary: !rooms.isEmpty || !busy, enabled: s != "unavailable" && (!rooms.isEmpty || s != "cleaning")) {
+                let order = HomeConfig.vacuumRooms.map(\.area).filter { rooms.contains($0) }
+                let option = busy ? nil : choice.flatMap { VacuumMode.option($0, offered: offered) }
+                store.startHouseVacuum(mode: option, rooms: order)
+                rooms = []; next = nil
+            }
+            HStack(spacing: 8) {
+                VacuumAction(icon: "pause.fill", title: "Pause", primary: false, enabled: s == "cleaning") { store.vacuum("pause", HomeConfig.vacuumHouse) }
+                VacuumAction(icon: "house.fill", title: "À la base", primary: false, enabled: s != "docked" && s != "unavailable") { store.vacuum("return_to_base", HomeConfig.vacuumHouse) }
+            }
+        }
+    }
+
+    private func roomName(_ area: String) -> String { HomeConfig.vacuumRooms.first { $0.area == area }?.name ?? area }
+
+    /// toute la zone, ou rien si elle l'était déjà
+    private func toggleZone(_ zoneRooms: [String]) {
+        if zoneRooms.allSatisfy(rooms.contains) { rooms.subtract(zoneRooms) } else { rooms.formUnion(zoneRooms) }
+    }
+
+    /// robot à la base : préparé pour le prochain passage ; en cours : envoyé tout de suite
+    private func setMode(_ c: VacuumMode.Choice, busy: Bool, offered: [String]) {
+        let fixed = VacuumMode.fix(c, offered: offered)
+        guard busy else { next = fixed; return }
+        guard let o = VacuumMode.option(fixed, offered: offered), o != store.e(HomeConfig.vacuumHouseMode)?.state else { return }
+        store.optimistic(HomeConfig.vacuumHouseMode, state: o)
+        store.call("select", "select_option", ["entity_id": HomeConfig.vacuumHouseMode, "option": o])
+    }
+}
+
+/// Une ligne de choix (icône au-dessus du libellé), pastille jaune sur le choix courant.
+struct ChoiceRow: View {
+    @Environment(\.pal) private var pal
+    let items: [(key: String, label: String, symbol: String, enabled: Bool)]
+    let selection: String
+    let onSelect: (String) -> Void
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(items, id: \.key) { it in
+                let a = it.key == selection
+                Button { onSelect(it.key) } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: it.symbol).font(.system(size: 14, weight: .bold))
+                        Text(it.label).font(.m(12, .bold)).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .foregroundStyle(a ? pal.onAccent : pal.text2)
+                    .frame(maxWidth: .infinity).frame(height: 50)
+                    .background { if a { RoundedRectangle(cornerRadius: 16, style: .continuous).fill(pal.accent) } }
+                    .contentShape(Rectangle())
+                    .opacity(it.enabled ? 1 : 0.35)
+                }
+                .buttonStyle(PressStyle())
+                .disabled(!it.enabled)
+            }
+        }
+        .padding(4).background(pal.seg, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: selection)
+    }
+}
+
+/// Zone de pièces : jaune si entière, cerclée si en partie.
+struct ZoneButton: View {
+    @Environment(\.pal) private var pal
+    let zone: (id: String, name: String, symbol: String, rooms: [String])
+    let rooms: Set<String>
+    let compact: Bool
+    let action: () -> Void
+    var body: some View {
+        let n = zone.rooms.filter(rooms.contains).count
+        let all = n == zone.rooms.count, some = n > 0 && !all
+        let count = some ? "\(n) sur \(zone.rooms.count)" : Fmt.plural(zone.rooms.count, "pièce", "pièces")
+        Button(action: action) {
+            Group {
+                if compact {
+                    HStack(spacing: 10) {
+                        IconCircle(symbol: zone.symbol, size: 32, bg: all || some ? (all ? pal.onAccent : pal.accent) : pal.surface, fg: all ? pal.accent : some ? pal.onAccent : pal.text2)
+                        Text(zone.name).font(.m(14, .bold))
+                        Text(count).font(.m(12, .semibold)).opacity(0.7)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 8).frame(height: 44)
+                } else {
+                    VStack(alignment: .leading, spacing: 8) {
+                        IconCircle(symbol: zone.symbol, size: 36, bg: all ? pal.onAccent : some ? pal.accent : pal.surface, fg: all ? pal.accent : some ? pal.onAccent : pal.text2)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(zone.name).font(.m(14, .bold)).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+                            Text(count).font(.m(12, .semibold)).foregroundStyle(all ? pal.onAccent.opacity(0.75) : some ? pal.accentText : pal.text3)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(10).frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
+                }
+            }
+            .foregroundStyle(all ? pal.onAccent : pal.text)
+            .background(all ? pal.accent : pal.control, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(some ? pal.accent : .clear, lineWidth: 2))
+        }
+        .buttonStyle(PressStyle(scale: 0.97))
+    }
+}
+
+/// Petit bouton pilule (Effacer, Détail).
+struct SmallButton: View {
+    @Environment(\.pal) private var pal
+    let title: String
+    var symbol: String? = nil
+    let active: Bool
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 3) {
+                Text(title).font(.m(12, .bold))
+                if let symbol { Image(systemName: symbol).font(.system(size: 9, weight: .bold)) }
+            }
+            .foregroundStyle(active ? pal.bg : pal.text)
+            .padding(.horizontal, 11).frame(height: 30)
+            .background(active ? pal.text : pal.control, in: Capsule())
+        }
+        .buttonStyle(PressStyle(scale: 0.94))
+    }
+}
+
+/// Xiaomi du bureau (simple : démarrer, pause, base).
+struct OfficeVacuumCard: View {
+    @Environment(HomeStore.self) private var store
+    @Environment(\.pal) private var pal
+    var body: some View {
+        let v = store.e(HomeConfig.vacuum)
+        let s = v?.state ?? "unavailable"
+        let batt = v?.double("battery_level") ?? store.e(HomeConfig.vacuumBattery)?.number
+        // Xiaomi Home n'expose pas « pause » pour ce modèle : on arrête à la place
+        let canPause = ((v?.int("supported_features") ?? 0) & 4) != 0
+        VStack(spacing: 8) {
+            Card(padding: 14) {
+                VStack(spacing: 14) {
+                    HStack(spacing: 12) {
+                        IconCircle(symbol: "fan.fill", size: 50, bg: s == "cleaning" ? pal.accent : pal.control, fg: s == "cleaning" ? pal.onAccent : pal.text)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Bureau").font(.m(13, .medium)).foregroundStyle(pal.text2)
+                            Text(VacuumText.state(s)).font(.m(20, .bold)).foregroundStyle(s == "error" || s == "unavailable" ? pal.coralText : pal.text)
+                        }
+                        Spacer()
+                    }
+                    if let batt {
+                        VStack(spacing: 6) {
+                            HStack { Text("Batterie"); Spacer(); Text("\(Int(batt)) %").font(.m(13, .bold)).foregroundStyle(pal.text) }
+                                .font(.m(13, .medium)).foregroundStyle(pal.text2)
+                            Bar(value: batt / 100, color: pal.green, height: 10)
+                        }
+                    }
+                }
+            }
+            HStack(spacing: 8) {
+                VacuumAction(icon: "play.fill", title: "Démarrer", primary: s != "cleaning", enabled: s != "cleaning" && s != "unavailable") { store.vacuum("start") }
+                VacuumAction(icon: canPause ? "pause.fill" : "stop.fill", title: canPause ? "Pause" : "Stop", primary: false, enabled: s == "cleaning") { store.vacuum(canPause ? "pause" : "stop") }
+                VacuumAction(icon: "house.fill", title: "Base", primary: false, enabled: s != "docked" && s != "unavailable") { store.vacuum("return_to_base") }
+            }
+        }
+    }
+}
+
+struct VacuumAction: View {
+    @Environment(\.pal) private var pal
+    let icon: String, title: String
+    let primary: Bool, enabled: Bool
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) { Image(systemName: icon).font(.system(size: 13, weight: .bold)); Text(title).font(.m(15, .bold)).lineLimit(1).minimumScaleFactor(0.8) }
+                .foregroundStyle(primary ? pal.bg : pal.text)
+                .frame(maxWidth: .infinity).frame(height: 52)
+                .background(primary ? pal.text : pal.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .opacity(enabled ? 1 : 0.4)
+        }
+        .buttonStyle(PressStyle(scale: 0.98))
+        .disabled(!enabled)
+    }
+}

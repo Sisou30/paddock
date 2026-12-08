@@ -81,6 +81,13 @@ export const RULES: Rule[] = [
     advice: 'an e-mail address: use name@example.com',
   },
   {
+    name: 'Apple team',
+    // a setting whose name ends in TEAM or TEAM_ID, followed by the ten characters that name an Apple Developer account
+    pattern: /\b[A-Z_]*TEAM(?:_ID)?["']?\s*[:=,]\s*["']?[A-Z0-9]{10}\b/g,
+    fine: (match) => /X{10}$/.test(match),
+    advice: 'an Apple Developer team: it goes in apps/apple/Signing.local.xcconfig',
+  },
+  {
     name: 'folder of a computer',
     pattern: /(?:\/Users\/|\/home\/)[A-Za-z0-9._-]+\/|\b[A-Za-z]:\\Users\\[^\\\s]+\\/g,
     advice: "a folder of somebody's computer: write the path from the repository, or ~/…",
@@ -131,12 +138,15 @@ function selfTest(): string[] {
     ['home network address', ['100', '101', '12', '7'].join('.')],
     ['local host name', j('http://', 'nas-garage', '.local', ':8096')],
     ['e-mail address', j('first.last', '@', 'mailbox.fr')],
+    ['Apple team', j('DEVELOPMENT_', 'TEAM', ' = ', 'AB12CD34EF')],
     ['folder of a computer', j('/Us', 'ers/', 'somebody', '/Projects/')],
     ['folder of a computer', j('/ho', 'me/', 'somebody', '/paddock/')],
   ]
   const left: string[] = [
     ...EXAMPLE_ADDRESSES.map((a) => `http://${a}:8123`),
     'http://homeassistant.local:8123',
+    'DEVELOPMENT_TEAM = XXXXXXXXXX',
+    'DEVELOPMENT_TEAM =',
     'HA_HOST=root@homeassistant.local',
     'paduction@users.noreply.github.com',
     'icons/128x128@2x.png',
@@ -148,9 +158,9 @@ function selfTest(): string[] {
   const problems: string[] = []
   for (const [rule, sample] of caught) if (!scan(sample).some((f) => f.rule === rule)) problems.push(`"${rule}" no longer catches its sample`)
   for (const sample of left) for (const f of scan(sample)) problems.push(`"${f.rule}" wrongly refuses: ${sample}`)
-  for (const path of ['paddock.yaml', 'tools/deploy.local.env', 'server/plex-info/.env', 'keys/AuthKey.p8'])
+  for (const path of ['paddock.yaml', 'tools/deploy.local.env', 'server/plex-info/.env', 'keys/AuthKey.p8', 'apps/apple/Signing.local.xcconfig'])
     if (!privateFile(path)) problems.push(`${path} should be refused as a file`)
-  for (const path of ['paddock.example.yaml', 'server/plex-info/.env.example', 'tools/deploy.example.env'])
+  for (const path of ['paddock.example.yaml', 'server/plex-info/.env.example', 'tools/deploy.example.env', 'apps/apple/Signing.example.xcconfig', 'apps/apple/Signing.xcconfig'])
     if (privateFile(path)) problems.push(`${path} should be accepted as a file`)
   return problems
 }
