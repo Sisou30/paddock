@@ -204,7 +204,9 @@ final class HomeStore {
     }
 
     func saveSettings(local: String, external: String, token: String?) {
-        localURL = local; externalURL = external
+        // only scheme, host and port: an address pasted from a browser keeps its page otherwise
+        localURL = HALogin.clean(local) ?? local; externalURL = HALogin.clean(external) ?? ""
+
         if let token, !token.isEmpty { Keychain.set("ha.token", token); hasToken = true }
         if demo { demo = false; automations = []; HomeConfig.unload(); HomeConfig.restore(); configVersion += 1 }
         configProblem = nil

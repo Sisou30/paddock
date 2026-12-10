@@ -16,11 +16,12 @@ struct HALogin {
     }
 
     enum Failure: LocalizedError {
-        case badURL, unreachable, refused(String), badResponse
+        /// `unreachable`: why, in words, and what to try (see `explain`)
+        case badURL, unreachable(String), refused(String), badResponse
         var errorDescription: String? {
             switch self {
-            case .badURL: "Adresse de Home Assistant invalide"
-            case .unreachable: "Home Assistant injoignable à cette adresse"
+            case .badURL: "Adresse de Home Assistant invalide : par exemple http://192.168.1.20:8123"
+            case .unreachable(let why): why
             case .refused(let m): m
             case .badResponse: "Réponse inattendue de Home Assistant"
             }
@@ -30,8 +31,54 @@ struct HALogin {
     let base: URL
 
     init(_ address: String) throws {
-        guard let u = URL(string: address.trimmingCharacters(in: .whitespaces)), u.scheme?.hasPrefix("http") == true, u.host != nil else { throw Failure.badURL }
+        guard let clean = Self.clean(address), let u = URL(string: clean) else { throw Failure.badURL }
         base = u
+    }
+
+    /// The address as people type or paste it → scheme, host and port only.
+    /// "192.168.1.20:8123" → "http://192.168.1.20:8123"; "http://homeassistant.local:8123/lovelace/0" → "http://homeassistant.local:8123".
+    static func clean(_ address: String) -> String? {
+        var a = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !a.isEmpty else { return nil }
+        let lower = a.lowercased()
+        if !lower.hasPrefix("http://") && !lower.hasPrefix("https://") { a = "http://" + a }
+        guard var c = URLComponents(string: a), let host = c.host, !host.isEmpty else { return nil }
+        c.scheme = c.scheme?.lowercased(); c.path = ""; c.query = nil; c.fragment = nil; c.user = nil; c.password = nil
+        return c.url?.absoluteString
+    }
+
+    /// On the home network: an address iOS only reaches once the person has allowed "Local network" for the app.
+    var isLocal: Bool {
+        guard let h = base.host?.lowercased() else { return false }
+        if h.hasSuffix(".local") || !h.contains(".") { return true }
+        let p = h.split(separator: ".").compactMap { Int($0) }
+        guard p.count == 4 else { return false }
+        return p[0] == 10 || (p[0] == 172 && (16...31).contains(p[1])) || (p[0] == 192 && p[1] == 168) || (p[0] == 169 && p[1] == 254)
+    }
+
+    /// What went wrong on the way to Home Assistant, in words a person can act on.
+    func explain(_ error: Error) -> String {
+        let host = base.host ?? ""
+        let where_ = base.port.map { "\(host):\($0)" } ?? host
+        guard let e = error as? URLError else { return "Home Assistant injoignable à \(where_)" }
+        let text = "\(e)"
+        if text.contains("Local network prohibited") || (e.code == .notConnectedToInternet && isLocal) {
+            return "Paddock n'a pas accès au réseau local. Autorise-le dans Réglages › Paddock › Réseau local, puis réessaie."
+        }
+        switch e.code {
+        case .cannotFindHost, .dnsLookupFailed:
+            return "Adresse introuvable : \(host). Essaie l'adresse IP de Home Assistant, par exemple http://192.168.1.20:8123."
+        case .appTransportSecurityRequiresSecureConnection:
+            return "En dehors du réseau de la maison, l'adresse doit commencer par https://."
+        case .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasBadDate, .serverCertificateNotYetValid, .serverCertificateHasUnknownRoot:
+            return "Le certificat https de \(host) n'est pas reconnu par l'iPhone. Utilise l'adresse http:// du réseau local, ou un certificat valide."
+        case .timedOut, .cannotConnectToHost, .networkConnectionLost:
+            return "Home Assistant ne répond pas à \(where_). Vérifie le port (8123 en général) et que l'iPhone est sur le Wi-Fi de la maison."
+        case .notConnectedToInternet:
+            return "Pas de connexion réseau."
+        default:
+            return "Home Assistant injoignable à \(where_) (\(e.code.rawValue))."
+        }
     }
 
     func start() async throws -> Step {
@@ -129,8 +176,14 @@ struct HALogin {
         return obj
     }
 
+    /// The very first request to the home network makes iOS ask for "Local network" and fails while it asks:
+    /// a failed local request is tried once more a moment later, by when the person has usually answered.
     private func data(_ r: URLRequest) async throws -> (Data, URLResponse) {
-        do { return try await URLSession.shared.data(for: r) } catch { throw Failure.unreachable }
+        do { return try await URLSession.shared.data(for: r) } catch {
+            guard isLocal, (error as? URLError)?.code != .cancelled else { throw Failure.unreachable(explain(error)) }
+            try? await Task.sleep(for: .seconds(2))
+            do { return try await URLSession.shared.data(for: r) } catch { throw Failure.unreachable(explain(error)) }
+        }
     }
 
     private func step(_ j: [String: Any]) throws -> Step {

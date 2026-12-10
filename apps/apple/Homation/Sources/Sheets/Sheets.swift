@@ -305,11 +305,15 @@ struct SettingsSheet: View {
     /// Le premier des deux serveurs qui répond : à la maison, sinon de l'extérieur. Le parcours continue avec lui.
     private func reach() async throws -> (HALogin, HALogin.Step) {
         let addresses = [local, external].map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        var first: Error?   // the home address says best what is wrong
         for address in addresses {
             let server = try HALogin(address)
-            do { return (server, try await server.start()) } catch HALogin.Failure.unreachable { continue }
+            do { return (server, try await server.start()) } catch let e as HALogin.Failure {
+                guard case .unreachable = e else { throw e }
+                if first == nil { first = e }
+            }
         }
-        throw HALogin.Failure.unreachable
+        throw first ?? HALogin.Failure.badURL
     }
 
     private func restart() { login = nil; flowID = nil; code = ""; password = "" }
