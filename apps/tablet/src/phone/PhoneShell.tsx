@@ -16,6 +16,7 @@ import { MovieOverlays } from '../widgets/MovieOverlays'
 import { PresenceWidget } from '../widgets/PresenceWidget'
 import { SidebarOverlays } from '../widgets/SidebarOverlays'
 import { HeatingZoneOverlay } from '../widgets/HeatingWidgets'
+import { LightOverlay } from '../widgets/LightWidget'
 import { PhoneHome } from './PhoneHome'
 import styles from './PhoneShell.module.css'
 
@@ -109,6 +110,7 @@ export function PhoneShell() {
       </div>
       <SidebarOverlays />
       <HeatingZoneOverlay />
+      <LightOverlay />
       <CameraOverlays />
       <MovieOverlays />
       <AutomationOverlays />

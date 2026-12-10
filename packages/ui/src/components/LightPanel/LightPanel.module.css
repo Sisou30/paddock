@@ -1,0 +1,247 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 22px 24px 26px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.iconCircle {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  background: var(--pd-control);
+  color: var(--pd-text-2);
+  display: grid;
+  place-items: center;
+  transition: background 0.25s;
+}
+
+.iconCircle[data-on] {
+  background: var(--tint);
+  color: var(--pd-on-accent);
+}
+
+.heading {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.heading h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.status {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pd-text-2);
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+}
+
+/* ---- Brightness: a wide bar, tinted with the lamp's colour ---- */
+.bar {
+  position: relative;
+  flex: 1;
+  height: 84px;
+  border-radius: 28px;
+  overflow: hidden;
+  background: var(--pd-surface);
+  touch-action: none;
+  cursor: pointer;
+}
+
+.barFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 28px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tint) 60%, transparent), var(--tint));
+  transition: width 0.12s, opacity 0.2s;
+}
+
+.barIcon,
+.barValue {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--pd-text);
+  mix-blend-mode: normal;
+}
+
+.barIcon {
+  left: 22px;
+}
+
+.barValue {
+  right: 24px;
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.power {
+  flex: none;
+  min-width: 84px;
+  height: 84px;
+  padding: 0 22px;
+  border-radius: 28px;
+  background: var(--pd-surface);
+  color: var(--pd-text-2);
+  font-size: 17px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.row:has(.power:only-child) .power {
+  flex: 1;
+}
+
+.lit {
+  background: var(--pd-accent);
+  color: var(--pd-on-accent);
+}
+
+.power:active,
+.white:active,
+.color:active {
+  transform: scale(0.94);
+}
+
+/* ---- Whites and colours ---- */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--pd-text-2);
+}
+
+.whites {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.white {
+  height: 96px;
+  border-radius: 22px;
+  background: var(--pd-surface);
+  color: var(--pd-text-2);
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.swatch,
+.dot {
+  border-radius: 999px;
+  box-shadow: 0 0 0 3px transparent;
+  transition: box-shadow 0.2s;
+}
+
+.swatch {
+  width: 36px;
+  height: 36px;
+}
+
+.white[aria-pressed='true'] .swatch,
+.color[aria-pressed='true'] .dot {
+  box-shadow: 0 0 0 3px var(--pd-bg), 0 0 0 6px var(--pd-text);
+}
+
+.colors {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+}
+
+.color {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+
+.dot {
+  width: 50px;
+  height: 50px;
+}
+
+.colorName {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--pd-text-2);
+}
+
+/* every hue: slide and lift */
+.hues {
+  position: relative;
+  height: 52px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+  touch-action: none;
+  cursor: pointer;
+}
+
+.hueKnob {
+  position: absolute;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 4px var(--pd-bg), 0 6px 18px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .panel {
+  padding: 18px 16px 28px;
+  gap: 16px;
+}
+
+:global([data-pd-layout='phone']) .bar,
+:global([data-pd-layout='phone']) .power {
+  height: 72px;
+  border-radius: 24px;
+}
+
+:global([data-pd-layout='phone']) .power {
+  min-width: 72px;
+}
+
+:global([data-pd-layout='phone']) .colors {
+  grid-template-columns: repeat(4, 1fr);
+  row-gap: 10px;
+}
+
+:global([data-pd-layout='phone']) .white {
+  height: 84px;
+  font-size: 13px;
+}

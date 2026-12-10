@@ -58,6 +58,59 @@
   --status: var(--pd-coral-text);
 }
 
+/* ---- Held still: a wave from the finger, the border lights up (LightTile.tsx draws them) ---- */
+.tile {
+  --hold-paint: var(--pd-accent);
+}
+
+/* the spectrum, for a lamp that takes any colour */
+.rainbow {
+  --hold-paint: conic-gradient(#ff453a, #ff9f0a, #ffd60a, #32d74b, #64d2ff, #0a84ff, #bf5af2, #ff375f, #ff453a);
+}
+
+/* a disc sized to reach the farthest corner, grown from the finger with transform only */
+.wave {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.wave::before,
+.wave::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--hold-paint);
+}
+
+.wave::before {
+  opacity: 0.28;
+}
+
+/* its rim */
+.wave::after {
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  opacity: 0.85;
+}
+
+/* the border of the tile */
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 3px;
+  pointer-events: none;
+  opacity: 0;
+  background: var(--hold-paint);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
 /* Brightness fill, from the left */
 .fill {
   position: absolute;

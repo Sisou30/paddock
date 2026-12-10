@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allOffCall, brightnessCall, countLit, displayedLevel, toggleCall, toLight } from './lights'
+import { allOffCall, brightnessCall, colorCall, countLit, displayedLevel, hasTints, hueToRgb, sameColor, sameWhite, toggleCall, toLight, whiteCall } from './lights'
 import type { HassEntity } from '../ha/types'
 
 const cfg = { id: 'desk', entity: 'light.desk', name: 'Desk', room: 'Office', icon: 'table_lamp' }
@@ -60,5 +60,38 @@ describe('lights', () => {
     const off = toLight({ ...cfg, id: 'b', entity: 'light.b' }, entity('off'))
     expect(allOffCall([on, off])?.target).toEqual(['light.desk'])
     expect(allOffCall([off])).toBeNull()
+  })
+
+  it('knows a colour lamp, a lamp of whites, and one with neither', () => {
+    const hue = toLight(cfg, entity('on', { supported_color_modes: ['color_temp', 'xy'], color_mode: 'xy', rgb_color: [255, 40, 30] }))
+    expect(hue).toMatchObject({ color: true, whites: true, rgb: [255, 40, 30], kelvin: null })
+    expect(hasTints(hue)).toBe(true)
+    const white = toLight(cfg, entity('on', { supported_color_modes: ['color_temp'], color_mode: 'color_temp', color_temp_kelvin: 2700 }))
+    expect(white).toMatchObject({ color: false, whites: true, kelvin: 2700 })
+    const plain = toLight(cfg, entity('on', { supported_color_modes: ['brightness'] }))
+    expect(hasTints(plain)).toBe(false)
+    // a switch never has colours, whatever its attributes say
+    expect(hasTints(toLight({ ...cfg, entity: 'switch.cellar' }, entity('on', { supported_color_modes: ['rgb'] })))).toBe(false)
+  })
+
+  it('sets a colour or a white with the light service', () => {
+    const lamp = toLight(cfg, entity('on', { supported_color_modes: ['rgb', 'color_temp'] }))
+    expect(colorCall(lamp, [300, 12.4, -5])).toEqual({ domain: 'light', service: 'turn_on', target: 'light.desk', data: { rgb_color: [255, 12, 0] } })
+    expect(whiteCall(lamp, 2700.4)).toEqual({ domain: 'light', service: 'turn_on', target: 'light.desk', data: { color_temp_kelvin: 2700 } })
+  })
+
+  it('tells which preset is the current one', () => {
+    expect(sameColor([250, 50, 20], [255, 40, 30])).toBe(true)
+    expect(sameColor([40, 90, 255], [255, 40, 30])).toBe(false)
+    expect(sameColor(null, [255, 40, 30])).toBe(false)
+    expect(sameWhite(2850, 2700)).toBe(true)
+    expect(sameWhite(null, 2700)).toBe(false)
+  })
+
+  it('turns a hue into a full colour', () => {
+    expect(hueToRgb(0)).toEqual([255, 0, 0])
+    expect(hueToRgb(120)).toEqual([0, 255, 0])
+    expect(hueToRgb(240)).toEqual([0, 0, 255])
+    expect(hueToRgb(-60)).toEqual([255, 0, 255])
   })
 })

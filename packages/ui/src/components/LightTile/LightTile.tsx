@@ -3,7 +3,7 @@ import { cva } from 'class-variance-authority'
 import { Icon } from '../Icon/Icon'
 import { useStage } from '../Stage/Stage'
 import { bumpScale, useTween } from '../../hooks/useTween'
-import { hideValueTooltip, ripple, showValueTooltip } from '../../feedback/feedback'
+import { haptic, hideValueTooltip, ripple, showValueTooltip } from '../../feedback/feedback'
 import styles from './LightTile.module.css'
 
 export type LightTileState = 'on' | 'off' | 'offline'
@@ -26,7 +26,17 @@ export interface LightTileProps {
   size?: 'normal' | 'large'
   /** False for what can only be switched (a relay, a lamp without brightness): no level, no slide, a touch toggles. */
   dimmable?: boolean
+  /**
+   * Held still for a moment: a wave grows from the finger across the tile, the border lights up, then this is called
+   * (the lamp's colours and whites). Without it, a held finger is just a touch.
+   */
+  onHold?: () => void
+  /** Colour of the wave: the spectrum for a colour lamp, the accent otherwise. */
+  holdTint?: 'rainbow' | 'accent'
 }
+
+/** How long a finger stays still before the tile opens its settings: the time the wave takes to cover it. */
+export const HOLD_MS = 450
 
 const tile = cva(styles.tile, {
   variants: {
@@ -46,10 +56,74 @@ function levelAt(x: number, rect: DOMRect): number {
   return Math.max(1, Math.min(100, Math.round(ratio * 100)))
 }
 
-export function LightTile({ name, icon, status, state, level, onToggle, onLevelChange, size = 'normal', dimmable = true }: LightTileProps) {
+/** Fades a node out from where it is now, then drops every animation on it (back to its resting opacity, 0). */
+function fadeOut(node: HTMLElement | null, ms: number) {
+  if (!node) return
+  try {
+    const opacity = getComputedStyle(node).opacity
+    node.animate([{ opacity }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' }).onfinish = () =>
+      node.getAnimations().forEach((a) => a.cancel())
+  } catch {
+    /* no Web Animations: nothing was drawn */
+  }
+}
+
+export function LightTile({ name, icon, status, state, level, onToggle, onLevelChange, size = 'normal', dimmable = true, onHold, holdTint = 'accent' }: LightTileProps) {
   const { scale } = useStage()
   const [lifted, setLifted] = useState(false)
   const drag = useRef<{ x0: number; rect: DOMRect; moved: boolean; level: number } | null>(null)
+  const wave = useRef<HTMLDivElement>(null)
+  const ring = useRef<HTMLDivElement>(null)
+  const hold = useRef<{ timer: ReturnType<typeof setTimeout>; fired: boolean } | null>(null)
+
+  /** The wave starts under the finger; drawn with transform and opacity only (the wall tablet is slow). */
+  function startHold(e: PointerEvent<HTMLDivElement>) {
+    const tileEl = e.currentTarget
+    const w = wave.current
+    if (!onHold || !w || !ring.current) return
+    const rect = tileEl.getBoundingClientRect()
+    const k = tileEl.offsetWidth / rect.width // screen pixels → the tile's own (the stage is scaled)
+    const x = (e.clientX - rect.left) * k
+    const y = (e.clientY - rect.top) * k
+    const width = tileEl.offsetWidth
+    const height = tileEl.offsetHeight
+    const far = Math.max(Math.hypot(x, y), Math.hypot(width - x, y), Math.hypot(x, height - y), Math.hypot(width - x, height - y))
+    w.style.left = `${x - far}px`
+    w.style.top = `${y - far}px`
+    w.style.width = w.style.height = `${2 * far}px`
+    try {
+      w.getAnimations().forEach((a) => a.cancel())
+      ring.current.getAnimations().forEach((a) => a.cancel())
+      w.animate([{ transform: `scale(${12 / far})`, opacity: 1 }, { transform: 'scale(1)', opacity: 1 }], { duration: HOLD_MS, easing: 'cubic-bezier(.25,.6,.35,1)', fill: 'forwards' })
+      ring.current.animate([{ opacity: 0 }, { opacity: 1 }], { duration: HOLD_MS, easing: 'ease-in', fill: 'forwards' })
+    } catch {
+      /* no Web Animations: the hold still works, without the wave */
+    }
+    hold.current = {
+      fired: false,
+      timer: setTimeout(() => {
+        if (!hold.current) return
+        hold.current.fired = true
+        haptic(14)
+        fadeOut(wave.current, 450)
+        fadeOut(ring.current, 450)
+        onHold()
+      }, HOLD_MS),
+    }
+  }
+
+  /** Let go early, or the finger slid: the wave fades where it is. True when the hold had already opened the settings. */
+  function endHold(): boolean {
+    const h = hold.current
+    hold.current = null
+    if (!h) return false
+    clearTimeout(h.timer)
+    if (!h.fired) {
+      fadeOut(wave.current, 260)
+      fadeOut(ring.current, 260)
+    }
+    return h.fired
+  }
 
   const shown = useTween(state === 'on' ? level : 0, 70, 0.05)
   const percent = Math.min(100, Math.max(0, shown.value))
@@ -58,15 +132,19 @@ export function LightTile({ name, icon, status, state, level, onToggle, onLevelC
   function down(e: PointerEvent<HTMLDivElement>) {
     if (state === 'offline') return
     e.currentTarget.setPointerCapture?.(e.pointerId)
-    ripple(e.clientX, e.clientY, scale)
+    if (onHold) startHold(e)
+    else ripple(e.clientX, e.clientY, scale)
     drag.current = { x0: e.clientX, rect: e.currentTarget.getBoundingClientRect(), moved: false, level }
   }
 
   function move(e: PointerEvent<HTMLDivElement>) {
     const d = drag.current
-    if (!d || !dimmable) return
+    if (!d || !dimmable || hold.current?.fired) return
     if (!d.moved && Math.abs(e.clientX - d.x0) < DRAG_THRESHOLD) return
-    if (!d.moved) setLifted(true)
+    if (!d.moved) {
+      endHold()
+      setLifted(true)
+    }
     d.moved = true
     d.level = levelAt(e.clientX, d.rect)
     // step -1 for "off" so crossing the edge always gives a haptic tick
@@ -78,6 +156,7 @@ export function LightTile({ name, icon, status, state, level, onToggle, onLevelC
   function up() {
     const d = drag.current
     drag.current = null
+    if (endHold()) return // the hold opened the settings: no toggle
     if (!d) return
     if (d.moved) {
       setLifted(false)
@@ -89,6 +168,7 @@ export function LightTile({ name, icon, status, state, level, onToggle, onLevelC
   }
 
   function cancel() {
+    endHold()
     if (drag.current?.moved) up()
     drag.current = null
   }
@@ -109,13 +189,14 @@ export function LightTile({ name, icon, status, state, level, onToggle, onLevelC
       aria-label={name}
       tabIndex={state === 'offline' ? -1 : 0}
       onKeyDown={key}
-      className={dimmable ? tile({ state, lifted, size }) : `${tile({ state, lifted, size })} ${styles.plain}`}
+      className={[tile({ state, lifted, size }), !dimmable && styles.plain, onHold && holdTint === 'rainbow' && styles.rainbow].filter(Boolean).join(' ')}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
       onPointerCancel={cancel}
     >
       {dimmable && <div className={styles.fill} style={{ width: `${percent}%` }} />}
+      {onHold && <div ref={wave} className={styles.wave} aria-hidden />}
       <div className={styles.content}>
         <div className={styles.top}>
           <div className={styles.iconCircle}>
@@ -137,6 +218,7 @@ export function LightTile({ name, icon, status, state, level, onToggle, onLevelC
           )}
         </div>
       </div>
+      {onHold && <div ref={ring} className={styles.ring} aria-hidden />}
     </div>
   )
 }

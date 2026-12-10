@@ -4,7 +4,10 @@ import { useShallow } from 'zustand/react/shallow'
 import {
   allOffCall,
   brightnessCall,
+  colorCall,
+  hueToRgb,
   sceneCall,
+  whiteCall,
   toggleCall,
   toLight,
   type Light,
@@ -29,6 +32,10 @@ interface LightsState {
   activeScene: string | null
   toggle: (light: Light) => void
   setLevel: (light: Light, level: number, phase: 'preview' | 'commit') => void
+  /** A colour, or a hue of the colour strip (0–360°): the lamp turns on in it. */
+  setColor: (light: Light, rgb: readonly number[]) => void
+  setHue: (light: Light, hue: number) => void
+  setWhite: (light: Light, kelvin: number) => void
   allOff: (lights: Light[]) => void
   applyScene: (id: string) => void
 }
@@ -68,6 +75,20 @@ export const useLights = create<LightsState>()((set, get) => {
       }
       hold(light.id, patch, HOLD_AFTER_ACTION)
       ha.call(brightnessCall(light, level))
+    },
+
+    setColor: (light, rgb) => {
+      if (!light.available) return
+      hold(light.id, { on: true, brightness: light.brightness }, HOLD_AFTER_ACTION)
+      ha.call(colorCall(light, rgb))
+    },
+
+    setHue: (light, hue) => get().setColor(light, hueToRgb(hue)),
+
+    setWhite: (light, kelvin) => {
+      if (!light.available) return
+      hold(light.id, { on: true, brightness: light.brightness }, HOLD_AFTER_ACTION)
+      ha.call(whiteCall(light, kelvin))
     },
 
     allOff: (lights) => {

@@ -10,6 +10,7 @@ import { CameraOverlays } from '../widgets/CameraOverlays'
 import { MovieOverlays } from '../widgets/MovieOverlays'
 import { SidebarOverlays } from '../widgets/SidebarOverlays'
 import { HeatingZoneOverlay } from '../widgets/HeatingWidgets'
+import { LightOverlay } from '../widgets/LightWidget'
 import { SaverWidget } from '../widgets/SaverWidget'
 import { TopNav } from './TopNav'
 import styles from './Shell.module.css'
@@ -38,6 +39,7 @@ export function Shell() {
       </main>
       {!saver && <SidebarOverlays />}
       {!saver && <HeatingZoneOverlay />}
+      {!saver && <LightOverlay />}
       {!saver && <CameraOverlays />}
       {!saver && <MovieOverlays />}
       {!saver && <AutomationOverlays />}
