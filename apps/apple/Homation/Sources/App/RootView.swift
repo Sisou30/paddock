@@ -13,6 +13,8 @@ enum Tab: String, CaseIterable, Identifiable {
 }
 enum HouseSection: String, CaseIterable { case lights, covers, cleaning, outdoor, autos
     var label: String { switch self { case .lights: "Éclairage"; case .covers: "Volets"; case .cleaning: "Ménage"; case .outdoor: "Extérieur"; case .autos: "Auto" } } }
+enum EnergySection: String, CaseIterable { case energy, heating
+    var label: String { switch self { case .energy: "Énergie"; case .heating: "Chauffage" } } }
 enum LeisureSection: String, CaseIterable { case cinema, gaming, music
     var label: String { switch self { case .cinema: "Cinéma"; case .gaming: "Jeux"; case .music: "Musique" } } }
 
@@ -34,6 +36,9 @@ enum Screens {
             switch $0 { case .cinema: HomeConfig.hasCinema; case .gaming: HomeConfig.hasGaming; case .music: HomeConfig.hasMusic }
         }
     }
+    static var energy: [EnergySection] {
+        EnergySection.allCases.filter { switch $0 { case .energy: HomeConfig.hasEnergy; case .heating: HomeConfig.hasHeating } }
+    }
     static var tabs: [Tab] {
         Tab.allCases.filter {
             switch $0 {
@@ -41,7 +46,7 @@ enum Screens {
             case .house: !house.isEmpty
             case .cameras: HomeConfig.hasCameras
             case .leisure: !leisure.isEmpty
-            case .energy: HomeConfig.hasEnergy
+            case .energy: !energy.isEmpty
             }
         }
     }
@@ -54,6 +59,7 @@ struct RootView: View {
     @AppStorage("tab5") private var tab: Tab = .home
     @AppStorage("house") private var house: HouseSection = .lights
     @AppStorage("leisure") private var leisure: LeisureSection = .cinema
+    @AppStorage("energySection") private var energySection: EnergySection = .energy
     @AppStorage("theme") private var theme: ThemeChoice = .dark
     @State private var sheet: Sheet?
 
@@ -61,15 +67,17 @@ struct RootView: View {
     private var shownTab: Tab { Screens.tabs.contains(tab) ? tab : .home }
     private var shownHouse: HouseSection { Screens.house.contains(house) ? house : Screens.house.first ?? .lights }
     private var shownLeisure: LeisureSection { Screens.leisure.contains(leisure) ? leisure : Screens.leisure.first ?? .cinema }
+    private var shownEnergy: EnergySection { Screens.energy.contains(energySection) ? energySection : Screens.energy.first ?? .energy }
 
     var body: some View {
         TimelineView(.everyMinute) { ctx in
             let pal = theme.resolved(at: ctx.date)
-            let tab = shownTab, house = shownHouse, leisure = shownLeisure
+            let tab = shownTab, house = shownHouse, leisure = shownLeisure, energy = shownEnergy
             ZStack(alignment: .bottom) {
                 pal.bg.ignoresSafeArea()
                 VStack(spacing: 0) {
-                    Header(tab: tab, theme: $theme, now: ctx.date, sheet: $sheet)
+                    // chauffage seul (sans énergie) : l'onglet porte son nom
+                    Header(tab: tab, title: tab == .energy && Screens.energy.count == 1 ? energy.label : tab.title, theme: $theme, now: ctx.date, sheet: $sheet)
                     switch tab {
                     case .house:
                         if Screens.house.count > 1 {
@@ -79,6 +87,11 @@ struct RootView: View {
                     case .leisure:
                         if Screens.leisure.count > 1 {
                             Segmented(items: Screens.leisure.map { ($0.rawValue, $0.label, nil) }, selection: Binding(get: { leisure.rawValue }, set: { if let v = LeisureSection(rawValue: $0) { self.leisure = v } }))
+                                .padding(.horizontal, 16).padding(.bottom, 8)
+                        }
+                    case .energy:
+                        if Screens.energy.count > 1 {
+                            Segmented(items: Screens.energy.map { ($0.rawValue, $0.label, nil) }, selection: Binding(get: { energy.rawValue }, set: { if let v = EnergySection(rawValue: $0) { self.energySection = v } }))
                                 .padding(.horizontal, 16).padding(.bottom, 8)
                         }
                     default: EmptyView()
@@ -104,7 +117,7 @@ struct RootView: View {
                                 case .gaming: GamingScreen(sheet: $sheet)
                                 case .music: MusicScreen()
                                 }
-                            case .energy: EnergyScreen()
+                            case .energy: if energy == .heating { HeatingScreen() } else { EnergyScreen() }
                             }
                             }
                         }
@@ -114,7 +127,7 @@ struct RootView: View {
                     }
                     .scrollIndicators(.hidden)
                     .defaultScrollAnchor(UserDefaults.standard.bool(forKey: "scrollBottom") ? .bottom : UserDefaults.standard.bool(forKey: "scrollMiddle") ? .center : .top)
-                    .id("\(tab.rawValue)-\(house.rawValue)-\(leisure.rawValue)")
+                    .id("\(tab.rawValue)-\(house.rawValue)-\(leisure.rawValue)-\(energy.rawValue)")
                 }
                 // fondu sous la barre d'onglets, jusqu'en bas de l'écran
                 VStack(spacing: 0) {
@@ -125,6 +138,16 @@ struct RootView: View {
                 .ignoresSafeArea(edges: .bottom)
                 .allowsHitTesting(false)
                 if store.blocker == nil { TabBar(tab: Binding(get: { tab }, set: { self.tab = $0 })) }
+                // une détection ou l'alarme : par-dessus tout, jusqu'à ce qu'on la masque ou la désarme
+                if let alarm = store.alarm, alarm.asksForCode, store.alarmDismissed != alarm.since {
+                    AlarmAlert(alarm: alarm).transition(.opacity).zIndex(10)
+                }
+            }
+            .animation(.easeInOut(duration: 0.25), value: store.alarm?.since)
+            .onChange(of: store.alarm?.since) { _, _ in
+                // ce qui était ouvert se ferme : l'alerte doit être vue
+                guard let alarm = store.alarm, alarm.asksForCode else { return }
+                sheet = nil; store.autoEditing = nil; store.alarmSettingsOpen = false; store.alarmDisarming = false; store.liveCamera = nil
             }
             .environment(\.pal, pal)
             .preferredColorScheme(pal.isDark ? .dark : .light)
@@ -154,6 +177,20 @@ struct RootView: View {
                     .presentationBackground(pal.bg)
                     .presentationCornerRadius(32)
             }
+            // les réglages de l'alarme, et le clavier pour la désarmer depuis sa carte
+            .sheet(isPresented: Binding(get: { store.alarmSettingsOpen && store.alarm != nil }, set: { store.alarmSettingsOpen = $0 })) {
+                if let alarm = store.alarm {
+                    AlarmSettingsSheet(alarm: alarm)
+                        .environment(\.pal, pal).environment(store)
+                        .presentationDetents([.large]).presentationBackground(pal.bg).presentationCornerRadius(32)
+                }
+            }
+            .background {
+                Color.clear.sheet(isPresented: Binding(get: { store.alarmDisarming && store.alarm?.status != .disarmed }, set: { store.alarmDisarming = $0 })) {
+                    DisarmSheet().environment(\.pal, pal).environment(store)
+                        .presentationDetents([.large]).presentationBackground(pal.bg).presentationCornerRadius(32)
+                }
+            }
             .fullScreenCover(item: Binding(get: { store.liveCamera.map(LiveID.init) }, set: { store.liveCamera = $0?.id })) { live in
                 CameraLiveView(camera: live.id).environment(\.pal, pal).environment(store)
             }
@@ -166,6 +203,7 @@ struct RootView: View {
                         store.autoEditing = Int(which).flatMap { store.automations.indices.contains($0) ? store.automations[$0] : nil } ?? .new(mode: which == "mode")
                     }
                 }
+                if UserDefaults.standard.bool(forKey: "alarmSettings") { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.alarmSettingsOpen = true } }
                 if let c = UserDefaults.standard.string(forKey: "live"), !c.isEmpty { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.liveCamera = c } }
                 #endif
             }
@@ -183,6 +221,7 @@ struct Header: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
     let tab: Tab
+    var title: String
     @Binding var theme: ThemeChoice
     let now: Date
     @Binding var sheet: Sheet?
@@ -195,7 +234,7 @@ struct Header: View {
                     Text(store.conn == .connected ? Fmt.dayLong(now) : store.conn.label)
                         .font(.m(13, .semibold)).foregroundStyle(pal.text2)
                 }
-                Text(tab.title).font(.m(30, .bold)).foregroundStyle(pal.text).contentTransition(.opacity)
+                Text(title).font(.m(30, .bold)).foregroundStyle(pal.text).contentTransition(.opacity)
             }
             Spacer()
             Button { sheet = .people } label: {

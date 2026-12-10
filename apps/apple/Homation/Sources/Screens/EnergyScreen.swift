@@ -13,6 +13,7 @@ struct EnergyScreen: View {
                 gauge("Autoconsommation", en?.selfUse ?? store.num(HomeConfig.energySelf))
             }
             battery
+            if HomeConfig.rate != nil { RateCard() }
             HStack(spacing: 10) {
                 tile("sun.max.fill", pal.accent, "Solaire", en?.solarTotal, sub: "produits aujourd'hui")
                 tile("bolt.fill", pal.blue, "Réseau", en?.gridTotal, sub: "achetés aujourd'hui")

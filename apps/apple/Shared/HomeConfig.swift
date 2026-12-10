@@ -16,7 +16,7 @@ enum HomeConfig {
     /// False until settings were read (from Home Assistant or from this device).
     private(set) static var loaded = false
 
-    struct Light: Identifiable { let id: String; let entity: String; let name: String; let room: String; let icon: String }
+    struct Light: Identifiable { let id: String; let entity: String; let name: String; let room: String; let icon: String; var presence = ""; var dimmable = true }
     private(set) static var lights: [Light] = []
     private(set) static var lightRooms: [String] = []
     private(set) static var scenes: [(entity: String, name: String, icon: String)] = []
@@ -42,7 +42,9 @@ enum HomeConfig {
     private(set) static var gate = "", gateName = ""
     /// The shutter the "office" widget action closes: none until widgets are set from the settings.
     static let office = ""
-    private(set) static var climate = ""
+    private(set) static var climate = "", climateName = ""
+    /// `automations.sensors` of paddock.yaml (the other sensors automations may use come from the lights and cameras)
+    private(set) static var listedSensors: [(entity: String, name: String, symbol: String, on: String?, off: String?)] = []
 
     /// The rooms whose temperature the home page shows (`sidebar.indoor`, two at most).
     struct Indoor { let label: String; let icon: String; let temperature: String; let humidity: String }
@@ -58,6 +60,8 @@ enum HomeConfig {
     private(set) static var summary = ""
 
     private(set) static var energyAuto = "", energySelf = "", battery = ""
+    /// Tarif à couleur du jour (Tempo…) : couleur d'aujourd'hui, de demain, jours restants
+    private(set) static var rate: PaddockConfig.Energy.Rate?
     private(set) static var batteryCapKwh: Double?
     private(set) static var solar = "", grid = "", green = ""
     private(set) static var discharge = "", charge = ""
@@ -114,6 +118,9 @@ enum HomeConfig {
     // MARK: - what this home has (a screen without settings is not shown, as on the tablet)
 
     private(set) static var automationsEnabled = true
+    /// La page Chauffage : pièces, mode de la maison, boutons, relevés
+    private(set) static var heating: PaddockConfig.Heating?
+    static var hasHeating: Bool { !(heating?.zones.isEmpty ?? true) }
     private(set) static var hasEnergy = false
     static var hasLights: Bool { !lights.isEmpty || !scenes.isEmpty }
     static var hasCovers: Bool { !coverGroups.isEmpty }
@@ -129,7 +136,9 @@ enum HomeConfig {
     /// Takes the settings of a home. Call on the main thread.
     static func apply(_ c: PaddockConfig) {
         loaded = true
-        lights = c.lighting.lights.map { Light(id: $0.id, entity: $0.entity, name: $0.name, room: $0.room, icon: Symbols.sf($0.icon, "lightbulb.fill")) }
+        lights = c.lighting.lights.map { Light(id: $0.id, entity: $0.entity, name: $0.name, room: $0.room, icon: Symbols.sf($0.icon, "lightbulb.fill"),
+                                              presence: $0.presence ?? "", dimmable: $0.dimmable != false) }
+        listedSensors = (c.automations?.sensors ?? []).map { ($0.entity, $0.name, Symbols.sf($0.icon, "sensor.fill"), $0.on, $0.off) }
         let rowRooms = c.lighting.rows.compactMap { $0.type == "room" ? $0.room : nil }
         lightRooms = unique(rowRooms.isEmpty ? lights.map(\.room) : rowRooms)
         scenes = c.lighting.scenes.map { ($0.entity, $0.name, Symbols.sf($0.icon, "sparkles")) }
@@ -151,7 +160,7 @@ enum HomeConfig {
         cinema = cine?.toggle ?? ""
         media = cine?.player?.media ?? ""; remote = cine?.player?.remote ?? ""
         gate = c.home.gate?.entity ?? ""; gateName = c.home.gate?.name ?? ""
-        climate = c.home.climate?.entity ?? ""
+        climate = c.home.climate?.entity ?? ""; climateName = c.home.climate?.name ?? ""
 
         indoor = c.sidebar.indoor.prefix(2).map { Indoor(label: $0.label, icon: Symbols.sf($0.icon, "house.fill"), temperature: $0.temperature, humidity: $0.humidity ?? "") }
         tempOut = c.sidebar.outdoorTemperature ?? ""; humOut = c.sidebar.outdoorHumidity ?? ""
@@ -162,8 +171,10 @@ enum HomeConfig {
         batteries = c.home.alerts?.batteries ?? []; batteryLow = c.home.alerts?.batteryLow ?? 10
 
         automationsEnabled = c.automations?.enabled != false
+        heating = c.heating
         hasEnergy = c.energy != nil
         let e = c.energy
+        rate = e?.rate
         energyAuto = e?.autonomy ?? ""; energySelf = e?.selfConsumption ?? ""; battery = e?.battery ?? ""
         batteryCapKwh = e?.batteryCapacityKwh
         solar = e?.solar ?? ""; grid = e?.grid ?? ""; green = e?.green ?? ""

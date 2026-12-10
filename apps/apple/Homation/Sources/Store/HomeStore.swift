@@ -115,6 +115,13 @@ final class HomeStore {
     var autoEditing: Automation?     // ouverte dans l'éditeur
     var autoFilter: AutoDevice?      // Maison › Auto ne montre que celles de cet appareil
 
+    // l'alarme de la maison, tenue par l'intégration Paddock
+    var alarm: PaddockAlarm?
+    var alarmStatus: AutoStatus = .loading
+    var alarmSettingsOpen = false    // ses réglages, par-dessus l'app
+    var alarmDisarming = false       // le clavier pour désarmer, ouvert depuis sa carte
+    var alarmDismissed: String?      // `since` de l'alerte fermée : elle reste fermée jusqu'au prochain état
+
     @ObservationIgnored let client = HAClient()
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
 
@@ -150,6 +157,7 @@ final class HomeStore {
             self.lastRing = d[HomeConfig.doorbellEvent]?.state
             self.reloadAll()
             Task { await self.subscribeAutomations() }
+            Task { await self.subscribeAlarm() }
         }
         client.onStateChanged = { [weak self] id, e in
             guard let self else { return }
@@ -181,7 +189,7 @@ final class HomeStore {
     func leaveDemo() {
         guard demo else { return }
         demo = false
-        client.stop(); conn = .idle; entities = [:]; automations = []
+        client.stop(); conn = .idle; entities = [:]; automations = []; alarm = nil
         HomeConfig.unload(); HomeConfig.restore()
         configVersion += 1
         if isConfigured { start() }
@@ -216,7 +224,7 @@ final class HomeStore {
 
     /// Signed out: the token and the home kept on this device go (another account may be next).
     func signOut() {
-        Keychain.set("ha.token", nil); hasToken = false; client.stop(); conn = .idle; entities = [:]; automations = []
+        Keychain.set("ha.token", nil); hasToken = false; client.stop(); conn = .idle; entities = [:]; automations = []; alarm = nil
         HomeConfig.forget(); configProblem = nil; configVersion += 1
         WidgetCenter.shared.reloadAllTimelines()
     }

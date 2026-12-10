@@ -13,6 +13,13 @@ final class DemoHome {
     private var states: [String: [String: Any]] = [:]
     private var automations: [[String: Any]] = []
     private var automationsWatch: Int?
+    /// The alarm of the example home: it goes through its states here, nothing else
+    private var alarm: [String: Any] = [
+        "settings": ["sensors": ["binary_sensor.front_door"], "exit": 30, "entry": 30, "duration": 3, "auto_arm": false,
+                     "zone": "zone.home", "ignore_untracked": false, "silent": true],
+        "has_code": false, "log": [] as [[String: Any]], "locked_until": NSNull(),
+    ]
+    private var alarmWatch: Int?
     private let now = Date()
 
     /// The example home bundled with the app, or nil if the file is missing.
@@ -30,6 +37,25 @@ final class DemoHome {
             let stamp = HADate.iso(now.addingTimeInterval(-Double(10 + n) * 60))
             states[id] = ["entity_id": id, "state": s, "attributes": attrs, "last_changed": stamp, "last_updated": stamp]
         }
+        // the zone the alarm arms from: an imaginary home in the middle of nowhere
+        states["zone.home"] = ["entity_id": "zone.home", "state": "0", "last_changed": HADate.iso(now), "last_updated": HADate.iso(now),
+                               "attributes": ["friendly_name": "Maison", "latitude": 0.0, "longitude": 0.0, "radius": 100]]
+        alarm["state"] = ["state": "disarmed", "since": HADate.iso(now.addingTimeInterval(-3600))]
+        #if DEBUG
+        // captures : `-demoAlarm pending` ou `triggered`
+        if let st = UserDefaults.standard.string(forKey: "demoAlarm"), !st.isEmpty {
+            alarm["state"] = ["state": st, "since": HADate.iso(now), "until": HADate.iso(now.addingTimeInterval(28)), "sensor": "binary_sensor.front_door"]; alarm["has_code"] = true
+        }
+        #endif
+        // two examples, so that the screen has something to show
+        automations = [
+            ["id": "a1b2c3d4e5f6", "name": "Départ", "icon": "logout", "enabled": true, "trigger": ["type": "manual"],
+             "actions": [["entity": "light.living_room", "do": "off"], ["entity": "cover.living_room", "do": "close"]]],
+            ["id": "f6e5d4c3b2a1", "name": "Entrée de nuit", "icon": "lightbulb", "enabled": true,
+             "trigger": ["type": "sensor", "entity": "binary_sensor.front_door", "event": "on"],
+             "conditions": [["type": "sun", "state": "night"]], "offAfter": 5,
+             "actions": [["entity": "light.living_room", "do": "brightness", "value": 40]]],
+        ]
     }
 
     func entities() -> [HAEntity] { states.keys.sorted().compactMap { states[$0].flatMap(HAEntity.init(json:)) } }
@@ -60,13 +86,50 @@ final class DemoHome {
             automations.removeAll { $0["id"] as? String == m["automation"] as? String }
             Task { @MainActor in self.sendAutomations() }
             return nil
+        case "paddock/alarm/subscribe":
+            alarmWatch = id
+            Task { @MainActor in self.sendAlarm() }
+            return nil
+        case "paddock/alarm/save":
+            guard let settings = m["settings"] as? [String: Any] else { return nil }
+            alarm["settings"] = settings
+            sendAlarm()
+            return alarm["settings"]
+        case "paddock/alarm/arm":
+            let exit = ((alarm["settings"] as? [String: Any])?["exit"] as? Int) ?? 0
+            setAlarm("arming", until: Date().addingTimeInterval(Double(exit)))
+            let since = (alarm["state"] as? [String: Any])?["since"] as? String
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(exit))
+                if (self.alarm["state"] as? [String: Any])?["since"] as? String == since { self.setAlarm("armed") }
+            }
+            return nil
+        case "paddock/alarm/disarm":
+            setAlarm("disarmed")
+            return nil
+        case "paddock/alarm/set_code":
+            throw HAError.server("Pas disponible dans la démo", code: "invalid_alarm")
         default:
             // cameras, media libraries, the movie server: nothing to show in the demo
-            if ["camera/", "media_source/", "media_player/", "paddock/alarm/"].contains(where: type.hasPrefix) {
+            if ["camera/", "media_source/", "media_player/"].contains(where: type.hasPrefix) {
                 throw HAError.server("Pas disponible dans la démo", code: "unknown_command")
             }
             return nil
         }
+    }
+
+    private func setAlarm(_ state: String, until: Date? = nil) {
+        let at = HADate.iso(Date())
+        var s: [String: Any] = ["state": state, "since": at]
+        if let until { s["until"] = HADate.iso(until) }
+        alarm["state"] = s
+        alarm["log"] = ((alarm["log"] as? [[String: Any]]) ?? []) + [["at": at, "what": state]]
+        sendAlarm()
+    }
+
+    private func sendAlarm() {
+        guard let alarmWatch else { return }
+        event?(alarmWatch, alarm)
     }
 
     private func sendAutomations() {

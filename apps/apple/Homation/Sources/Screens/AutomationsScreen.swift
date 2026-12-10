@@ -23,6 +23,8 @@ struct AutomationsScreen: View {
                         .foregroundStyle(pal.onAccent).padding(.horizontal, 14).frame(height: 38).background(pal.accent, in: Capsule())
                     }.buttonStyle(PressStyle())
                 }
+                // l'alarme est celle de la maison, pas d'un appareil : absente quand on regarde celles d'un appareil
+                if store.autoFilter == nil { AlarmSection() }
                 SectionHeader(title: "Modes") { add("Mode") { store.autoEditing = .new(mode: true) } }
                 if modes.isEmpty {
                     note(store.autoStatus == .loading ? "Chargement…" : "Un mode règle plusieurs appareils d'un seul appui : « Départ », « Bonne nuit »…")
@@ -106,7 +108,13 @@ struct ScheduleRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(schedule.name).font(.m(16, .bold)).foregroundStyle(schedule.enabled ? pal.text : pal.text2).lineLimit(1)
                 Text(schedule.whenText).font(.m(13, .semibold)).foregroundStyle(schedule.enabled ? pal.text : pal.text3).lineLimit(1).minimumScaleFactor(0.85)
+                if !schedule.conditions.isEmpty {
+                    Text(schedule.conditionsText).font(.m(13, .medium)).foregroundStyle(schedule.enabled ? pal.text2 : pal.text3).lineLimit(2)
+                }
                 Text(schedule.whatText).font(.m(13, .medium)).foregroundStyle(pal.text2).lineLimit(1)
+                if let after = schedule.offAfterText {
+                    Text(after).font(.m(13, .medium)).foregroundStyle(pal.text3).lineLimit(1)
+                }
             }
             Spacer(minLength: 4)
             Button { store.setAutomation(schedule, enabled: !schedule.enabled) } label: {

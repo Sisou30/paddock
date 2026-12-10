@@ -20,11 +20,22 @@ struct HomeScreen: View {
             AgendaCard { sheet = .agenda }
             summaryCard
             ThermostatCard()
+            // sans thermostat de la maison : les pièces principales du chauffage (`home: true`, sinon les premières)
+            if HomeConfig.climate.isEmpty, let zones = HomeConfig.heating?.zones, !zones.isEmpty {
+                let chosen = zones.filter { $0.home == true }
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10, alignment: .top), GridItem(.flexible(), spacing: 10, alignment: .top)], spacing: 10) {
+                    ForEach(Array((chosen.isEmpty ? zones : chosen).prefix(4).enumerated()), id: \.offset) { _, z in
+                        ZoneTile(cfg: z) { tab = .energy; UserDefaults.standard.set(EnergySection.heating.rawValue, forKey: "energySection") }
+                    }
+                }
+            }
             GateCard()
             // les modes (Maison › Auto) : un appui les lance
             ForEach(store.automations.filter(\.isMode)) { mode in
                 quick(AutoIcon.symbol(mode.icon), mode.name, mode.whatText) { Task { await store.runAutomation(mode) } }
             }
+            // les boutons du chauffage marqués `home: true`
+            ForEach(HomeConfig.heating?.actions.filter { $0.home == true } ?? [], id: \.entity) { HeatingActionRow(cfg: $0) }
             quick("power", "Tout éteindre", devicesOn > 0 ? Fmt.plural(devicesOn, "appareil allumé", "appareils allumés") : "Tout est éteint") { store.everythingOff() }
             if !HomeConfig.allCovers.isEmpty {
                 quick("blinds.horizontal.closed", "Fermer les volets", openCovers > 0 ? Fmt.plural(openCovers, "volet ouvert", "volets ouverts") : "Tous fermés") {
@@ -136,6 +147,8 @@ struct AlertsRow: View {
             return ("battery.25percent", "Pile faible", "\(n) · \(Int(v)) %")
         }
         var all = offline + low
+        // le tarif du jour, quand sa couleur demande une alerte
+        for r in RateDays.alerts(store) { all.insert(("bolt.circle.fill", r.colour.name, r.day), at: 0) }
         // Météo-France : vigilance du département et pluie dans l'heure
         if let vg = store.e(HomeConfig.vigilance), ["Jaune", "Orange", "Rouge"].contains(vg.state) {
             let risks = vg.attributes.compactMap { k, v in (v as? String) == vg.state ? k.replacingOccurrences(of: "-", with: " ").lowercased() : nil }.sorted()
