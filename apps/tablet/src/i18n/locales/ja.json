@@ -326,6 +326,8 @@
   "alert.rateTomorrow": "{rate} · 明日",
   "alert.doorbell": "ドアベル",
   "alert.doorbellDetail": "ベルが鳴りました",
+  "alert.integration": "Paddock 統合を更新してください",
+  "alert.integrationDetail": "{version} 以降を HACS で入れ、Home Assistant を再起動",
   "cameras.live": "カメラ",
   "cameras.events": "イベント",
   "cameras.offline": "オフライン",

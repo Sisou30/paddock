@@ -10,6 +10,19 @@ import Foundation
 enum HomeConfig {
     /// Proposed in the sign-in form; each person types their own address.
     static let defaultURL = "http://homeassistant.local:8123"
+    /// The Paddock integration this app was made for (`MIN_INTEGRATION` in packages/core/src/domain/integration.ts)
+    static let minIntegration = "0.12.0"
+
+    /// "0.11.0" < "0.12.0" ; anything unreadable counts as older.
+    static func olderThan(_ version: String?, _ wanted: String = minIntegration) -> Bool {
+        guard let version, !version.isEmpty, version.allSatisfy({ $0.isNumber || $0 == "." }) else { return true }
+        let a = version.split(separator: ".").map { Int($0) ?? 0 }, b = wanted.split(separator: ".").map { Int($0) ?? 0 }
+        for i in 0 ..< max(a.count, b.count) {
+            let x = i < a.count ? a[i] : 0, y = i < b.count ? b[i] : 0
+            if x != y { return x < y }
+        }
+        return false
+    }
     /// Push relay for the doorbell notification: none by default (registration is then skipped).
     static let pushRelay = ""
 

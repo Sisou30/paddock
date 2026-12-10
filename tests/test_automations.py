@@ -1,6 +1,9 @@
 """The integration inside a real (test) Home Assistant: storage, timers, websocket commands."""
 
 from datetime import datetime, timedelta
+import json
+import re
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -605,3 +608,23 @@ async def test_an_older_interface_keeps_the_turn_off_delay_and_null_removes_it(h
     assert (await save(client, {**older, "enabled": False}))["result"]["offAfter"] == 5
     # the interface sends null for "never"
     assert "offAfter" not in (await save(client, {**saved, "offAfter": None}))["result"]
+
+
+async def test_screens_can_ask_which_version_of_the_integration_runs(hass, hass_ws_client, paddock):
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "paddock/info"})
+    answer = await client.receive_json()
+    manifest = json.loads((Path(__file__).parents[1] / "custom_components/paddock/manifest.json").read_text())
+    assert answer["success"] and answer["result"]["version"] == manifest["version"]
+
+
+def test_the_screens_never_ask_for_a_newer_integration_than_this_one():
+    """MIN_INTEGRATION of the screens (TypeScript and Swift) is at most the version of the integration beside them."""
+    root = Path(__file__).parents[1]
+    version = json.loads((root / "custom_components/paddock/manifest.json").read_text())["version"]
+    wanted = [
+        re.search(r"MIN_INTEGRATION = '([\d.]+)'", (root / "packages/core/src/domain/integration.ts").read_text()).group(1),
+        re.search(r'minIntegration = "([\d.]+)"', (root / "apps/apple/Shared/HomeConfig.swift").read_text()).group(1),
+    ]
+    as_tuple = lambda v: tuple(int(p) for p in v.split("."))  # noqa: E731
+    assert all(as_tuple(w) <= as_tuple(version) for w in wanted)

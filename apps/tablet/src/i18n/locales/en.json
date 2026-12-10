@@ -338,6 +338,8 @@
   "alert.rateTomorrow": "{rate} · tomorrow",
   "alert.doorbell": "Doorbell",
   "alert.doorbellDetail": "Someone rang",
+  "alert.integration": "Update the Paddock integration",
+  "alert.integrationDetail": "{version} or later, through HACS, then restart Home Assistant",
   "cameras.live": "Cameras",
   "cameras.events": "Events",
   "cameras.offline": "Offline",

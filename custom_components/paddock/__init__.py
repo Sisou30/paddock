@@ -18,6 +18,7 @@ from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError, Unauthorized
+from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 from homeassistant.util.yaml import Secrets, load_yaml_dict
 
@@ -34,6 +35,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Register the websocket commands and the service (once), then start the automations."""
     if not hass.data.get(DOMAIN):
         websocket_api.async_register_command(hass, ws_get_config)
+        websocket_api.async_register_command(hass, ws_info)
         websocket_api.async_register_command(hass, ws_claim_account)
         async_register_commands(hass)
         async_register_alarm_commands(hass)
@@ -92,6 +94,14 @@ async def ws_get_config(
         connection.send_error(msg["id"], "invalid_config", str(err))
         return
     connection.send_result(msg["id"], data)
+
+
+@websocket_api.websocket_command({vol.Required("type"): "paddock/info"})
+@websocket_api.async_response
+async def ws_info(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The version of this integration, so that a screen can say when it needs a newer one (0.12.0 and later)."""
+    integration = await async_get_integration(hass, DOMAIN)
+    connection.send_result(msg["id"], {"version": str(integration.version or "")})
 
 
 # ---------- Remote account switch ----------

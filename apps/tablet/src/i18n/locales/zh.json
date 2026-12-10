@@ -326,6 +326,8 @@
   "alert.rateTomorrow": "{rate} · 明天",
   "alert.doorbell": "门铃",
   "alert.doorbellDetail": "有人按门铃",
+  "alert.integration": "请更新 Paddock 集成",
+  "alert.integrationDetail": "{version} 或更高版本，通过 HACS 更新后重启 Home Assistant",
   "cameras.live": "摄像头",
   "cameras.events": "事件",
   "cameras.offline": "离线",

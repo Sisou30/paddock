@@ -32,15 +32,19 @@ final class HomeStore {
 
     /// A home is shown, but it is the last one seen: Home Assistant is out of reach or refuses the app,
     /// or paddock.yaml can no longer be read. Said in a banner above the screens until it is over.
-    enum Warning: Equatable { case unreachable, refused, settings(ConfigProblem) }
+    enum Warning: Equatable { case unreachable, refused, settings(ConfigProblem), outdated }
     var warning: Warning? {
         _ = configVersion
         guard !demo, isConfigured, HomeConfig.loaded else { return nil }
         if conn == .authFailed { return .refused }
         if offline && conn != .connected { return .unreachable }
         if let configProblem { return .settings(configProblem) }
+        if integrationOutdated { return .outdated }
         return nil
     }
+    /// L'intégration Paddock est plus ancienne que celle que l'app attend (ou trop ancienne pour le dire)
+    var integrationOutdated = false
+    var integrationVersion: String?
 
     /// What stands between the app and a home to show, until there is one. Nil: the screens.
     enum Blocker: Equatable { case welcome, connecting, unreachable(String), refused, settings(ConfigProblem) }

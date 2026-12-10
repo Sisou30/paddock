@@ -41,6 +41,7 @@ extension HomeStore {
             return
         } catch { return }   // the connection dropped: the next one asks again
         applyHome(r)
+        if !demo { Task { await checkIntegration() } }
         let firstMovies = moviesCfg == nil
         moviesCfg = MoviesCfg(r["movies"] as? [String: Any])
         if firstMovies, moviesCfg != nil { Task { await loadMovies(force: true) } }
@@ -52,6 +53,18 @@ extension HomeStore {
         hasRawgKey = new != nil
         shelves = nil; shelvesError = false; gameMissed = [:]
         await loadShelves()
+    }
+
+    /// La version de l'intégration Paddock : plus ancienne que celle de l'app, des écrans perdent ce qui est nouveau.
+    func checkIntegration() async {
+        do {
+            let info = try await client.send(["type": "paddock/info"]) as? [String: Any]
+            integrationVersion = info?["version"] as? String
+            integrationOutdated = HomeConfig.olderThan(integrationVersion)
+        } catch HAError.server {
+            // avant 0.12.0, la commande n'existait pas
+            integrationVersion = nil; integrationOutdated = true
+        } catch {}
     }
 
     /// The home itself comes from the same answer: lights, shutters, cameras… (Shared/HomeConfig.swift).

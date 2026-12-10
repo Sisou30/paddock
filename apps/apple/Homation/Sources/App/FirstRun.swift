@@ -103,7 +103,7 @@ struct FirstRun: View {
     private var text: String {
         switch blocker {
         case .welcome:
-            "Paddock affiche ton Home Assistant : lumières, volets, caméras, énergie… tels que les décrit ton fichier paddock.yaml, le même que pour la tablette murale."
+            "Paddock affiche ton Home Assistant : lumières, volets, caméras, énergie… tels que les décrit ton fichier paddock.yaml, le même que pour la tablette murale. Il faut l'intégration Paddock dans Home Assistant (avec HACS)."
         case .connecting:
             "Ça ne prend en général que quelques secondes."
         case .unreachable(let why):
@@ -122,7 +122,7 @@ struct FirstRun: View {
     private var steps: [String] {
         switch blocker {
         case .settings(.noIntegration): [
-            "Installe l'intégration Paddock (dossier custom_components/paddock).",
+            "Dans HACS, ajoute le dépôt github.com/paduction/paddock (type Intégration) et installe Paddock.",
             "Ajoute-la dans Paramètres → Appareils et services, puis redémarre Home Assistant.",
             "Place ton fichier paddock.yaml à côté de configuration.yaml, puis reviens ici.",
         ]
@@ -306,13 +306,17 @@ struct StatusBanner: View {
                     .frame(width: 22)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).font(.m(14, .bold)).foregroundStyle(pal.text)
-                    Text("Dernière version connue affichée").font(.m(12, .medium)).foregroundStyle(pal.text2)
+                    Text(warning == .outdated ? "Certaines fonctions peuvent manquer" : "Dernière version connue affichée").font(.m(12, .medium)).foregroundStyle(pal.text2)
                 }
                 Spacer(minLength: 8)
                 Button(buttonTitle, action: act)
                     .font(.m(13, .bold)).foregroundStyle(pal.text)
                     .padding(.horizontal, 14).frame(height: 32).background(pal.control, in: Capsule())
                     .buttonStyle(PressStyle(scale: 0.95)).disabled(trying)
+            }
+            if open, warning == .outdated {
+                Text("Cette app attend l'intégration Paddock \(HomeConfig.minIntegration) ou plus\(store.integrationVersion.map { " (installée : \($0))" } ?? ""). Mets-la à jour dans HACS, puis redémarre Home Assistant.")
+                    .font(.m(13, .medium)).foregroundStyle(pal.text).fixedSize(horizontal: false, vertical: true)
             }
             if open, case .settings(let problem) = warning {
                 Text(detail(problem)).font(.system(size: 12, weight: .medium, design: .monospaced)).foregroundStyle(pal.text)
@@ -335,6 +339,7 @@ struct StatusBanner: View {
         case .unreachable: "wifi.exclamationmark"
         case .refused: "lock.fill"
         case .settings: "exclamationmark.triangle.fill"
+        case .outdated: "arrow.down.circle.fill"
         }
     }
 
@@ -345,6 +350,7 @@ struct StatusBanner: View {
         case .settings(.noIntegration): "Intégration Paddock absente"
         case .settings(.noFile): "paddock.yaml introuvable"
         case .settings(.invalid): "paddock.yaml contient une erreur"
+        case .outdated: "Intégration Paddock à mettre à jour"
         }
     }
 
@@ -352,7 +358,7 @@ struct StatusBanner: View {
         switch warning {
         case .unreachable: trying ? "…" : "Réessayer"
         case .refused: "Se reconnecter"
-        case .settings: open ? "Masquer" : "Détails"
+        case .settings, .outdated: open ? "Masquer" : "Détails"
         }
     }
 
@@ -370,7 +376,7 @@ struct StatusBanner: View {
             trying = true; store.client.restart()
             Task { try? await Task.sleep(for: .seconds(3)); trying = false }
         case .refused: sheet = .settings
-        case .settings: open.toggle()
+        case .settings, .outdated: open.toggle()
         }
     }
 

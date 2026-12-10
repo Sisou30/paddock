@@ -361,6 +361,8 @@
   "alert.rateTomorrow": "{rate} · завтра",
   "alert.doorbell": "Звонок",
   "alert.doorbellDetail": "Кто-то звонил",
+  "alert.integration": "Обновите интеграцию Paddock",
+  "alert.integrationDetail": "{version} или новее, через HACS, затем перезапустите Home Assistant",
   "cameras.live": "Камеры",
   "cameras.events": "События",
   "cameras.offline": "Не в сети",

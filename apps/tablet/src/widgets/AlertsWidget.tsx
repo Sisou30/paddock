@@ -9,6 +9,8 @@ import { useHass } from '../stores/hass.store'
 import { useLightList } from '../stores/lights.store'
 import { useClock, useMinute } from '../stores/clock.store'
 import { useCameras } from '../stores/cameras.store'
+import { useIntegration } from '../stores/integration.store'
+import { MIN_INTEGRATION } from '@paddock/core'
 
 const ICONS: Record<Alert['kind'], string> = {
   'gate-open': 'garage_door_open',
@@ -74,6 +76,9 @@ export function AlertsWidget() {
     gateAlertAfter: config.home.gate?.alertAfterMinutes ?? 10,
     rate: RATE ? rateAlerts(rateDays(entities, RATE)) : undefined,
   }).map(chip)
+  // an older integration than this interface was made for: what is new is missing on every screen
+  const outdated = useIntegration((s) => s.outdated)
+  if (outdated) alerts.push({ icon: 'system_update', title: t('alert.integration'), detail: t('alert.integrationDetail', { version: MIN_INTEGRATION }) })
 
   // every alert: the bar slides when they do not fit
   return <AlertBar alerts={alerts} />

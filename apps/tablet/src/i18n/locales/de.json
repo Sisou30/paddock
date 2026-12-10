@@ -338,6 +338,8 @@
   "alert.rateTomorrow": "{rate} · morgen",
   "alert.doorbell": "Türklingel",
   "alert.doorbellDetail": "Es hat geklingelt",
+  "alert.integration": "Paddock-Integration aktualisieren",
+  "alert.integrationDetail": "{version} oder neuer, über HACS, dann Home Assistant neu starten",
   "cameras.live": "Kameras",
   "cameras.events": "Ereignisse",
   "cameras.offline": "Offline",
