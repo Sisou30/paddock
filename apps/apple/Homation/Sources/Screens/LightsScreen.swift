@@ -59,7 +59,14 @@ struct LightTile: View {
     @State private var hold: CGFloat = 0
     @State private var glow: Double = 0
     @State private var touch: CGPoint?
-    private static let holdTime = 0.45
+    /// the hold opened the settings: the rest of this touch neither switches nor slides
+    @State private var held = false
+    @State private var holdSteps: [DispatchWorkItem] = []
+    /// A finger still for this long opens the settings; the wave only shows once it has been still for `waveDelay`,
+    /// so a slide never starts one. Any movement past `stillness` points makes the touch a slide.
+    private static let holdTime = 0.5
+    private static let waveDelay = 0.12
+    private static let stillness: CGFloat = 6
 
     var body: some View {
         let e = store.e(light.entity)
@@ -109,26 +116,12 @@ struct LightTile: View {
                     .allowsHitTesting(false)
             }
             .contentShape(Rectangle())
-            .modifier(TouchDownPoint(point: $touch))
-            .onTapGesture { if avail { store.toggleLight(light.entity) } }
-            .onLongPressGesture(minimumDuration: Self.holdTime) {
-                guard avail else { return }
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                showSheet = true
-                withAnimation(.easeOut(duration: 0.5)) { glow = 0 }
-            } onPressingChanged: { pressing in
-                guard avail else { return }
-                if pressing {
-                    var t = Transaction(); t.disablesAnimations = true
-                    withTransaction(t) { hold = 0; glow = 1 }
-                    withAnimation(.easeOut(duration: Self.holdTime)) { hold = 1 }
-                } else if !showSheet {
-                    withAnimation(.easeOut(duration: 0.3)) { glow = 0 }
-                }
-            }
+            .modifier(StillTouch(enabled: avail, changed: touchChanged, fallbackHold: openSettings))
+            .onTapGesture { if avail && !held { store.toggleLight(light.entity) } }
             .simultaneousGesture(DragGesture(minimumDistance: 12)
                 .onChanged { v in
-                    guard avail, dimmable, abs(v.translation.width) > abs(v.translation.height) else { return }
+                    guard avail, dimmable, !held, abs(v.translation.width) > abs(v.translation.height) else { return }
+                    cancelHold()
                     dragPct = max(1, min(100, v.location.x / g.size.width * 100))
                 }
                 .onEnded { _ in
@@ -143,6 +136,43 @@ struct LightTile: View {
             LightSheet(light: light).environment(\.pal, pal).environment(store)
                 .presentationDetents([.medium, .large]).presentationBackground(pal.bg).presentationCornerRadius(32)
         }
+    }
+
+    /// Down: wait for the finger to stay still, then the wave, then the settings. Moved: it is a slide, the hold is off.
+    private func touchChanged(_ phase: TouchPhase) {
+        switch phase {
+        case .began(let point):
+            touch = point; held = false
+            cancelHold(fade: false)
+            let wave = DispatchWorkItem {
+                var t = Transaction(); t.disablesAnimations = true
+                withTransaction(t) { hold = 0; glow = 1 }
+                withAnimation(.easeOut(duration: Self.holdTime - Self.waveDelay)) { hold = 1 }
+            }
+            let open = DispatchWorkItem { openSettings() }
+            holdSteps = [wave, open]
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.waveDelay, execute: wave)
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.holdTime, execute: open)
+        case .moved(let point):
+            guard !held, let start = touch, hypot(point.x - start.x, point.y - start.y) > Self.stillness else { return }
+            cancelHold()
+        case .ended:
+            if !held { cancelHold() }
+        }
+    }
+
+    private func openSettings() {
+        holdSteps = []
+        held = true
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        showSheet = true
+        withAnimation(.easeOut(duration: 0.5)) { glow = 0 }
+    }
+
+    private func cancelHold(fade: Bool = true) {
+        holdSteps.forEach { $0.cancel() }
+        holdSteps = []
+        if fade, glow > 0 { withAnimation(.easeOut(duration: 0.25)) { glow = 0 } }
     }
 }
 
@@ -170,21 +200,31 @@ private struct HoldRipple: View {
     }
 }
 
-/// Where the finger came down on a view (iOS 18 and later; before, the wave starts from the middle).
-private struct TouchDownPoint: ViewModifier {
-    @Binding var point: CGPoint?
+enum TouchPhase { case began(CGPoint), moved(CGPoint), ended }
+
+/// Follows one finger on a view: where it came down, where it is, when it lifts or the system takes it (scrolling).
+/// iOS 18 and later; before, a plain long press opens the settings, without the wave.
+private struct StillTouch: ViewModifier {
+    let enabled: Bool
+    let changed: (TouchPhase) -> Void
+    let fallbackHold: () -> Void
     func body(content: Content) -> some View {
-        if #available(iOS 18.0, *) { content.gesture(TouchDown { point = $0 }) } else { content }
+        if #available(iOS 18.0, *) {
+            content.gesture(TouchTracker { if enabled { changed($0) } })
+        } else {
+            content.onLongPressGesture(minimumDuration: 0.5, maximumDistance: 6) { if enabled { fallbackHold() } }
+        }
     }
 }
 
 @available(iOS 18.0, *)
-private struct TouchDown: UIGestureRecognizerRepresentable {
-    let began: (CGPoint) -> Void
+private struct TouchTracker: UIGestureRecognizerRepresentable {
+    let changed: (TouchPhase) -> Void
 
     func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
         let g = UILongPressGestureRecognizer()
         g.minimumPressDuration = 0
+        g.allowableMovement = .greatestFiniteMagnitude
         g.cancelsTouchesInView = false
         g.delaysTouchesBegan = false
         g.delegate = context.coordinator
@@ -192,7 +232,11 @@ private struct TouchDown: UIGestureRecognizerRepresentable {
     }
 
     func handleUIGestureRecognizerAction(_ g: UILongPressGestureRecognizer, context: Context) {
-        if g.state == .began { began(context.converter.localLocation) }
+        switch g.state {
+        case .began: changed(.began(context.converter.localLocation))
+        case .changed: changed(.moved(context.converter.localLocation))
+        default: changed(.ended)
+        }
     }
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
