@@ -47,13 +47,19 @@ struct LightsScreen: View {
     }
 }
 
-/// Tuile lumière : toucher = allumer/éteindre, glisser horizontalement = luminosité.
+/// Tuile lumière : toucher = allumer/éteindre, glisser horizontalement = luminosité,
+/// rester appuyé = réglages (couleur…) : une onde part du doigt et couvre la tuile, le bord s'allume, puis la feuille s'ouvre.
 struct LightTile: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
     let light: HomeConfig.Light
     @State private var dragPct: Double?
     @State private var showSheet = false
+    /// the hold: how far the wave has spread (0…1), how visible it is, and where the finger came down
+    @State private var hold: CGFloat = 0
+    @State private var glow: Double = 0
+    @State private var touch: CGPoint?
+    private static let holdTime = 0.45
 
     var body: some View {
         let e = store.e(light.entity)
@@ -62,11 +68,17 @@ struct LightTile: View {
         let modes = e?.strings("supported_color_modes") ?? []
         let dimmable = modes.isEmpty ? e?.double("brightness") != nil : modes != ["onoff"]
         let pct = dragPct ?? ((e?.double("brightness")).map { $0 / 255 * 100 } ?? (on ? 100 : 0))
+        let colorful = modes.contains(where: { ["hs", "xy", "rgb", "rgbw", "rgbww"].contains($0) })
         GeometryReader { g in
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 24, style: .continuous).fill(on ? pal.on : avail ? pal.surface : pal.surfaceOff)
                 if on && dimmable {
                     Rectangle().fill(pal.onFill).frame(width: g.size.width * pct / 100)
+                }
+                if glow > 0 {
+                    HoldRipple(origin: touch ?? CGPoint(x: g.size.width / 2, y: g.size.height / 2), size: g.size,
+                               progress: hold, colorful: colorful, tint: pal.accent)
+                        .opacity(glow)
                 }
                 VStack(alignment: .leading) {
                     HStack(alignment: .top) {
@@ -88,9 +100,32 @@ struct LightTile: View {
                 .padding(12)
             }
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay {
+                // the border lights up as the wave spreads
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .strokeBorder(colorful ? AnyShapeStyle(AngularGradient(colors: HoldRipple.rainbow, center: .center, angle: .degrees(Double(hold) * 220)))
+                                           : AnyShapeStyle(pal.accent), lineWidth: 1 + 2 * hold)
+                    .opacity(glow * Double(hold))
+                    .allowsHitTesting(false)
+            }
             .contentShape(Rectangle())
+            .modifier(TouchDownPoint(point: $touch))
             .onTapGesture { if avail { store.toggleLight(light.entity) } }
-            .onLongPressGesture(minimumDuration: 0.35) { if avail { UIImpactFeedbackGenerator(style: .medium).impactOccurred(); showSheet = true } }
+            .onLongPressGesture(minimumDuration: Self.holdTime) {
+                guard avail else { return }
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                showSheet = true
+                withAnimation(.easeOut(duration: 0.5)) { glow = 0 }
+            } onPressingChanged: { pressing in
+                guard avail else { return }
+                if pressing {
+                    var t = Transaction(); t.disablesAnimations = true
+                    withTransaction(t) { hold = 0; glow = 1 }
+                    withAnimation(.easeOut(duration: Self.holdTime)) { hold = 1 }
+                } else if !showSheet {
+                    withAnimation(.easeOut(duration: 0.3)) { glow = 0 }
+                }
+            }
             .simultaneousGesture(DragGesture(minimumDistance: 12)
                 .onChanged { v in
                     guard avail, dimmable, abs(v.translation.width) > abs(v.translation.height) else { return }
@@ -108,5 +143,62 @@ struct LightTile: View {
             LightSheet(light: light).environment(\.pal, pal).environment(store)
                 .presentationDetents([.medium, .large]).presentationBackground(pal.bg).presentationCornerRadius(32)
         }
+    }
+}
+
+/// The wave of a held tile: a circle from the finger that grows until it covers the whole tile.
+private struct HoldRipple: View {
+    let origin: CGPoint
+    let size: CGSize
+    let progress: CGFloat
+    let colorful: Bool
+    let tint: Color
+    static let rainbow: [Color] = [.red, .orange, .yellow, .green, .cyan, .blue, .purple, .red]
+
+    var body: some View {
+        let corners = [CGPoint.zero, CGPoint(x: size.width, y: 0), CGPoint(x: 0, y: size.height), CGPoint(x: size.width, y: size.height)]
+        let far = corners.map { hypot($0.x - origin.x, $0.y - origin.y) }.max() ?? 0
+        let r = 12 + (far - 12) * progress
+        let paint = colorful ? AnyShapeStyle(AngularGradient(colors: Self.rainbow, center: .center)) : AnyShapeStyle(tint)
+        ZStack {
+            Circle().fill(paint).opacity(colorful ? 0.30 : 0.22)
+            Circle().strokeBorder(paint, lineWidth: 2.5).opacity(0.8)
+        }
+        .frame(width: r * 2, height: r * 2)
+        .position(origin)
+        .allowsHitTesting(false)
+    }
+}
+
+/// Where the finger came down on a view (iOS 18 and later; before, the wave starts from the middle).
+private struct TouchDownPoint: ViewModifier {
+    @Binding var point: CGPoint?
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) { content.gesture(TouchDown { point = $0 }) } else { content }
+    }
+}
+
+@available(iOS 18.0, *)
+private struct TouchDown: UIGestureRecognizerRepresentable {
+    let began: (CGPoint) -> Void
+
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        let g = UILongPressGestureRecognizer()
+        g.minimumPressDuration = 0
+        g.cancelsTouchesInView = false
+        g.delaysTouchesBegan = false
+        g.delegate = context.coordinator
+        return g
+    }
+
+    func handleUIGestureRecognizerAction(_ g: UILongPressGestureRecognizer, context: Context) {
+        if g.state == .began { began(context.converter.localLocation) }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    /// Never in the way: taps, the brightness drag and scrolling all go on as before.
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
     }
 }
