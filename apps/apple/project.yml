@@ -61,6 +61,11 @@ targets:
           - Manrope-ExtraBold.ttf
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+          # Tailscale (MagicDNS): http:// is fine there, the tunnel itself is encrypted
+          NSExceptionDomains:
+            ts.net:
+              NSIncludesSubdomains: true
+              NSExceptionAllowsInsecureHTTPLoads: true
         NSLocalNetworkUsageDescription: Paddock se connecte à ton Home Assistant sur le réseau de la maison, et le trouve tout seul.
         # Home Assistant announces itself on the home network: found before the sign-in (HA/LocalNetwork.swift)
         NSBonjourServices: [_home-assistant._tcp]
@@ -100,6 +105,11 @@ targets:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+          # Tailscale (MagicDNS): http:// is fine there, the tunnel itself is encrypted
+          NSExceptionDomains:
+            ts.net:
+              NSIncludesSubdomains: true
+              NSExceptionAllowsInsecureHTTPLoads: true
 
   # Ajoute l'image de la caméra aux notifications (sonnette)
   HomationNotifications:
@@ -130,6 +140,11 @@ targets:
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+          # Tailscale (MagicDNS): http:// is fine there, the tunnel itself is encrypted
+          NSExceptionDomains:
+            ts.net:
+              NSIncludesSubdomains: true
+              NSExceptionAllowsInsecureHTTPLoads: true
 
   # Apple TV : même code commun que le Mac (Desk/Common), connexion avec le compte Home Assistant
   PaddockTV:
@@ -169,6 +184,11 @@ targets:
         UIUserInterfaceStyle: Dark
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+          # Tailscale (MagicDNS): http:// is fine there, the tunnel itself is encrypted
+          NSExceptionDomains:
+            ts.net:
+              NSIncludesSubdomains: true
+              NSExceptionAllowsInsecureHTTPLoads: true
         NSLocalNetworkUsageDescription: Paddock se connecte à Home Assistant sur le réseau de la maison.
         ITSAppUsesNonExemptEncryption: false
 
@@ -210,6 +230,11 @@ targets:
         LSApplicationCategoryType: public.app-category.utilities
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+          # Tailscale (MagicDNS): http:// is fine there, the tunnel itself is encrypted
+          NSExceptionDomains:
+            ts.net:
+              NSIncludesSubdomains: true
+              NSExceptionAllowsInsecureHTTPLoads: true
         NSLocalNetworkUsageDescription: Paddock se connecte à Home Assistant sur le réseau de la maison.
 
   # Tests of the code shared by every app, run on the Mac without an app around them

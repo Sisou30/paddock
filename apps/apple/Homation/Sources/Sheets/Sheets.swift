@@ -192,6 +192,7 @@ struct SettingsSheet: View {
                     if !askingCode {
                         field("Adresse à la maison", "http://homeassistant.local:8123", $local)
                         field("Adresse externe (facultatif)", "https://…ui.nabu.casa", $external)
+                        note("Hors de la maison : une adresse https (Nabu Casa, un nom de domaine), ou celle de Home Assistant dans Tailscale, par exemple http://100.x.x.x:8123 ou http://homeassistant.ton-reseau.ts.net:8123.")
                     }
                     if store.hasToken {
                         note("Cet iPhone est connecté. Son jeton est dans le trousseau et figure dans ton profil Home Assistant (Sécurité → Jetons d'accès longue durée), où tu peux le révoquer.")
