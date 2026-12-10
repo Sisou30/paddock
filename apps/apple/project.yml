@@ -28,7 +28,7 @@ targets:
       - target: HomationNotifications
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: how.pad.homation
+        PRODUCT_BUNDLE_IDENTIFIER: how.pad.paddock
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -36,7 +36,7 @@ targets:
       path: Homation/Homation.entitlements
       properties:
         keychain-access-groups:
-          - $(AppIdentifierPrefix)how.pad.homation.shared
+          - $(AppIdentifierPrefix)how.pad.paddock.shared
         aps-environment: development
         com.apple.developer.usernotifications.time-sensitive: true
     info:
@@ -60,7 +60,7 @@ targets:
           NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: Paddock se connecte à Home Assistant sur le réseau de la maison.
         CFBundleURLTypes:
-          - CFBundleURLName: how.pad.homation
+          - CFBundleURLName: how.pad.paddock
             CFBundleURLSchemes: [paddock]
         ITSAppUsesNonExemptEncryption: false
 
@@ -75,14 +75,14 @@ targets:
         buildPhase: resources
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: how.pad.homation.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: how.pad.paddock.widgets
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
     entitlements:
       path: Widgets/Widgets.entitlements
       properties:
         keychain-access-groups:
-          - $(AppIdentifierPrefix)how.pad.homation.shared
+          - $(AppIdentifierPrefix)how.pad.paddock.shared
     info:
       path: Widgets/Info.plist
       properties:
@@ -105,14 +105,14 @@ targets:
       - path: Shared/Keychain.swift
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: how.pad.homation.notifications
+        PRODUCT_BUNDLE_IDENTIFIER: how.pad.paddock.notifications
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
     entitlements:
       path: NotificationService/NotificationService.entitlements
       properties:
         keychain-access-groups:
-          - $(AppIdentifierPrefix)how.pad.homation.shared
+          - $(AppIdentifierPrefix)how.pad.paddock.shared
     info:
       path: NotificationService/Info.plist
       properties:
@@ -149,7 +149,7 @@ targets:
       - path: Desk/TV
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: how.pad.homation.tv
+        PRODUCT_BUNDLE_IDENTIFIER: how.pad.paddock.tv
         PRODUCT_NAME: Paddock
         TARGETED_DEVICE_FAMILY: "3"
         ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
@@ -189,7 +189,7 @@ targets:
       - path: Desk/Mac
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: how.pad.homation.mac
+        PRODUCT_BUNDLE_IDENTIFIER: how.pad.paddock.mac
         PRODUCT_NAME: Paddock
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_HARDENED_RUNTIME: YES
@@ -221,7 +221,7 @@ targets:
       - path: Shared/Keychain.swift
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: how.pad.homation.sharedtests
+        PRODUCT_BUNDLE_IDENTIFIER: how.pad.paddock.sharedtests
         GENERATE_INFOPLIST_FILE: YES
 
 schemes:

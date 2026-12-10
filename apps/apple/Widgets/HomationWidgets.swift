@@ -52,7 +52,7 @@ func buttonsEntry(_ actions: [HomeAction]) async -> ButtonsEntry {
 
 struct ButtonsWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "how.pad.homation.buttons", intent: ButtonsConfig.self, provider: ButtonsProvider()) { e in
+        AppIntentConfiguration(kind: "how.pad.paddock.buttons", intent: ButtonsConfig.self, provider: ButtonsProvider()) { e in
             ButtonsView(entry: e)
         }
         .configurationDisplayName("Commandes maison")
@@ -146,7 +146,7 @@ struct CarProvider: AppIntentTimelineProvider {
 
 struct CarWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "how.pad.homation.car", intent: CarConfig.self, provider: CarProvider()) { e in
+        AppIntentConfiguration(kind: "how.pad.paddock.car", intent: CarConfig.self, provider: CarProvider()) { e in
             ButtonsView(entry: e)
         }
         .configurationDisplayName("Voiture")
@@ -190,7 +190,7 @@ struct DoorbellProvider: TimelineProvider {
 
 struct DoorbellWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "how.pad.homation.doorbell", provider: DoorbellProvider()) { e in DoorbellView(entry: e) }
+        StaticConfiguration(kind: "how.pad.paddock.doorbell", provider: DoorbellProvider()) { e in DoorbellView(entry: e) }
             .configurationDisplayName("Sonnette")
             .description("La dernière image de la sonnette. Touchez pour voir le direct.")
             .supportedFamilies([.systemSmall, .systemMedium])

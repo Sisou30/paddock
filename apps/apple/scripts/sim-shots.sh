@@ -29,8 +29,8 @@ for s in "${SCREENS[@]}"; do
     live) args+=(-tab5 cameras -live $sec) ;;
     *) args+=(-tab5 $tab) ;;
   esac
-  xcrun simctl terminate "$SIM" how.pad.homation 2>/dev/null || true
-  xcrun simctl launch "$SIM" how.pad.homation "${args[@]}" >/dev/null
+  xcrun simctl terminate "$SIM" how.pad.paddock 2>/dev/null || true
+  xcrun simctl launch "$SIM" how.pad.paddock "${args[@]}" >/dev/null
   sleep 5
   xcrun simctl io "$SIM" screenshot "$OUT/${s//:/_}.png" >/dev/null 2>&1
 done

@@ -12,7 +12,7 @@ final class NotificationService: UNNotificationServiceExtension {
         let c = (request.content.mutableCopy() as? UNMutableNotificationContent) ?? UNMutableNotificationContent()
         content = c
         // nouvelle image pour le widget Sonnette (écran d'accueil, CarPlay)
-        if c.userInfo["camera"] != nil { WidgetCenter.shared.reloadTimelines(ofKind: "how.pad.homation.doorbell") }
+        if c.userInfo["camera"] != nil { WidgetCenter.shared.reloadTimelines(ofKind: "how.pad.paddock.doorbell") }
         guard let camera = c.userInfo["camera"] as? String, let token = Keychain.get("ha.token") else { handler(c); return }
         Task {
             for base in Keychain.haURLs {

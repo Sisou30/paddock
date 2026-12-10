@@ -2,14 +2,14 @@ import Foundation
 import Security
 
 /// Jeton et adresses Home Assistant dans le trousseau, partagés entre l'app et les widgets
-/// (groupe `<TeamID>.how.pad.homation.shared`). Jamais dans UserDefaults ni dans le code.
+/// (groupe `<TeamID>.how.pad.paddock.shared`). Jamais dans UserDefaults ni dans le code.
 enum Keychain {
-    private static let service = "how.pad.homation"
+    private static let service = "how.pad.paddock"
 
     /// groupe partagé : le préfixe d'équipe est injecté dans l'Info.plist (`AppIdentifierPrefix`)
     static var sharedGroup: String? {
         guard let p = Bundle.main.object(forInfoDictionaryKey: "AppIdentifierPrefix") as? String, !p.isEmpty, !p.hasPrefix("$") else { return nil }
-        return p + "how.pad.homation.shared"
+        return p + "how.pad.paddock.shared"
     }
 
     static func get(_ key: String) -> String? {
