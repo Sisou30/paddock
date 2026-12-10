@@ -122,7 +122,7 @@ struct LightTile: View {
                 .onChanged { v in
                     guard avail, dimmable, !held, abs(v.translation.width) > abs(v.translation.height) else { return }
                     cancelHold()
-                    dragPct = max(1, min(100, v.location.x / g.size.width * 100))
+                    dragPct = max(1, min(100, Double(v.location.x / g.size.width) * 100))
                 }
                 .onEnded { _ in
                     if let p = dragPct { store.setBrightness(light.entity, pct: p) }
