@@ -23,8 +23,16 @@ export interface AlarmSettings {
   zone: string
   /** Only the people Home Assistant can place count; by default someone it cannot place keeps it from arming */
   ignore_untracked: boolean
-  /** A trial: it goes through its states and writes its history, and nothing else happens */
+  /** A trial: it goes through its states and writes its history, and makes no noise */
   silent: boolean
+  /** Phones of the Home Assistant app told about a detection, the alarm, arming by itself (`notify.mobile_app_…` services) */
+  notify?: string[]
+}
+
+/** A phone of the Home Assistant app the alarm can tell. */
+export interface AlarmNotifier {
+  service: string
+  name: string
 }
 
 export interface AlarmState {
@@ -55,6 +63,14 @@ export interface Alarm {
   log: AlarmLogLine[]
   /** ISO time until which the keypad is refused, after too many wrong codes */
   locked_until: string | null
+  /** The phones it can tell; absent with an integration older than 0.12.0 */
+  notifiers?: AlarmNotifier[]
+}
+
+/** Adds the phone to those told, or removes it. */
+export function withAlarmNotifier(settings: AlarmSettings, service: string): AlarmSettings {
+  const notify = settings.notify ?? []
+  return { ...settings, notify: notify.includes(service) ? notify.filter((s) => s !== service) : [...notify, service] }
 }
 
 /** Delays and durations offered in the settings (the integration accepts any whole number within its limits). */

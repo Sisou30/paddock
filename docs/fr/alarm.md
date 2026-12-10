@@ -3,10 +3,9 @@
 L'onglet **Automatisations** a une section **Alarme** : une alarme pour la maison, qu'on arme en partant et
 qui surveille les capteurs choisis.
 
-> **Pour l'instant c'est un essai silencieux.** L'alarme passe par tous ses états, demande le code et tient son
-> historique, mais ne fait aucun bruit et ne prévient aucun téléphone. C'est le moment de voir ce qui l'aurait
-> déclenchée (un chat, une caméra trop sensible) avant d'y brancher une sirène. Le son et les notifications
-> viennent ensuite.
+> **Pour l'instant c'est un essai silencieux.** L'alarme passe par tous ses états, demande le code, tient son
+> historique et peut [prévenir vos téléphones](#prévenir-les-téléphones), mais ne fait aucun bruit. C'est le moment
+> de voir ce qui l'aurait déclenchée (un chat, une caméra trop sensible) avant d'y brancher une sirène.
 
 Ce n'est pas une alarme certifiée : elle dépend de Home Assistant et du réseau, et n'a pas de batterie de secours.
 
@@ -22,6 +21,23 @@ Bouton **Réglages** de la section. Ils ne se changent que quand l'alarme est d�
 | **Durée de l'alarme** | Une fois déclenchée, elle le reste ce temps-là, puis se réarme toute seule. |
 | **Armement** | *Toute seule quand tout le monde a quitté la zone* : elle s'arme quand la dernière personne de `people` sort de la zone choisie. Elle ne se désarme jamais toute seule. Voir [La zone](#la-zone). |
 | **Code de désarmement** | 4 à 8 chiffres. Sans code, un appui suffit pour désarmer. |
+
+## Prévenir les téléphones
+
+Dans les réglages, **Prévenir ces téléphones** liste les téléphones où l'**application Home Assistant** est installée
+et connectée à la maison (ses services `notify.mobile_app_…`). Ceux qu'on coche reçoivent une notification :
+
+- à une **détection** (le capteur, et le temps avant l'alarme) ;
+- quand l'alarme se **déclenche** ;
+- quand elle s'**arme toute seule**, ou qu'elle n'a pas pu (quelqu'un n'est pas localisé).
+
+Les deux premières sont urgentes : sur iPhone, elles passent même en mode Concentration. Une nouvelle alerte
+remplace la précédente, et désarmer la retire des téléphones. Pendant l'essai silencieux, le titre commence par
+« Essai ». **Envoyer un essai** vérifie qu'un téléphone les reçoit, avant d'enregistrer. Les messages sont dans la
+langue de `paddock.yaml` (`locale`).
+
+Seuls les téléphones de l'application Home Assistant peuvent être choisis : l'alarme ne peut pas appeler un autre
+service. Il faut la version 0.12.0 de l'intégration.
 
 ## La zone
 

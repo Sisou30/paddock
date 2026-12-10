@@ -2,7 +2,8 @@
 
 The rules are in alarm_model.py. Here: what is kept (`.storage/paddock.alarm`), the sensors listened to
 while it is armed, the one timer of the state that will end, and an event (`paddock_alarm`) fired at each
-change of state, so that Home Assistant's own automations can follow (a notification, for instance).
+change of state, so that Home Assistant's own automations can follow. The phones chosen in the settings
+(`notify.mobile_app_…`, the Home Assistant app) are told what needs someone: a detection, the alarm, arming by itself.
 """
 
 from __future__ import annotations
@@ -29,6 +30,10 @@ from .alarm_model import (
     arm,
     check_code,
     clean,
+    clear,
+    notification,
+    notifier_name,
+    notify_targets,
     detect,
     disarmed,
     hash_code,
@@ -107,7 +112,41 @@ class Alarm:
             "state": self.state,
             "log": self.log,
             "locked_until": locked.isoformat() if locked and locked > dt_util.utcnow() else None,
+            "notifiers": self.notifiers(),
         }
+
+    def notifiers(self) -> list[dict[str, str]]:
+        """The phones of the Home Assistant app that can be told (its `notify.mobile_app_…` services)."""
+        services = self.hass.services.async_services().get("notify", {})
+        return [{"service": s, "name": notifier_name(s)} for s in sorted(services) if s.startswith("mobile_app_")]
+
+    # ---------- the phones ----------
+
+    def _notify(self, what: str, sensor: str | None = None, targets: list[str] | None = None) -> None:
+        """Tells the chosen phones, without waiting: a phone that does not answer never holds the alarm up."""
+        chosen = targets if targets is not None else self.settings.get("notify", [])
+        if not chosen:
+            return
+        self.hass.async_create_task(self._send(what, sensor, chosen))
+
+    async def _send(self, what: str, sensor: str | None, targets: list[str]) -> None:
+        config = await self._config()
+        name = ""
+        if sensor and (state := self.hass.states.get(sensor)) is not None:
+            name = str(state.attributes.get("friendly_name") or sensor)
+        seconds = int(self.settings["entry"]) if what == "pending" else 0
+        payload = clear() if what == "clear" else notification(what, config.get("locale"), name, seconds, bool(self.settings["silent"]))
+        for service in targets:
+            if not self.hass.services.has_service("notify", service):
+                continue
+            try:
+                await self.hass.services.async_call("notify", service, payload, blocking=False)
+            except Exception as err:  # noqa: BLE001 - a phone gone must not stop the others
+                _LOGGER.warning("The alarm could not tell %s: %s", service, err)
+
+    async def async_test_notify(self, targets: Any) -> None:
+        """A test message to phones chosen on a screen, before saving them."""
+        self._notify("test", targets=notify_targets(targets))
 
     @callback
     def async_listen(self, listener: Callable[[dict[str, Any]], None]) -> CALLBACK_TYPE:
@@ -141,6 +180,7 @@ class Alarm:
         now = dt_util.utcnow()
         if auto:
             self.log = logged(self.log, "auto", now)
+            self._notify("auto")
         self._enter(arm(self.settings, now))
 
     async def async_disarm(self, code: Any) -> None:
@@ -219,6 +259,7 @@ class Alarm:
             self.hass.async_create_task(self._arm_by_itself())
         elif why == "unknown":
             self.log = logged(self.log, "auto_blocked", dt_util.utcnow())
+            self._notify("auto_blocked")
             self._changed()
 
     async def _arm_by_itself(self) -> None:
@@ -263,6 +304,11 @@ class Alarm:
             EVENT_ALARM,
             {"state": state["state"], "before": before, "sensor": state.get("sensor"), "silent": self.settings["silent"]},
         )
+        if state["state"] in ("pending", "triggered"):
+            self._notify(state["state"], state.get("sensor"))
+        elif state["state"] == "disarmed" and before in ("pending", "triggered"):
+            # over: the alert leaves the phones
+            self._notify("clear")
         if plan:
             self._plan()
         self._changed()
@@ -365,7 +411,18 @@ async def ws_set_code(hass: HomeAssistant, connection: websocket_api.ActiveConne
     connection.send_result(msg["id"])
 
 
+@websocket_api.websocket_command({vol.Required("type"): "paddock/alarm/test_notify", vol.Required("notify"): list})
+@websocket_api.async_response
+async def ws_test_notify(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    try:
+        await _alarm(hass).async_test_notify(msg["notify"])
+    except Invalid as err:
+        connection.send_error(msg["id"], "invalid_alarm", str(err))
+        return
+    connection.send_result(msg["id"])
+
+
 @callback
 def async_register_alarm_commands(hass: HomeAssistant) -> None:
-    for command in (ws_subscribe, ws_save, ws_arm, ws_disarm, ws_set_code):
+    for command in (ws_subscribe, ws_save, ws_arm, ws_disarm, ws_set_code, ws_test_notify):
         websocket_api.async_register_command(hass, command)

@@ -3,9 +3,9 @@
 The **Automations** tab has an **Alarm** section: one alarm for the home, armed when you leave, that watches
 the sensors you chose.
 
-> **For now it is a silent trial.** The alarm goes through all its states, asks for the code and keeps its
-> history, but makes no noise and warns no phone. This is the time to see what would have set it off (a cat,
-> a camera that is too sensitive) before a siren is wired to it. Sound and notifications come next.
+> **For now it is a silent trial.** The alarm goes through all its states, asks for the code, keeps its history
+> and can [tell your phones](#telling-the-phones), but makes no noise. This is the time to see what would have
+> set it off (a cat, a camera that is too sensitive) before a siren is wired to it.
 
 It is not a certified alarm: it depends on Home Assistant and the network, and has no backup battery.
 
@@ -21,6 +21,23 @@ The **Settings** button of the section. They can only be changed while the alarm
 | **How long it lasts** | Once set off it stays so for that long, then arms itself again. |
 | **Arming** | *By itself when everyone has left the zone*: armed when the last person of `people` leaves the chosen zone. It never disarms by itself. See [The zone](#the-zone). |
 | **Code to disarm** | 4 to 8 digits. Without a code, a press is enough to disarm. |
+
+
+## Telling the phones
+
+In the settings, **Tell these phones** lists the phones where the **Home Assistant app** is installed and connected
+to the home (its `notify.mobile_app_…` services). Those ticked get a notification:
+
+- on a **detection** (the sensor, and the time left before the alarm);
+- when the alarm **goes off**;
+- when it **arms by itself**, or could not (someone cannot be located).
+
+The first two are urgent: on an iPhone they get through a Focus. A new alert replaces the last one, and disarming
+takes it off the phones. During the silent trial the title starts with "Trial". **Send a test** checks that a phone
+gets them, before saving. The messages are in the language of `paddock.yaml` (`locale`).
+
+Only phones of the Home Assistant app can be chosen: the alarm cannot call any other service. It needs version
+0.12.0 of the integration.
 
 ## The zone
 

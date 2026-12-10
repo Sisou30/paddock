@@ -291,6 +291,7 @@ struct AlarmSettingsSheet: View {
     @State private var loaded = false
     @State private var error = ""
     @State private var codeStep: String?   // "set" · "remove"
+    @State private var tested = false
 
     var body: some View {
         let current = store.alarm ?? alarm
@@ -341,6 +342,32 @@ struct AlarmSettingsSheet: View {
                         label("Armement")
                         FlowLayout { chip("Toute seule quand tout le monde a quitté la zone", chosen: draft.autoArm) { draft.autoArm.toggle() } }
                         if draft.autoArm { zone }
+                    }
+
+                    if let notifiers = current.notifiers {
+                        let gone = draft.notify.filter { s in !notifiers.contains { $0.service == s } }
+                        label("Prévenir ces téléphones")
+                        if notifiers.isEmpty && gone.isEmpty {
+                            hint("Aucun téléphone : installe l'application Home Assistant et connecte-la à cette maison.")
+                        } else {
+                            FlowLayout {
+                                ForEach(notifiers, id: \.service) { n in chip(n.name, chosen: draft.notify.contains(n.service)) { toggleNotify(n.service) } }
+                                ForEach(gone, id: \.self) { s in chip("Téléphone retiré", chosen: true) { toggleNotify(s) } }
+                            }
+                        }
+                        hint("Par l'application Home Assistant : une détection, l'alarme, et quand elle s'arme toute seule. Sur iPhone, les alertes urgentes passent même en mode Concentration.")
+                        if !draft.notify.isEmpty {
+                            FlowLayout {
+                                chip(tested ? "Essai envoyé" : "Envoyer un essai", chosen: tested) {
+                                    Task {
+                                        if let refused = await store.testAlarmNotify(draft.notify) { error = current.refusal(refused); return }
+                                        tested = true
+                                        try? await Task.sleep(for: .seconds(2.5))
+                                        tested = false
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     label("Code de désarmement")
@@ -429,6 +456,10 @@ struct AlarmSettingsSheet: View {
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
         .background(pal.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private func toggleNotify(_ service: String) {
+        if let i = draft.notify.firstIndex(of: service) { draft.notify.remove(at: i) } else { draft.notify.append(service) }
     }
 
     private func toggle(_ entity: String) {

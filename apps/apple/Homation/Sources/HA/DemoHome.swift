@@ -16,7 +16,8 @@ final class DemoHome {
     /// The alarm of the example home: it goes through its states here, nothing else
     private var alarm: [String: Any] = [
         "settings": ["sensors": ["binary_sensor.front_door"], "exit": 30, "entry": 30, "duration": 3, "auto_arm": false,
-                     "zone": "zone.home", "ignore_untracked": false, "silent": true],
+                     "zone": "zone.home", "ignore_untracked": false, "silent": true, "notify": [] as [String]],
+        "notifiers": [["service": "mobile_app_iphone", "name": "Iphone"]],
         "has_code": false, "log": [] as [[String: Any]], "locked_until": NSNull(),
     ]
     private var alarmWatch: Int?
@@ -106,6 +107,8 @@ final class DemoHome {
             return nil
         case "paddock/alarm/disarm":
             setAlarm("disarmed")
+            return nil
+        case "paddock/alarm/test_notify":
             return nil
         case "paddock/alarm/set_code":
             throw HAError.server("Pas disponible dans la démo", code: "invalid_alarm")

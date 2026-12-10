@@ -30,6 +30,8 @@ extension HomeStore {
         await alarmAsk(["type": "paddock/alarm/disarm", "code": code.map { $0 as Any } ?? NSNull()])
     }
     func saveAlarm(_ settings: PaddockAlarm.Settings) async -> String? { await alarmAsk(["type": "paddock/alarm/save", "settings": settings.json]) }
+    /// Un message d'essai aux téléphones choisis, avant de les enregistrer.
+    func testAlarmNotify(_ services: [String]) async -> String? { await alarmAsk(["type": "paddock/alarm/test_notify", "notify": services]) }
     /// Pose le code (`code` vide : plus de code) ; celui en place est demandé d'abord.
     func setAlarmCode(_ code: String, current: String?) async -> String? {
         await alarmAsk(["type": "paddock/alarm/set_code", "code": code, "current": current.map { $0 as Any } ?? NSNull()])

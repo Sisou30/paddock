@@ -52,6 +52,8 @@ async function ask(message: Record<string, unknown>): Promise<string | null> {
 export const armAlarm = () => ask({ type: 'paddock/alarm/arm' })
 export const disarmAlarm = (code?: string) => ask({ type: 'paddock/alarm/disarm', code: code ?? null })
 export const saveAlarm = (settings: AlarmSettings) => ask({ type: 'paddock/alarm/save', settings })
+/** A test message to the phones chosen, before saving them. */
+export const testAlarmNotify = (notify: string[]) => ask({ type: 'paddock/alarm/test_notify', notify })
 /** Sets the code (`code` empty: no code any more); the one in place is asked first. */
 export const setAlarmCode = (code: string, current?: string) => ask({ type: 'paddock/alarm/set_code', code, current: current ?? null })
 

@@ -5,7 +5,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
-from pytest_homeassistant_custom_component.common import async_capture_events, async_fire_time_changed
+from pytest_homeassistant_custom_component.common import async_capture_events, async_fire_time_changed, async_mock_service
 
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
@@ -62,6 +62,7 @@ async def test_it_starts_disarmed_as_a_trial_and_never_shows_a_code(hass, hass_w
         "zone": "zone.home",
         "ignore_untracked": False,
         "silent": True,
+        "notify": [],
     }
     assert view["has_code"] is False and view["locked_until"] is None
 
@@ -298,3 +299,43 @@ async def test_the_lock_survives_a_restart(hass, hass_ws_client, home, paddock, 
     assert await hass.config_entries.async_setup(paddock.entry_id)
     await hass.async_block_till_done()
     assert (await ask(client, "disarm", code="4321"))["error"]["message"] == "locked"
+
+
+async def test_the_chosen_phones_are_told_and_the_alert_leaves_them_once_disarmed(hass, hass_ws_client, home, freezer):
+    phone = async_mock_service(hass, "notify", "mobile_app_pixel_de_sam")
+    other = async_mock_service(hass, "notify", "mobile_app_ipad")
+    client = await hass_ws_client(hass)
+    hass.states.async_set(ROOM, "off", {"friendly_name": "Living room presence"})
+    view = (await ask(client, "save", settings={"sensors": [ROOM], "exit": 0, "entry": 30, "notify": ["mobile_app_pixel_de_sam"]}))["result"]
+    # the phones of the Home Assistant app, named as it names them
+    assert view["notifiers"] == [{"service": "mobile_app_ipad", "name": "Ipad"}, {"service": "mobile_app_pixel_de_sam", "name": "Pixel de sam"}]
+    assert (await ask(client, "arm"))["success"]
+
+    hass.states.async_set(ROOM, "on", {"friendly_name": "Living room presence"})
+    await hass.async_block_till_done()
+    assert len(phone) == 1 and not other
+    told = phone[0].data
+    # paddock.yaml of the tests is in English; a trial says so
+    assert told["title"] == "Trial · Alarm: detection"
+    assert told["message"].startswith("Living room presence. It goes off in 30 s")
+    assert told["data"]["push"] == {"interruption-level": "time-sensitive"} and told["data"]["tag"] == "paddock-alarm"
+
+    await later(hass, freezer, seconds=31)
+    assert phone[-1].data["title"] == "Trial · Alarm went off"
+    assert (await ask(client, "disarm"))["success"]
+    await hass.async_block_till_done()
+    assert phone[-1].data == {"message": "clear_notification", "data": {"tag": "paddock-alarm"}}
+    assert not other
+
+
+async def test_only_phones_of_the_home_assistant_app_and_a_test_message(hass, hass_ws_client, home):
+    phone = async_mock_service(hass, "notify", "mobile_app_pixel_de_sam")
+    client = await hass_ws_client(hass)
+    # never another service, even of the notify domain
+    assert (await ask(client, "save", settings={"notify": ["send_message"]}))["error"]["message"] == "notify"
+    assert (await ask(client, "test_notify", notify=["persistent_notification"]))["error"]["message"] == "notify"
+    assert (await ask(client, "test_notify", notify=["mobile_app_pixel_de_sam"]))["success"]
+    await hass.async_block_till_done()
+    assert phone[0].data["message"] == "The alarm's alerts will arrive on this phone."
+    # a phone removed since is skipped, not an error
+    assert (await ask(client, "test_notify", notify=["mobile_app_gone"]))["success"]

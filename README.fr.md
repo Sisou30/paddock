@@ -98,6 +98,10 @@ Le code, ses commentaires et le guide des contributeurs sont en anglais : voir l
 [Working on the code](README.md#working-on-the-code) du README anglais et [AGENTS.md](AGENTS.md).
 Pour proposer un changement : [CONTRIBUTING.md](CONTRIBUTING.md). Pour signaler un problème de sécurité : [SECURITY.md](SECURITY.md).
 
+## Soutenir
+
+Paddock est gratuit et open source. S'il vous est utile, vous pouvez [m'offrir un café sur GitHub Sponsors](https://github.com/sponsors/paduction) ☕
+
 ## Crédits
 
 - Icônes : [Material Symbols Rounded](https://fonts.google.com/icons) — Apache 2.0

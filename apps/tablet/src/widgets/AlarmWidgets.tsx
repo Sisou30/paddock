@@ -11,6 +11,7 @@ import {
   mayArm,
   secondsLeft,
   whereabouts,
+  withAlarmNotifier,
   withAlarmSensor,
   type Alarm,
   type AlarmLogLine,
@@ -20,7 +21,7 @@ import {
 import { config } from '../config'
 import { formatShortDate, formatTime, t } from '../i18n'
 import { useHass } from '../stores/hass.store'
-import { armAlarm, closeAlarmSettings, closeDisarm, disarmAlarm, dismissAlert, openAlarmSettings, openDisarm, saveAlarm, setAlarmCode, useAlarm } from '../stores/alarm.store'
+import { armAlarm, closeAlarmSettings, closeDisarm, disarmAlarm, dismissAlert, openAlarmSettings, openDisarm, saveAlarm, setAlarmCode, testAlarmNotify, useAlarm } from '../stores/alarm.store'
 import { automationSensorList, sensorName } from './automationTexts'
 import styles from './AlarmWidgets.module.css'
 
@@ -288,6 +289,18 @@ function AlarmSettingsSheet({ alarm }: { alarm: Alarm }) {
     })),
   ]
   const history = [...alarm.log].reverse().slice(0, 12)
+  // the phones of the Home Assistant app; one chosen earlier and gone since stays shown, to be taken off
+  const [tested, setTested] = useState(false)
+  const phones = [
+    ...(alarm.notifiers ?? []).map((n) => ({ id: n.service, label: n.name })),
+    ...(draft.notify ?? []).filter((s) => !(alarm.notifiers ?? []).some((n) => n.service === s)).map((s) => ({ id: s, label: t('alarm.edit.notifyGone') })),
+  ]
+  async function test() {
+    const refused = await testAlarmNotify(draft.notify ?? [])
+    if (refused) return setError(refusal(refused, alarm, Date.now()))
+    setTested(true)
+    setTimeout(() => setTested(false), 2500)
+  }
   // the zones drawn on Home Assistant's map; the one chosen stays offered even if it was deleted since
   const entities = useHass((s) => s.entities)
   const zones = Object.values(entities)
@@ -377,6 +390,25 @@ function AlarmSettingsSheet({ alarm }: { alarm: Alarm }) {
                     />
                     <ZonePeople zone={draft.zone} ignoreUntracked={draft.ignore_untracked} />
                   </>
+                )}
+              </>
+            )}
+
+            {alarm.notifiers && (
+              <>
+                <span className={styles.label}>{t('alarm.edit.notify')}</span>
+                {phones.length ? (
+                  <ChipChoice options={phones} selected={draft.notify ?? []} onPress={(service) => change(withAlarmNotifier(draft, service))} />
+                ) : (
+                  <p className={styles.hint}>{t('alarm.edit.notifyNone')}</p>
+                )}
+                <p className={styles.hint}>{t('alarm.edit.notifyHint')}</p>
+                {(draft.notify?.length ?? 0) > 0 && (
+                  <div className={styles.codeRow}>
+                    <button className={styles.pill} onClick={test}>
+                      {t(tested ? 'alarm.edit.notifySent' : 'alarm.edit.notifyTest')}
+                    </button>
+                  </div>
                 )}
               </>
             )}

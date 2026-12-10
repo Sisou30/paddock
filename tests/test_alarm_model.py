@@ -22,6 +22,7 @@ from custom_components.paddock.alarm_model import (
     whereabouts,
     valid_code,
 )
+from custom_components.paddock.alarm_model import MESSAGES, notification
 from custom_components.paddock.automations_model import Invalid
 
 SENSORS = {"binary_sensor.living_room_person", "binary_sensor.front_door"}
@@ -40,6 +41,7 @@ def test_settings_keep_known_fields_and_start_as_a_trial():
         "zone": "zone.home",
         "ignore_untracked": False,
         "silent": True,
+        "notify": [],
     }
     assert clean({"sensors": [], "exit": 0, "entry": 0, "duration": 10, "auto_arm": True, "silent": False, "other": 1}, SENSORS) == {
         "sensors": [],
@@ -50,6 +52,7 @@ def test_settings_keep_known_fields_and_start_as_a_trial():
         "zone": "zone.home",
         "ignore_untracked": False,
         "silent": False,
+        "notify": [],
     }
     # noise is asked for with an explicit false, nothing else turns the trial off
     assert clean({"silent": 0}, SENSORS)["silent"] is True
@@ -184,3 +187,25 @@ def test_it_arms_by_itself_only_when_nobody_is_inside_and_by_default_everyone_is
     assert may_arm(["outside", "unknown"], False) == "unknown"
     assert may_arm(["outside", "unknown"], True) is None
     assert may_arm(["unknown"], True) == "nobody"
+
+
+def test_phones_are_told_in_the_language_of_paddock_yaml():
+    told = notification("pending", "fr", "Présence salon", 30)
+    assert told["title"] == "Alarme : détection"
+    assert told["message"] == "Présence salon. Elle se déclenche dans 30 s si personne ne la désarme."
+    assert told["data"]["push"]["interruption-level"] == "time-sensitive"
+    # a language it has no words for: English; arming by itself is not urgent
+    assert notification("auto", "pt-BR")["title"] == "Alarm armed"
+    assert notification("auto", "en")["data"]["push"]["interruption-level"] == "active"
+    # every language says every message, with the same blanks
+    for texts in MESSAGES.values():
+        assert texts.keys() == MESSAGES["en"].keys()
+        for what, (_, message) in texts.items():
+            assert ("{n}" in message) == ("{n}" in MESSAGES["en"][what][1])
+
+
+def test_only_phones_of_the_home_assistant_app_can_be_told():
+    assert clean({"notify": ["mobile_app_pixel_de_sam", "mobile_app_pixel_de_sam"]}, SENSORS)["notify"] == ["mobile_app_pixel_de_sam"]
+    for wrong in (["send_message"], ["mobile_app_"], "mobile_app_x", [1], ["mobile_app_x"] * 9):
+        with pytest.raises(Invalid):
+            clean({"notify": wrong}, SENSORS)

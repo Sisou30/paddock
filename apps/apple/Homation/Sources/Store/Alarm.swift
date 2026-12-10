@@ -22,6 +22,8 @@ struct PaddockAlarm: Equatable {
         var ignoreUntracked = false
         /// Un essai : elle passe par ses états et tient son historique, rien d'autre
         var silent = true
+        /// Téléphones de l'app Home Assistant prévenus (leurs services `notify.mobile_app_…`)
+        var notify: [String] = []
 
         init() {}
         init(json j: [String: Any]) {
@@ -33,10 +35,11 @@ struct PaddockAlarm: Equatable {
             zone = j["zone"] as? String ?? "zone.home"
             ignoreUntracked = j["ignore_untracked"] as? Bool ?? false
             silent = j["silent"] as? Bool ?? true
+            notify = j["notify"] as? [String] ?? []
         }
         var json: [String: Any] {
             ["sensors": sensors, "exit": exit, "entry": entry, "duration": duration, "auto_arm": autoArm,
-             "zone": zone, "ignore_untracked": ignoreUntracked, "silent": silent]
+             "zone": zone, "ignore_untracked": ignoreUntracked, "silent": silent, "notify": notify]
         }
     }
 
@@ -53,6 +56,14 @@ struct PaddockAlarm: Equatable {
     var sensor: String?
     var log: [LogLine]
     var lockedUntil: Date?
+    /// Les téléphones qu'elle peut prévenir ; nil avec une intégration plus ancienne que 0.12.0
+    var notifiers: [(service: String, name: String)]?
+
+    static func == (a: PaddockAlarm, b: PaddockAlarm) -> Bool {
+        a.settings == b.settings && a.hasCode == b.hasCode && a.status == b.status && a.since == b.since && a.until == b.until
+            && a.sensor == b.sensor && a.log == b.log && a.lockedUntil == b.lockedUntil
+            && a.notifiers?.map(\.service) == b.notifiers?.map(\.service)
+    }
 
     init?(json j: [String: Any]) {
         guard let s = j["state"] as? [String: Any], let status = Status(rawValue: s["state"] as? String ?? "") else { return nil }
@@ -67,6 +78,9 @@ struct PaddockAlarm: Equatable {
             return LogLine(at: at, what: what, sensor: l["sensor"] as? String)
         }
         lockedUntil = (j["locked_until"] as? String).flatMap(HADate.parse)
+        notifiers = (j["notifiers"] as? [[String: Any]])?.compactMap { n in
+            (n["service"] as? String).map { ($0, n["name"] as? String ?? $0) }
+        }
     }
 
     /// Quelqu'un doit regarder maintenant : le délai d'entrée court, ou elle sonne.
@@ -91,6 +105,7 @@ struct PaddockAlarm: Equatable {
         case "locked": "Trop d'essais : réessaie dans \(max(1, lockedFor(now))) s"
         case "sensors": "Choisis d'abord un capteur dans les réglages."
         case "armed": "Désarme l'alarme pour changer ses réglages."
+        case "notify": "Ces téléphones ne peuvent pas être prévenus."
         default: "Refusé par Home Assistant (\(reason))."
         }
     }
