@@ -15,8 +15,32 @@ final class HomeStore {
     var lastError: String?
     /// Grows each time the settings of the home (paddock.yaml) change: the screens are drawn again.
     var configVersion = 0
-    /// Signed in, but Home Assistant has no settings for Paddock (integration or paddock.yaml missing, or a file it cannot read).
-    var configMissing = false
+    /// Signed in, but Home Assistant has no settings for Paddock that the app can read.
+    var configProblem: ConfigProblem?
+    enum ConfigProblem: Equatable {
+        case noIntegration          // the integration is not installed, or not added in Home Assistant
+        case noFile                 // no paddock.yaml next to configuration.yaml
+        case invalid(String)        // paddock.yaml cannot be read: what is wrong, in words
+    }
+    /// The example home, without a server (DemoHome). Kept from one start to the next.
+    private(set) var demo = UserDefaults.standard.bool(forKey: "demo") { didSet { UserDefaults.standard.set(demo, forKey: "demo") } }
+    /// The settings of the demo as last applied (never kept on the device).
+    @ObservationIgnored var demoApplied: String?
+
+    /// What stands between the app and a home to show, until there is one. Nil: the screens.
+    enum Blocker: Equatable { case welcome, connecting, unreachable(String), refused, settings(ConfigProblem) }
+    var blocker: Blocker? {
+        _ = configVersion   // the home applied: read again
+        if demo { return nil }
+        if !isConfigured { return .welcome }
+        if HomeConfig.loaded { return nil }   // the home last seen on this device, even offline
+        if let configProblem { return .settings(configProblem) }
+        switch conn {
+        case .authFailed: return .refused
+        case .failed(let m): return .unreachable(m)
+        default: return .connecting
+        }
+    }
 
     // données chargées
     var forecast: [DailyForecast] = []
@@ -80,6 +104,10 @@ final class HomeStore {
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
 
     init() {
+        #if DEBUG
+        // screenshots of another home: `-forgetHome YES` starts without the settings kept on the device
+        if UserDefaults.standard.bool(forKey: "forgetHome") { Keychain.set("paddock.config", nil) }
+        #endif
         // the settings last seen on this device, until Home Assistant answers
         HomeConfig.restore()
         playlistChoice = HomeConfig.playlistName
@@ -116,6 +144,30 @@ final class HomeStore {
 
     var isConfigured: Bool { hasToken && !localURL.isEmpty }
 
+    /// At the start of the app: the demo if it was on, else Home Assistant if the app is set up.
+    func launch() {
+        guard conn == .idle else { return }   // once
+        if demo { startDemo() } else if isConfigured { start() }
+    }
+
+    /// The example home, without a server. Nothing of it is kept for the widgets or the next start.
+    func startDemo() {
+        guard let home = DemoHome.load() else { lastError = "La maison d'exemple est introuvable"; return }
+        demo = true; configProblem = nil
+        refreshTask?.cancel()
+        client.startDemo(home)
+    }
+
+    /// Back to no home, or to the one of this device's Home Assistant.
+    func leaveDemo() {
+        guard demo else { return }
+        demo = false
+        client.stop(); conn = .idle; entities = [:]; automations = []
+        HomeConfig.unload(); HomeConfig.restore()
+        configVersion += 1
+        if isConfigured { start() }
+    }
+
     func start() {
         let urls = [localURL, externalURL].map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.compactMap(URL.init(string:))
         // partage avec les widgets (trousseau commun)
@@ -135,14 +187,22 @@ final class HomeStore {
     func saveSettings(local: String, external: String, token: String?) {
         localURL = local; externalURL = external
         if let token, !token.isEmpty { Keychain.set("ha.token", token); hasToken = true }
+        if demo { demo = false; automations = []; HomeConfig.unload(); HomeConfig.restore(); configVersion += 1 }
+        configProblem = nil
         start()
         WidgetCenter.shared.reloadAllTimelines()
     }
 
-    func signOut() { Keychain.set("ha.token", nil); hasToken = false; client.stop(); conn = .idle; entities = [:] }
+    /// Signed out: the token and the home kept on this device go (another account may be next).
+    func signOut() {
+        Keychain.set("ha.token", nil); hasToken = false; client.stop(); conn = .idle; entities = [:]; automations = []
+        HomeConfig.forget(); configProblem = nil; configVersion += 1
+        WidgetCenter.shared.reloadAllTimelines()
+    }
 
     func resume() {
         camRefresh += 1
+        if demo { if conn == .connected { reloadAll() }; return }
         if conn != .connected && conn != .connecting && isConfigured { client.restart() } else if conn == .connected { reloadAll() }
     }
 

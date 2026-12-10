@@ -43,6 +43,23 @@ final class HomeConfigTests: XCTestCase {
         XCTAssertEqual(HomeConfig.people.map(\.name), ["Alex", "Sam"])
     }
 
+    /// A setting of the wrong shape: the app says where it is in paddock.yaml, and keeps the home it had.
+    @MainActor
+    func testAWrongSettingSaysWhereItIs() throws {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "paddock.example", withExtension: "json"))
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        var lighting = try XCTUnwrap(json["lighting"] as? [String: Any])
+        lighting["lights"] = "light.living_room"
+        json["lighting"] = lighting
+        let data = try JSONSerialization.data(withJSONObject: json)
+        XCTAssertThrowsError(try HomeConfig.take(json: data, keep: false)) { error in
+            let text = error.localizedDescription
+            XCTAssertTrue(text.hasPrefix("lighting.lights : "), text)
+            XCTAssertTrue(text.contains("une liste"), text)
+        }
+        XCTAssertEqual(HomeConfig.lights.count, 5)
+    }
+
     func testAnUnknownIconFallsBack() {
         XCTAssertEqual(Symbols.sf("not_an_icon", "power"), "power")
         XCTAssertEqual(Symbols.sf(nil, "power"), "power")

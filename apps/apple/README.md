@@ -5,8 +5,21 @@ shows in CarPlay, and a notification extension), an Apple TV app and a Mac app.
 
 **State: work in progress.** These apps were written for one home and are being opened up. They now read the home
 from `paddock.yaml`, served by the Paddock integration, like the tablet: lights, shutters, outdoor devices, cameras,
-energy, robots. Not done yet: a first-launch screen for a home without the integration, screens that hide when their
-block is missing, widgets set from the settings, and translations (texts are still French in the code).
+energy, robots. A screen or tab whose block is missing is not shown. Not done yet: widgets set from the settings,
+and translations (texts are still French in the code).
+
+App identifier: `how.pad.paddock` (widgets `.widgets`, notifications `.notifications`, Apple TV `.tv`, Mac `.mac`;
+shared keychain group `<team>.how.pad.paddock.shared`).
+
+**First launch.** Until there is a home to show, the iPhone app says why and what to do: not signed in yet, Home
+Assistant unreachable or refusing the token, the Paddock integration missing, `paddock.yaml` missing, or a
+`paddock.yaml` that cannot be read (Home Assistant's message, or where in the file a setting has the wrong shape).
+The home last seen on the device is shown while offline.
+
+**Demo.** "Essayer la démo" shows the example home of the repository (`Tests/Fixtures/paddock.example.json`,
+bundled with the app) without any server: `Homation/Sources/HA/DemoHome.swift` answers in place of Home Assistant,
+and switching things changes them on the device only. Nothing of it reaches the widgets or the keychain. It is for a
+first look, App Store screenshots and Apple's review. Launch argument `-demo YES` starts it.
 
 ## Layout
 
@@ -19,7 +32,8 @@ Homation/Sources/      the iPhone app: HA (WebSocket client), Store (state of th
 Widgets/               home-screen widgets (interactive buttons, car, doorbell)
 NotificationService/   adds the camera picture to a doorbell notification
 Desk/                  Apple TV and Mac apps on a common code (Desk/Common)
-scripts/mock_ha.py     a pretend Home Assistant with the example home (`pip install websockets`)
+scripts/mock_ha.py     a pretend Home Assistant with the example home (`pip install websockets`);
+                       MOCK_HOME=none|nofile|invalid|broken|small for the other cases
 scripts/sim-shots.sh   screenshots in the simulator, against it
 Tests/                 tests of Shared, run on the Mac (scheme SharedTests)
 ```

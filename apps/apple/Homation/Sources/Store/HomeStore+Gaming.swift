@@ -25,15 +25,26 @@ extension HomeStore {
     /// Réglages communs (paddock.yaml, servis par l'intégration Paddock aux appareils connectés) :
     /// la clé RAWG est la même pour la tablette, l'iPhone et tout autre appareil. Gardée dans le trousseau pour le hors-ligne.
     func loadPaddockConfig() async {
-        guard let r = try? await client.send(["type": "paddock/config"]) as? [String: Any] else {
-            // no answer: the integration is missing or older, or paddock.yaml is not there
-            if conn == .connected { configMissing = !HomeConfig.loaded }
+        let r: [String: Any]
+        do {
+            guard let answer = try await client.send(["type": "paddock/config"]) as? [String: Any] else {
+                configProblem = .invalid("Home Assistant a renvoyé des réglages vides."); return
+            }
+            r = answer
+        } catch HAError.server(let message, let code) {
+            // Home Assistant answered no: the integration is missing, or paddock.yaml is not there or cannot be read
+            switch code {
+            case "unknown_command": configProblem = .noIntegration
+            case "not_found": configProblem = .noFile
+            default: configProblem = .invalid(message)
+            }
             return
-        }
+        } catch { return }   // the connection dropped: the next one asks again
         applyHome(r)
         let firstMovies = moviesCfg == nil
         moviesCfg = MoviesCfg(r["movies"] as? [String: Any])
         if firstMovies, moviesCfg != nil { Task { await loadMovies(force: true) } }
+        if demo { return }   // the key of the example is not kept on the device
         let key = ((r["gaming"] as? [String: Any])?["rawgKey"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
         let new = key?.isEmpty == false ? key : nil
         guard new != Keychain.get("rawg.key") else { return }
@@ -48,9 +59,12 @@ extension HomeStore {
     private func applyHome(_ answer: [String: Any]) {
         guard let json = try? JSONSerialization.data(withJSONObject: answer, options: [.sortedKeys]) else { return }
         let text = String(data: json, encoding: .utf8)
-        if HomeConfig.loaded, text == Keychain.get("paddock.config") { configMissing = false; return }
-        guard HomeConfig.receive(json: json) else { configMissing = !HomeConfig.loaded; return }
-        configMissing = false
+        if HomeConfig.loaded, text == (demo ? demoApplied : Keychain.get("paddock.config")) { configProblem = nil; return }
+        do { try HomeConfig.take(json: json, keep: !demo) } catch {
+            configProblem = .invalid(error.localizedDescription); return
+        }
+        configProblem = nil
+        demoApplied = demo ? text : nil
         if !HomeConfig.speakers.contains(where: { $0.entity == speaker }) { speaker = HomeConfig.defaultSpeaker }
         if playlistChoice.isEmpty { playlistChoice = HomeConfig.playlistName }
         lastRing = entities[HomeConfig.doorbellEvent]?.state

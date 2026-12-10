@@ -183,9 +183,12 @@ struct SettingsSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SheetHeader(title: "Home Assistant", sub: store.conn.label)
+            SheetHeader(title: "Home Assistant", sub: store.demo ? "Démo" : store.conn.label)
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    if store.demo {
+                        note("Tu regardes la démo. Connecte-toi à ton Home Assistant pour voir ta maison : la démo s'arrête alors toute seule.")
+                    }
                     if !askingCode {
                         field("Adresse à la maison", "http://homeassistant.local:8123", $local)
                         field("Adresse externe (facultatif)", "https://…ui.nabu.casa", $external)
@@ -241,6 +244,9 @@ struct SettingsSheet: View {
                     }
                     if store.conn == .connected {
                         Button("Fermer") { dismiss() }.font(.m(15, .bold)).foregroundStyle(pal.text).frame(maxWidth: .infinity)
+                    }
+                    if store.demo {
+                        Button("Quitter la démo") { store.leaveDemo(); dismiss() }.font(.m(14, .bold)).foregroundStyle(pal.text2).frame(maxWidth: .infinity)
                     }
                     if store.hasToken {
                         Button(role: .destructive) { store.signOut() } label: { Text("Se déconnecter").font(.m(14, .bold)) }.frame(maxWidth: .infinity)

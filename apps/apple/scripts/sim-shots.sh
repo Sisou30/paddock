@@ -21,7 +21,7 @@ xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --bat
 xcrun simctl install "$SIM" "$APP"
 for s in "${SCREENS[@]}"; do
   IFS=: read -r tab sec pos <<< "$s"
-  args=(-debugToken T -ha.local http://127.0.0.1:8765 -theme $THEME -scrollBottom $([ "$pos" = bottom ] && echo YES || echo NO) -scrollMiddle $([ "$pos" = middle ] && echo YES || echo NO) -live "")
+  args=(-debugToken T -ha.local http://127.0.0.1:8765 -theme $THEME -scrollBottom $([ "$pos" = bottom ] && echo YES || echo NO) -scrollMiddle $([ "$pos" = middle ] && echo YES || echo NO) -live "" -forgetHome ${FORGET:-NO})
   case $tab in
     house) args+=(-tab5 house -house $sec) ;;
     leisure) args+=(-tab5 leisure -leisure $sec) ;;

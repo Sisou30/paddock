@@ -16,6 +16,37 @@ enum HouseSection: String, CaseIterable { case lights, covers, cleaning, outdoor
 enum LeisureSection: String, CaseIterable { case cinema, gaming, music
     var label: String { switch self { case .cinema: "Cinéma"; case .gaming: "Jeux"; case .music: "Musique" } } }
 
+/// The screens this home has settings for. A group with nothing in it loses its tab.
+enum Screens {
+    static var house: [HouseSection] {
+        HouseSection.allCases.filter {
+            switch $0 {
+            case .lights: HomeConfig.hasLights
+            case .covers: HomeConfig.hasCovers
+            case .cleaning: HomeConfig.hasCleaning
+            case .outdoor: HomeConfig.hasOutdoor
+            case .autos: HomeConfig.automationsEnabled && HomeConfig.loaded
+            }
+        }
+    }
+    static var leisure: [LeisureSection] {
+        LeisureSection.allCases.filter {
+            switch $0 { case .cinema: HomeConfig.hasCinema; case .gaming: HomeConfig.hasGaming; case .music: HomeConfig.hasMusic }
+        }
+    }
+    static var tabs: [Tab] {
+        Tab.allCases.filter {
+            switch $0 {
+            case .home: true
+            case .house: !house.isEmpty
+            case .cameras: HomeConfig.hasCameras
+            case .leisure: !leisure.isEmpty
+            case .energy: HomeConfig.hasEnergy
+            }
+        }
+    }
+}
+
 enum Sheet: String, Identifiable { case weather, agenda, climate, pool, settings, people; var id: String { rawValue } }
 
 struct RootView: View {
@@ -26,24 +57,36 @@ struct RootView: View {
     @AppStorage("theme") private var theme: ThemeChoice = .dark
     @State private var sheet: Sheet?
 
+    // what is shown: the choice kept on the device, or the first screen this home has
+    private var shownTab: Tab { Screens.tabs.contains(tab) ? tab : .home }
+    private var shownHouse: HouseSection { Screens.house.contains(house) ? house : Screens.house.first ?? .lights }
+    private var shownLeisure: LeisureSection { Screens.leisure.contains(leisure) ? leisure : Screens.leisure.first ?? .cinema }
+
     var body: some View {
         TimelineView(.everyMinute) { ctx in
             let pal = theme.resolved(at: ctx.date)
+            let tab = shownTab, house = shownHouse, leisure = shownLeisure
             ZStack(alignment: .bottom) {
                 pal.bg.ignoresSafeArea()
                 VStack(spacing: 0) {
                     Header(tab: tab, theme: $theme, now: ctx.date, sheet: $sheet)
                     switch tab {
                     case .house:
-                        Segmented(items: HouseSection.allCases.map { ($0.rawValue, $0.label, nil) }, selection: raw($house))
-                            .padding(.horizontal, 16).padding(.bottom, 8)
+                        if Screens.house.count > 1 {
+                            Segmented(items: Screens.house.map { ($0.rawValue, $0.label, nil) }, selection: Binding(get: { house.rawValue }, set: { if let v = HouseSection(rawValue: $0) { self.house = v } }))
+                                .padding(.horizontal, 16).padding(.bottom, 8)
+                        }
                     case .leisure:
-                        Segmented(items: LeisureSection.allCases.map { ($0.rawValue, $0.label, nil) }, selection: raw($leisure))
-                            .padding(.horizontal, 16).padding(.bottom, 8)
+                        if Screens.leisure.count > 1 {
+                            Segmented(items: Screens.leisure.map { ($0.rawValue, $0.label, nil) }, selection: Binding(get: { leisure.rawValue }, set: { if let v = LeisureSection(rawValue: $0) { self.leisure = v } }))
+                                .padding(.horizontal, 16).padding(.bottom, 8)
+                        }
                     default: EmptyView()
                     }
                     ScrollView {
                         Group {
+                            if let blocker = store.blocker { FirstRun(blocker: blocker, sheet: $sheet) } else {
+                            if store.demo { DemoBanner() }
                             switch tab {
                             case .home: HomeScreen(sheet: $sheet, tab: $tab)
                             case .house:
@@ -63,6 +106,7 @@ struct RootView: View {
                                 }
                             case .energy: EnergyScreen()
                             }
+                            }
                         }
                         .padding(.horizontal, 16)
                         .padding(.top, 6)
@@ -80,7 +124,7 @@ struct RootView: View {
                 }
                 .ignoresSafeArea(edges: .bottom)
                 .allowsHitTesting(false)
-                TabBar(tab: $tab)
+                if store.blocker == nil { TabBar(tab: Binding(get: { tab }, set: { self.tab = $0 })) }
             }
             .environment(\.pal, pal)
             .preferredColorScheme(pal.isDark ? .dark : .light)
@@ -114,7 +158,6 @@ struct RootView: View {
                 CameraLiveView(camera: live.id).environment(\.pal, pal).environment(store)
             }
             .onAppear {
-                if !store.isConfigured { sheet = .settings }
                 #if DEBUG
                 if let s = UserDefaults.standard.string(forKey: "sheet").flatMap(Sheet.init(rawValue:)) { sheet = s }
                 // captures : `-autoEdit 0` ouvre la première automatisation, `-autoEdit mode` ou `schedule` une nouvelle
@@ -193,7 +236,7 @@ struct TabBar: View {
     @Namespace private var ns
     var body: some View {
         HStack(spacing: 4) {
-            ForEach(Tab.allCases) { t in
+            ForEach(Screens.tabs) { t in
                 let a = t == tab
                 Button {
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { tab = t }

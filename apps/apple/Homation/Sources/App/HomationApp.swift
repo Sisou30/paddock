@@ -12,7 +12,7 @@ struct HomationApp: App {
                 .id(store.configVersion)   // new settings of the home: every screen is drawn again
                 .environment(store)
                 .onAppear {
-                    if store.isConfigured { store.start() }
+                    store.launch()
                     // notification (sonnette…) : onglet Caméras, puis le direct de la caméra en plein écran
                     AppDelegate.openCamera = { cam in
                         UserDefaults.standard.set(Tab.cameras.rawValue, forKey: "tab5")

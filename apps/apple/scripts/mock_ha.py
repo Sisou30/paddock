@@ -5,15 +5,28 @@
 
 It answers the sign-in, `get_states` (one entity for every id named in the example settings, with a plausible
 state), `paddock/config` (Tests/Fixtures/paddock.example.json) and a weather forecast; any service call is
-accepted and changes nothing. Launch the app in the simulator with
+accepted and changes nothing. Two other homes, to see how the apps cope:
+
+    MOCK_HOME=none     Home Assistant without the Paddock integration (paddock/config is refused)
+    MOCK_HOME=small    a home with lights and shutters only
+    MOCK_HOME=nofile   the integration is there, paddock.yaml is not
+    MOCK_HOME=invalid  paddock.yaml cannot be read by Home Assistant (a YAML mistake)
+    MOCK_HOME=broken   paddock.yaml is read, but a setting has the wrong shape (the app explains where)
+ Launch the app in the simulator with
 `-debugToken T -ha.local http://127.0.0.1:8765` (Debug builds only), or use scripts/sim-shots.sh.
 """
-import asyncio, json, pathlib, re, sys
+import asyncio, json, os, pathlib, re, sys
 from datetime import datetime, timedelta, timezone
 
 import websockets
 
 CONFIG = json.loads((pathlib.Path(__file__).parent.parent / "Tests/Fixtures/paddock.example.json").read_text())
+HOME = os.environ.get("MOCK_HOME", "")
+if HOME == "small":
+    CONFIG = {"locale": CONFIG["locale"], "home": {"alerts": {"batteries": [], "batteryLow": 10}}, "covers": CONFIG["covers"],
+              "lighting": CONFIG["lighting"], "people": CONFIG["people"], "calendars": [], "sidebar": {"indoor": CONFIG["sidebar"]["indoor"][:1]}}
+if HOME == "broken":
+    CONFIG = {**CONFIG, "lighting": {**CONFIG["lighting"], "lights": "light.living_room"}}
 ENTITY = re.compile(r"^[a-z_]+\.[a-z0-9_]+$")
 NOW = datetime.now(timezone.utc)
 
@@ -71,8 +84,12 @@ async def serve(ws):
     async for raw in ws:
         m = json.loads(raw); kind = m.get("type"); i = m["id"]
         async def ok(result=None): await ws.send(json.dumps({"id": i, "type": "result", "success": True, "result": result}))
-        async def no(code): await ws.send(json.dumps({"id": i, "type": "result", "success": False, "error": {"code": code, "message": code}}))
+        async def no(code, message=None): await ws.send(json.dumps({"id": i, "type": "result", "success": False, "error": {"code": code, "message": message or code}}))
         if kind == "get_states": await ok(list(STATES.values()))
+        elif kind == "paddock/config" and HOME == "none": await no("unknown_command", "Unknown command.")
+        elif kind == "paddock/config" and HOME == "nofile": await no("not_found", "paddock.yaml is missing next to configuration.yaml")
+        elif kind == "paddock/config" and HOME == "invalid":
+            await no("invalid_config", "while parsing a block mapping\n  in \"/config/paddock.yaml\", line 12, column 3\nexpected <block end>, but found '-'\n  in \"/config/paddock.yaml\", line 14, column 3")
         elif kind == "paddock/config": await ok(CONFIG)
         elif kind == "call_service" and m.get("domain") == "weather":
             await ok({"context": {}, "response": {m["target"]["entity_id"]: {"forecast": forecast()}}})

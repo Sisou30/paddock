@@ -26,11 +26,15 @@ struct HomeScreen: View {
                 quick(AutoIcon.symbol(mode.icon), mode.name, mode.whatText) { Task { await store.runAutomation(mode) } }
             }
             quick("power", "Tout éteindre", devicesOn > 0 ? Fmt.plural(devicesOn, "appareil allumé", "appareils allumés") : "Tout est éteint") { store.everythingOff() }
-            quick("blinds.horizontal.closed", "Fermer les volets", openCovers > 0 ? Fmt.plural(openCovers, "volet ouvert", "volets ouverts") : "Tous fermés") {
-                store.cover(HomeConfig.allCovers.map(\.entity), "down")
+            if !HomeConfig.allCovers.isEmpty {
+                quick("blinds.horizontal.closed", "Fermer les volets", openCovers > 0 ? Fmt.plural(openCovers, "volet ouvert", "volets ouverts") : "Tous fermés") {
+                    store.cover(HomeConfig.allCovers.map(\.entity), "down")
+                }
             }
-            let cine = store.isOn(HomeConfig.cinema)
-            quick("film.fill", "Mode cinéma", cine ? "En cours" : "Projecteur, écran, ampli", active: cine) { store.toggleCinema() }
+            if HomeConfig.hasCinema {
+                let cine = store.isOn(HomeConfig.cinema)
+                quick("film.fill", "Mode cinéma", cine ? "En cours" : "Projecteur, écran, ampli", active: cine) { store.toggleCinema() }
+            }
         }
     }
 

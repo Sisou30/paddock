@@ -15,11 +15,12 @@ enum ConnState: Equatable {
 }
 
 enum HAError: LocalizedError {
-    case notConnected, server(String), badResponse, timeout
+    /// `server`: Home Assistant said no; `code` is its error code (`unknown_command`, `not_found`…)
+    case notConnected, server(String, code: String = ""), badResponse, timeout
     var errorDescription: String? {
         switch self {
         case .notConnected: "Pas connecté à Home Assistant"
-        case .server(let m): m
+        case .server(let m, _): m
         case .badResponse: "Réponse inattendue"
         case .timeout: "Délai dépassé"
         }
@@ -50,20 +51,34 @@ final class HAClient {
         restart()
     }
 
+    /// The demo home answers in place of a server (see DemoHome).
+    private var demo: DemoHome?
+
+    func startDemo(_ home: DemoHome) {
+        stop()
+        demo = home
+        home.stateChanged = { [weak self] id, e in self?.onStateChanged?(id, e) }
+        home.event = { [weak self] id, ev in self?.subscriptions[id]?(ev) }
+        onReady?(home.entities())
+        onConnState?(.connected)
+    }
+
     func restart() {
         generation += 1
+        demo = nil
         teardown(error: HAError.notConnected)
         guard !urls.isEmpty, !token.isEmpty else { onConnState?(.idle); return }
         let g = generation
         Task { await self.run(g) }
     }
 
-    func stop() { generation += 1; teardown(error: HAError.notConnected) }
+    func stop() { generation += 1; demo = nil; teardown(error: HAError.notConnected) }
 
     // MARK: - API
 
     @discardableResult
     func send(_ msg: [String: Any], timeout: TimeInterval = 20) async throws -> Any? {
+        if let demo { let id = nextId; nextId += 1; return try demo.answer(msg, id: id) }
         guard let task else { throw HAError.notConnected }
         let id = nextId; nextId += 1
         var m = msg; m["id"] = id
@@ -82,7 +97,7 @@ final class HAClient {
     }
 
     func subscribe(_ msg: [String: Any], handler: @escaping ([String: Any]) -> Void) async throws {
-        guard task != nil else { throw HAError.notConnected }
+        guard task != nil || demo != nil else { throw HAError.notConnected }
         let id = nextId
         subscriptions[id] = handler
         do { try await send(msg) } catch { subscriptions.removeValue(forKey: id); throw error }
@@ -190,8 +205,8 @@ final class HAClient {
             guard let c = pending.removeValue(forKey: id) else { return }
             if m["success"] as? Bool == true { c.resume(returning: m["result"]) }
             else {
-                let err = (m["error"] as? [String: Any])?["message"] as? String ?? "Erreur Home Assistant"
-                c.resume(throwing: HAError.server(err))
+                let e = m["error"] as? [String: Any]
+                c.resume(throwing: HAError.server(e?["message"] as? String ?? "Erreur Home Assistant", code: e?["code"] as? String ?? ""))
             }
         case "event":
             if let ev = m["event"] as? [String: Any] { subscriptions[id]?(ev) }

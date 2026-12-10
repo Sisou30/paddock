@@ -12,6 +12,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         c.delegate = self
         // mode test (faux Home Assistant, captures du simulateur) : pas de notifications ni d'inscription au relais
         if UserDefaults.standard.string(forKey: "debugToken") != nil { return true }
+        // no relay, no notification can come: do not ask for the permission for nothing (lot 7 decides how they arrive)
+        guard !HomeConfig.pushRelay.isEmpty else { return true }
         c.requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in
             if ok { DispatchQueue.main.async { app.registerForRemoteNotifications() } }
         }

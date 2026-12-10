@@ -111,6 +111,19 @@ enum HomeConfig {
     /// Apple TVs that can open a trailer in their YouTube app
     private(set) static var appleTVs: [(media: String, name: String)] = []
 
+    // MARK: - what this home has (a screen without settings is not shown, as on the tablet)
+
+    private(set) static var automationsEnabled = true
+    private(set) static var hasEnergy = false
+    static var hasLights: Bool { !lights.isEmpty || !scenes.isEmpty }
+    static var hasCovers: Bool { !coverGroups.isEmpty }
+    static var hasCleaning: Bool { !vacuumHouse.isEmpty || !vacuum.isEmpty }
+    static var hasOutdoor: Bool { !tempPool.isEmpty || poolDevice != nil || !outdoorDevices.isEmpty }
+    static var hasCameras: Bool { !cameras.isEmpty }
+    static var hasCinema: Bool { !cinema.isEmpty }
+    static var hasGaming: Bool { !PS5.console.isEmpty }
+    static var hasMusic: Bool { !speakers.isEmpty }
+
     // MARK: - filling
 
     /// Takes the settings of a home. Call on the main thread.
@@ -148,6 +161,8 @@ enum HomeConfig {
         summary = c.home.summary ?? ""
         batteries = c.home.alerts?.batteries ?? []; batteryLow = c.home.alerts?.batteryLow ?? 10
 
+        automationsEnabled = c.automations?.enabled != false
+        hasEnergy = c.energy != nil
         let e = c.energy
         energyAuto = e?.autonomy ?? ""; energySelf = e?.selfConsumption ?? ""; battery = e?.battery ?? ""
         batteryCapKwh = e?.batteryCapacityKwh
@@ -202,11 +217,48 @@ enum HomeConfig {
     /// What Home Assistant answered to `paddock/config`: applied when it can be read, and kept for the next start and for the widgets.
     /// False when the settings cannot be read (then nothing changes).
     @discardableResult
-    static func receive(json: Data) -> Bool {
-        guard let config = try? PaddockConfig.decode(json) else { return false }
+    static func receive(json: Data) -> Bool { (try? take(json: json)) != nil }
+
+    /// Same as `receive`, but says why the settings cannot be read. `keep: false` applies them without keeping them
+    /// (the demo home: the widgets and the next start never see it).
+    static func take(json: Data, keep: Bool = true) throws {
+        let config: PaddockConfig
+        do { config = try PaddockConfig.decode(json) } catch { throw SettingsError(explaining: error) }
         apply(config)
-        Keychain.set(cacheKey, String(data: json, encoding: .utf8))
-        return true
+        if keep { Keychain.set(cacheKey, String(data: json, encoding: .utf8)) }
+    }
+
+    /// The screens stop showing a home (signed out, or the demo is left); what is kept on the device stays.
+    static func unload() { loaded = false }
+
+    /// Signed out: the home is not kept on this device any more.
+    static func forget() { loaded = false; Keychain.set(cacheKey, nil) }
+
+    /// Why paddock.yaml cannot be read, in words: where in the file, and what is wrong there.
+    struct SettingsError: LocalizedError {
+        let errorDescription: String?
+        init(explaining error: Error) {
+            func path(_ keys: [CodingKey]) -> String {
+                let p = keys.map { $0.intValue.map { "[\($0)]" } ?? ".\($0.stringValue)" }.joined()
+                return p.hasPrefix(".") ? String(p.dropFirst()) : p
+            }
+            func at(_ keys: [CodingKey], _ text: String) -> String { keys.isEmpty ? text : "\(path(keys)) : \(text)" }
+            switch error as? DecodingError {
+            case .keyNotFound(let key, let c)?: errorDescription = at(c.codingPath + [key], "réglage obligatoire absent")
+            case .typeMismatch(let type, let c)?: errorDescription = at(c.codingPath, "valeur du mauvais type, il faut \(Self.kind(type))")
+            case .valueNotFound(let type, let c)?: errorDescription = at(c.codingPath, "valeur vide, il faut \(Self.kind(type))")
+            case .dataCorrupted(let c)?: errorDescription = at(c.codingPath, c.debugDescription)
+            default: errorDescription = error.localizedDescription
+            }
+        }
+        private static func kind(_ type: Any.Type) -> String {
+            switch type {
+            case is String.Type: "un texte"
+            case is Int.Type, is Double.Type: "un nombre"
+            case is Bool.Type: "true ou false"
+            default: String(describing: type).hasPrefix("Array") ? "une liste" : "un bloc"
+            }
+        }
     }
 
     /// The settings last seen on this device. Call once at the start of the app, and of a widget or an intent

@@ -23,6 +23,9 @@ targets:
     sources:
       - path: Homation
       - path: Shared
+      # the example home of the repository, for the demo (the same file the tests read)
+      - path: Tests/Fixtures/paddock.example.json
+        buildPhase: resources
     dependencies:
       - target: HomationWidgets
       - target: HomationNotifications
@@ -144,6 +147,7 @@ targets:
       - path: Shared/Palette.swift
       - path: Shared/Typography.swift
       - path: Homation/Sources/HA/HAClient.swift
+      - path: Homation/Sources/HA/DemoHome.swift
       - path: Homation/Resources/Fonts
         buildPhase: resources
       - path: Desk/TV
@@ -184,6 +188,7 @@ targets:
       - path: Shared/Palette.swift
       - path: Shared/Typography.swift
       - path: Homation/Sources/HA/HAClient.swift
+      - path: Homation/Sources/HA/DemoHome.swift
       - path: Homation/Resources/Fonts
         buildPhase: resources
       - path: Desk/Mac
