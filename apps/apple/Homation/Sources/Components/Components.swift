@@ -115,18 +115,26 @@ struct SlideBar: View {
     }
 }
 
-/// Avatar à initiale (présence).
+/// Avatar de présence : la photo de la personne dans HA (`avatar: photo`), sinon son initiale.
 struct Avatar: View {
     @Environment(\.pal) var pal
     let initial: String
     var home: Bool
+    var photo: URL? = nil
     var size: CGFloat = 30
+    var ring: Bool = true
     var body: some View {
-        Text(initial).font(.m(13, .bold))
-            .foregroundStyle(home ? pal.greenText : pal.text3)
-            .frame(width: size, height: size)
-            .background(home ? pal.avatar : pal.control, in: Circle())
-            .overlay(Circle().stroke(pal.bg, lineWidth: 2))
+        ZStack {
+            Text(initial).font(.m(size * 0.43, .bold))
+                .foregroundStyle(home ? pal.greenText : pal.text3)
+            if let photo {
+                RemoteImage(url: photo).saturation(home ? 1 : 0)
+            }
+        }
+        .frame(width: size, height: size)
+        .background(home ? pal.avatar : pal.control)
+        .clipShape(Circle())
+        .overlay(Circle().stroke(pal.bg, lineWidth: ring ? 2 : 0))
     }
 }
 

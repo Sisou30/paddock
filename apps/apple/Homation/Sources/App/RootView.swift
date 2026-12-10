@@ -202,7 +202,8 @@ struct Header: View {
                 HStack(spacing: -9) {
                     ForEach(HomeConfig.people, id: \.entity) { p in
                         let st = store.e(p.entity)
-                        Avatar(initial: String(p.name.prefix(1)), home: st?.state == "home")
+                        Avatar(initial: String(p.name.prefix(1)), home: st?.state == "home",
+                               photo: p.photo ? store.imageURL(st?.string("entity_picture")) : nil)
                             .opacity(st == nil || st?.available == false ? 0.45 : 1)
                     }
                 }

@@ -349,14 +349,14 @@ struct PeopleSheet: View {
             SheetHeader(title: "Présence", sub: home == 0 ? "Personne à la maison" : "\(home) à la maison")
             ScrollView {
                 VStack(spacing: 8) {
-                    ForEach(HomeConfig.people, id: \.entity) { p in row(p.name, store.e(p.entity)) }
+                    ForEach(HomeConfig.people, id: \.entity) { p in row(p.name, store.e(p.entity), photo: p.photo) }
                 }
                 .padding(.horizontal, 16).padding(.bottom, 30)
             }
         }
     }
 
-    private func row(_ name: String, _ e: HAEntity?) -> some View {
+    private func row(_ name: String, _ e: HAEntity?, photo: Bool) -> some View {
         let trackers = (e?.attributes["device_trackers"] as? [String]) ?? []
         let tracked = e != nil && !trackers.isEmpty && e?.state != "unknown" && e?.state != "unavailable"
         let isHome = e?.state == "home"
@@ -366,10 +366,8 @@ struct PeopleSheet: View {
             : e?.state == "not_home" ? "Absent \(since)" : "À \(e?.state ?? "") \(since)"
         let icon = !tracked ? "questionmark" : isHome ? "house.fill" : e?.state == "not_home" ? "figure.walk" : "mappin.circle.fill"
         return HStack(spacing: 14) {
-            Text(String(name.prefix(1))).font(.m(18, .bold))
-                .foregroundStyle(isHome ? pal.greenText : pal.text3)
-                .frame(width: 48, height: 48)
-                .background(isHome ? pal.avatar : pal.control, in: Circle())
+            Avatar(initial: String(name.prefix(1)), home: isHome,
+                   photo: photo ? store.imageURL(e?.string("entity_picture")) : nil, size: 48, ring: false)
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(.m(17, .bold)).foregroundStyle(pal.text)
                 Text(status).font(.m(13, .medium)).foregroundStyle(isHome ? pal.greenText : tracked ? pal.text2 : pal.text3)

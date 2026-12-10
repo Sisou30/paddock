@@ -84,7 +84,7 @@ enum HomeConfig {
     private(set) static var defaultSpeaker = ""
     private(set) static var playlistName = ""
 
-    private(set) static var people: [(name: String, entity: String)] = []
+    private(set) static var people: [(name: String, entity: String, photo: Bool)] = []
     private(set) static var calendars: [String] = []
     private(set) static var batteries: [String] = []
     private(set) static var batteryLow = 10.0
@@ -188,7 +188,7 @@ enum HomeConfig {
         defaultSpeaker = c.music?.player ?? speakers.first?.entity ?? ""
         playlistName = c.music?.playlist ?? ""
 
-        people = c.people.map { ($0.name, $0.entity) }
+        people = c.people.map { ($0.name, $0.entity, $0.avatar == "photo") }
         calendars = c.calendars.map(\.entity)
 
         let cams = c.cameras
