@@ -29,7 +29,8 @@ jobs:
 
   apple:
     # the iPhone, Apple TV and Mac apps compile (no signing, no device)
-    runs-on: macos-26
+    # arm64 Macs are short at GitHub (jobs never picked up): the Intel pool builds the same apps
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
