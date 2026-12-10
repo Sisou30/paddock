@@ -115,6 +115,9 @@ final class HomeStore {
     var autoEditing: Automation?     // ouverte dans l'éditeur
     var autoFilter: AutoDevice?      // Maison › Auto ne montre que celles de cet appareil
 
+    /// Le dernier jour de gaz consommé : kWh et date
+    var gasDay: (Double, Date)?
+
     // l'alarme de la maison, tenue par l'intégration Paddock
     var alarm: PaddockAlarm?
     var alarmStatus: AutoStatus = .loading
@@ -485,6 +488,8 @@ final class HomeStore {
     }
 
     func loadEnergy() async {
+        if !HomeConfig.gas.isEmpty { await loadGas() }
+        guard !(HomeConfig.solar + HomeConfig.grid + HomeConfig.green + HomeConfig.discharge + HomeConfig.charge).isEmpty else { return }
         let d0 = Calendar.current.startOfDay(for: .now)
         let ids = [HomeConfig.solar, HomeConfig.grid, HomeConfig.green, HomeConfig.discharge, HomeConfig.charge]
         guard let r = try? await client.send(["type": "recorder/statistics_during_period", "start_time": HADate.iso(d0), "statistic_ids": ids,
@@ -505,6 +510,19 @@ final class HomeStore {
         energy = EnergyDay(solar: sol, cons: (0..<48).map { grid[$0] + green[$0] + dis[$0] }, gridTotal: S(grid),
                            autonomy: used > 0.05 ? (S(green) + S(dis)) / used * 100 : nil,
                            selfUse: S(sol) > 0.05 ? min(100, (S(green) + S(chg)) / S(sol) * 100) : nil)
+    }
+
+    /// Gaz : statistiques journalières de la semaine ; le dernier jour consommé (un compteur de gaz remonte souvent en retard).
+    func loadGas() async {
+        let since = Calendar.current.date(byAdding: .day, value: -7, to: Calendar.current.startOfDay(for: .now)) ?? .now
+        guard let r = try? await client.send(["type": "recorder/statistics_during_period", "start_time": HADate.iso(since), "statistic_ids": [HomeConfig.gas],
+                                              "period": "day", "types": ["change"], "units": ["energy": "kWh"]]) as? [String: Any] else { return }
+        let days = ((r[HomeConfig.gas] as? [[String: Any]]) ?? []).compactMap { p -> (Double, Date)? in
+            guard let c = (p["change"] as? NSNumber)?.doubleValue, c > 0 else { return nil }
+            let d = (p["start"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue / 1000) } ?? HADate.parse(p["start"] as? String)
+            return d.map { (c, $0) }
+        }
+        gasDay = days.max { $0.1 < $1.1 }
     }
 
     /// playlists automatiques de Music Assistant, masquées dans le sélecteur

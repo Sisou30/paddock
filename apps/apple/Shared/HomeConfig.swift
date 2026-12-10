@@ -40,6 +40,8 @@ enum HomeConfig {
     private(set) static var screenDown = "", screenUp = ""
     private(set) static var cinema = ""
     private(set) static var gate = "", gateName = ""
+    /// Minutes ouvert avant l'alerte « portail ouvert » sur l'Accueil
+    private(set) static var gateAlertAfter = 10.0
     /// The shutter the "office" widget action closes: none until widgets are set from the settings.
     static let office = ""
     private(set) static var climate = "", climateName = ""
@@ -62,6 +64,8 @@ enum HomeConfig {
     private(set) static var energyAuto = "", energySelf = "", battery = ""
     /// Tarif à couleur du jour (Tempo…) : couleur d'aujourd'hui, de demain, jours restants
     private(set) static var rate: PaddockConfig.Energy.Rate?
+    /// Puissance du compteur en direct (W, kW, VA, kVA) ; compteur de gaz (statistiques journalières)
+    private(set) static var energyPower = "", gas = ""
     private(set) static var batteryCapKwh: Double?
     private(set) static var solar = "", grid = "", green = ""
     private(set) static var discharge = "", charge = ""
@@ -160,9 +164,10 @@ enum HomeConfig {
         cinema = cine?.toggle ?? ""
         media = cine?.player?.media ?? ""; remote = cine?.player?.remote ?? ""
         gate = c.home.gate?.entity ?? ""; gateName = c.home.gate?.name ?? ""
+        gateAlertAfter = c.home.gate?.alertAfterMinutes ?? 10
         climate = c.home.climate?.entity ?? ""; climateName = c.home.climate?.name ?? ""
 
-        indoor = c.sidebar.indoor.prefix(2).map { Indoor(label: $0.label, icon: Symbols.sf($0.icon, "house.fill"), temperature: $0.temperature, humidity: $0.humidity ?? "") }
+        indoor = c.sidebar.indoor.map { Indoor(label: $0.label, icon: Symbols.sf($0.icon, "house.fill"), temperature: $0.temperature, humidity: $0.humidity ?? "") }
         tempOut = c.sidebar.outdoorTemperature ?? ""; humOut = c.sidebar.outdoorHumidity ?? ""
         tempPool = c.sidebar.pool ?? c.outdoor?.pool ?? ""
         weather = c.sidebar.weather ?? ""
@@ -175,6 +180,7 @@ enum HomeConfig {
         hasEnergy = c.energy != nil
         let e = c.energy
         rate = e?.rate
+        energyPower = e?.power ?? ""; gas = e?.gas ?? ""
         energyAuto = e?.autonomy ?? ""; energySelf = e?.selfConsumption ?? ""; battery = e?.battery ?? ""
         batteryCapKwh = e?.batteryCapacityKwh
         solar = e?.solar ?? ""; grid = e?.grid ?? ""; green = e?.green ?? ""

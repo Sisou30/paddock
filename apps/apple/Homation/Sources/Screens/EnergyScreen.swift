@@ -8,17 +8,26 @@ struct EnergyScreen: View {
     var body: some View {
         let en = store.energy
         VStack(spacing: 10) {
-            HStack(spacing: 10) {
-                gauge("Autonomie", en?.autonomy ?? store.num(HomeConfig.energyAuto))
-                gauge("Autoconsommation", en?.selfUse ?? store.num(HomeConfig.energySelf))
+            // seulement ce que la maison a : sans panneaux ni batterie, pas une page de zéros (comme la tablette)
+            if !HomeConfig.solar.isEmpty || !HomeConfig.energyAuto.isEmpty || !HomeConfig.energySelf.isEmpty {
+                HStack(spacing: 10) {
+                    gauge("Autonomie", en?.autonomy ?? store.num(HomeConfig.energyAuto))
+                    gauge("Autoconsommation", en?.selfUse ?? store.num(HomeConfig.energySelf))
+                }
             }
-            battery
+            if !HomeConfig.battery.isEmpty { battery }
             if HomeConfig.rate != nil { RateCard() }
-            HStack(spacing: 10) {
-                tile("sun.max.fill", pal.accent, "Solaire", en?.solarTotal, sub: "produits aujourd'hui")
-                tile("bolt.fill", pal.blue, "Réseau", en?.gridTotal, sub: "achetés aujourd'hui")
+            if !HomeConfig.solar.isEmpty || !HomeConfig.grid.isEmpty || !HomeConfig.energyPower.isEmpty {
+                HStack(spacing: 10) {
+                    if !HomeConfig.solar.isEmpty { tile("sun.max.fill", pal.accent, "Solaire", en?.solarTotal, sub: "produits aujourd'hui") }
+                    if !HomeConfig.grid.isEmpty || !HomeConfig.energyPower.isEmpty { gridTile(en) }
+                }
             }
-            chart(en)
+            if !HomeConfig.gas.isEmpty {
+                tile("flame.fill", pal.accent, "Gaz", store.gasDay?.0,
+                     sub: store.gasDay.map { "consommés le \(Fmt.dayLong($0.1).lowercased())" } ?? "Pas encore de relevé")
+            }
+            if !(HomeConfig.solar + HomeConfig.grid + HomeConfig.green + HomeConfig.discharge + HomeConfig.charge).isEmpty { chart(en) }
         }
         .task { await store.loadEnergy() }
     }
@@ -59,6 +68,25 @@ struct EnergyScreen: View {
                     Text(unit == "%" ? "% de charge" : unit + (HomeConfig.batteryCapKwh.map { " sur \(Fmt.n($0, 0)) kWh" } ?? "")).font(.m(15, .medium)).foregroundStyle(pal.text2)
                 }
                 Bar(value: (pct ?? 0) / 100, color: pal.green, height: 10)
+            }
+        }
+    }
+
+    /// Le réseau : la puissance du compteur en direct quand il y en a une, et ce qui a été acheté aujourd'hui.
+    private func gridTile(_ en: EnergyDay?) -> some View {
+        let p = store.e(HomeConfig.energyPower)
+        let raw = p.flatMap { $0.available ? Double($0.state) : nil }
+        let unit = p?.string("unit_of_measurement")
+        let live: (Double, String)? = raw.map { v in unit == "W" ? (v / 1000, "kW") : unit == "VA" ? (v / 1000, "kVA") : (v, unit == "kVA" ? "kVA" : "kW") }
+        return Card(padding: 14) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 6) { Image(systemName: "bolt.fill").foregroundStyle(pal.blue); Text("Réseau").font(.m(15, .bold)).foregroundStyle(pal.text) }
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text((live?.0 ?? en?.gridTotal).map { Fmt.n($0) } ?? "—").font(.m(28, .light)).foregroundStyle(pal.text)
+                    Text(live?.1 ?? "kWh").font(.m(13, .medium)).foregroundStyle(pal.text2)
+                }
+                Text(live != nil ? (en.map { "\(Fmt.n($0.gridTotal)) kWh aujourd'hui" } ?? "en ce moment") : "achetés aujourd'hui")
+                    .font(.m(12, .medium)).foregroundStyle(pal.text3)
             }
         }
     }

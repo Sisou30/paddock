@@ -11,7 +11,8 @@ struct HomeScreen: View {
         VStack(spacing: 12) {
             AlertsRow()
             weatherCard
-            HStack(spacing: 10) {
+            // toutes les sondes intérieures de paddock.yaml, trois par ligne au plus
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: min(3, max(1, HomeConfig.indoor.count + (HomeConfig.tempPool.isEmpty ? 0 : 1)))), spacing: 10) {
                 ForEach(HomeConfig.indoor, id: \.temperature) { room in
                     tempTile(room.icon, room.label, room.temperature, hum: room.humidity.isEmpty ? nil : room.humidity, pool: false) { sheet = .climate }
                 }
@@ -140,13 +141,25 @@ struct AlertsRow: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
     private var alerts: [(String, String, String)] {
-        let offline = HomeConfig.lights.filter { store.e($0.entity)?.state == "unavailable" }.map { ("wifi.slash", "Hors ligne", $0.name) }
+        // hors ligne : le portail, les lumières, les volets (comme sur la tablette)
+        let gateName = HomeConfig.gateName.isEmpty ? "Portail" : HomeConfig.gateName
+        let down = (HomeConfig.gate.isEmpty ? [] : [(HomeConfig.gate, gateName)])
+            + HomeConfig.lights.map { ($0.entity, $0.name) }
+            + HomeConfig.coverGroups.flatMap(\.covers).map { ($0.entity, $0.name) }
+        let offline = down.filter { store.e($0.0)?.state == "unavailable" }.map { ("wifi.slash", "Hors ligne", $0.1) }
         let low = HomeConfig.batteries.compactMap { id -> (String, String, String)? in
             guard let e = store.e(id), let v = e.number, v <= HomeConfig.batteryLow else { return nil }
             let n = e.name.replacingOccurrences(of: " Batterie", with: "").replacingOccurrences(of: " Battery", with: "")
             return ("battery.25percent", "Pile faible", "\(n) · \(Int(v)) %")
         }
         var all = offline + low
+        // la sonnette, dans les deux minutes
+        if store.ringing { all.insert(("bell.fill", "On sonne", "Sonnette"), at: 0) }
+        // le portail resté ouvert
+        if let g = store.e(HomeConfig.gate), g.state == "open", let since = g.lastChanged {
+            let minutes = Int(Date().timeIntervalSince(since) / 60)
+            if Double(minutes) >= HomeConfig.gateAlertAfter { all.insert(("door.garage.open", "\(gateName) ouvert", "depuis \(minutes) min"), at: 0) }
+        }
         // le tarif du jour, quand sa couleur demande une alerte
         for r in RateDays.alerts(store) { all.insert(("bolt.circle.fill", r.colour.name, r.day), at: 0) }
         // Météo-France : vigilance du département et pluie dans l'heure
