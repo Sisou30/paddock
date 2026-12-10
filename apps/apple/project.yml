@@ -14,7 +14,7 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.2.0"
-    CURRENT_PROJECT_VERSION: "4"
+    CURRENT_PROJECT_VERSION: "5"
     CODE_SIGN_STYLE: Automatic
 targets:
   Homation:
@@ -61,7 +61,9 @@ targets:
           - Manrope-ExtraBold.ttf
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
-        NSLocalNetworkUsageDescription: Paddock se connecte à Home Assistant sur le réseau de la maison.
+        NSLocalNetworkUsageDescription: Paddock se connecte à ton Home Assistant sur le réseau de la maison, et le trouve tout seul.
+        # Home Assistant announces itself on the home network: found before the sign-in (HA/LocalNetwork.swift)
+        NSBonjourServices: [_home-assistant._tcp]
         CFBundleURLTypes:
           - CFBundleURLName: how.pad.paddock
             CFBundleURLSchemes: [paddock]

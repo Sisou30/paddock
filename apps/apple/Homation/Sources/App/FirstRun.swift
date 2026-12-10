@@ -9,11 +9,45 @@ struct FirstRun: View {
     @Environment(\.pal) private var pal
     @Environment(\.openURL) private var openURL
     @State private var trying = false
+    /// before the first sign-in: the screen that asks for the home network
+    @State private var networkStep = false
+    @State private var access = LocalNetworkAccess()
 
     private static let guide = URL(string: "https://github.com/paduction/paddock/blob/main/docs/fr/install.md")!
     private static let example = URL(string: "https://github.com/paduction/paddock/blob/main/paddock.example.yaml")!
 
     var body: some View {
+        Group {
+            if blocker == .welcome && networkStep {
+                NetworkStep(access: access, done: signIn)
+            } else {
+                main
+            }
+        }
+        #if DEBUG
+        // screenshots: `-networkStep YES` opens the step, `-networkAsk YES` also starts the search
+        .onAppear {
+            if UserDefaults.standard.bool(forKey: "networkStep") { networkStep = true }
+            if UserDefaults.standard.bool(forKey: "networkAsk") { access.request() }
+        }
+        #endif
+    }
+
+    /// Sign in: first the home network (once on this device), then the sign-in sheet, filled in with the
+    /// Home Assistant found on the network if there is one.
+    private func startSignIn() {
+        if LocalNetworkAccess.asked { sheet = .settings } else { networkStep = true }
+    }
+
+    private func signIn() {
+        LocalNetworkAccess.asked = true
+        access.stop()
+        if let found = access.found { store.localURL = found.url }
+        networkStep = false
+        sheet = .settings
+    }
+
+    private var main: some View {
         VStack(alignment: .leading, spacing: 14) {
             if blocker == .connecting {
                 ProgressView().controlSize(.large).tint(pal.accent).frame(width: 52, height: 52)
@@ -104,7 +138,7 @@ struct FirstRun: View {
     @ViewBuilder private var actions: some View {
         switch blocker {
         case .welcome:
-            primary("Se connecter à Home Assistant", "person.badge.key.fill") { sheet = .settings }
+            primary("Se connecter à Home Assistant", "person.badge.key.fill") { startSignIn() }
             secondary("Essayer la démo", "sparkles") { store.startDemo() }
             Text("La démo montre une maison d'exemple, sans serveur. Rien ne quitte ton iPhone.")
                 .font(.m(12, .medium)).foregroundStyle(pal.text3).frame(maxWidth: .infinity)
@@ -181,6 +215,78 @@ struct DemoBanner: View {
         .padding(.leading, 14).padding(.trailing, 8).padding(.vertical, 8)
         .background(pal.surface, in: Capsule())
         .padding(.bottom, 12)
+    }
+}
+
+/// Before the first sign-in: Home Assistant is on the home network, and iOS asks before the app may reach it.
+/// Continuer makes iOS ask now (not in the middle of the sign-in), then opens the sign-in.
+private struct NetworkStep: View {
+    let access: LocalNetworkAccess
+    let done: () -> Void
+    @Environment(\.pal) private var pal
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var phase
+    @State private var waited = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            IconCircle(symbol: access.state == .denied ? "wifi.slash" : "wifi.router", size: 52, bg: access.state == .denied ? pal.coral : pal.accent, fg: pal.onAccent)
+            Text(access.state == .denied ? "L'accès au réseau local est refusé" : "Home Assistant est sur le réseau de ta maison")
+                .font(.m(22, .bold)).foregroundStyle(pal.text).fixedSize(horizontal: false, vertical: true)
+            Text(access.state == .denied
+                 ? "Sans cet accès, Paddock ne peut pas joindre Home Assistant à la maison. Active « Réseau local » dans Réglages › Paddock, puis reviens ici."
+                 : "Pour le joindre, Paddock a besoin de l'accès au réseau local. iOS va te poser la question : réponds « Autoriser ». Tu pourras changer d'avis dans Réglages › Paddock.")
+                .font(.m(15, .medium)).lineSpacing(3).foregroundStyle(pal.text2).fixedSize(horizontal: false, vertical: true)
+            if let found = access.found {
+                HStack(spacing: 10) {
+                    Image(systemName: "checkmark.circle.fill").font(.system(size: 20)).foregroundStyle(pal.accent)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Trouvé : \(found.name)").font(.m(15, .bold)).foregroundStyle(pal.text)
+                        Text(found.url).font(.m(13, .medium)).foregroundStyle(pal.text2)
+                    }
+                }
+                .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                .background(pal.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+            switch access.state {
+            case .idle:
+                button("Continuer", "arrow.right", filled: true) {
+                    access.request()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { waited = true }
+                }
+            case .asking:
+                HStack(spacing: 10) {
+                    ProgressView().tint(pal.accent)
+                    Text("Réponds à la question d'iOS…").font(.m(14, .semibold)).foregroundStyle(pal.text2)
+                }
+                .frame(maxWidth: .infinity, minHeight: 50)
+                // nothing on the network announces itself: after the answer, the person goes on by hand
+                if waited { button("Continuer", "arrow.right", filled: true, done) }
+            case .granted:
+                button("Continuer", "arrow.right", filled: true, done)
+            case .denied:
+                button("Ouvrir les Réglages", "gearshape.fill", filled: true) {
+                    if let u = URL(string: UIApplication.openSettingsURLString) { openURL(u) }
+                }
+                button("Réessayer", "arrow.clockwise", filled: false) { access.request() }
+                Button("Continuer quand même (adresse https)") { done() }
+                    .font(.m(13, .bold)).foregroundStyle(pal.text3).frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.top, 24)
+        // back from the Settings: ask again
+        .onChange(of: phase) { _, p in if p == .active, access.state == .denied { access.request() } }
+        // found at home: straight on to the sign-in, already filled in
+        .onChange(of: access.found?.url) { _, url in
+            if url != nil { DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { done() } }
+        }
+    }
+
+    private func button(_ title: String, _ symbol: String, filled: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol).font(.m(15, .bold)).foregroundStyle(filled ? pal.onAccent : pal.text)
+                .frame(maxWidth: .infinity, minHeight: 50).background(filled ? pal.accent : pal.control, in: Capsule())
+        }.buttonStyle(PressStyle(scale: 0.97))
     }
 }
 
