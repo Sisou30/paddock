@@ -159,7 +159,7 @@ struct PosterTile: View {
                         GeometryReader { g in
                             ZStack(alignment: .leading) {
                                 Capsule().fill(.black.opacity(0.5))
-                                Capsule().fill(pal.accent).frame(width: g.size.width * movie.done)
+                                Capsule().fill(pal.accent).frame(width: g.size.width * CGFloat(movie.done))
                             }
                         }
                         .frame(height: 4).padding(6)

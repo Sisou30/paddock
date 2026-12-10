@@ -30,7 +30,7 @@ struct LightSheet: View {
                             RoundedRectangle(cornerRadius: 26, style: .continuous).fill(pal.surface)
                             RoundedRectangle(cornerRadius: 26, style: .continuous)
                                 .fill(LinearGradient(colors: [cur.opacity(0.55), cur], startPoint: .leading, endPoint: .trailing))
-                                .frame(width: max(52, g.size.width * (on ? pct : 0) / 100))
+                                .frame(width: max(52, g.size.width * CGFloat(on ? pct : 0) / 100))
                             HStack {
                                 Image(systemName: on ? "sun.max.fill" : "sun.min").font(.system(size: 22, weight: .semibold))
                                 Spacer()
@@ -40,7 +40,7 @@ struct LightSheet: View {
                         }
                         .contentShape(Rectangle())
                         .gesture(DragGesture(minimumDistance: 0)
-                            .onChanged { v in dragging = true; pct = max(1, min(100, v.location.x / g.size.width * 100)) }
+                            .onChanged { v in dragging = true; pct = max(1, min(100, Double(v.location.x / g.size.width) * 100)) }
                             .onEnded { _ in store.setLight(light.entity, pct: pct); DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { dragging = false } })
                     }
                     .frame(height: 76)

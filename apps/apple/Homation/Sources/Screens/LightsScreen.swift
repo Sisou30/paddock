@@ -80,7 +80,7 @@ struct LightTile: View {
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 24, style: .continuous).fill(on ? pal.on : avail ? pal.surface : pal.surfaceOff)
                 if on && dimmable {
-                    Rectangle().fill(pal.onFill).frame(width: g.size.width * pct / 100)
+                    Rectangle().fill(pal.onFill).frame(width: g.size.width * CGFloat(pct) / 100)
                 }
                 if glow > 0 {
                     HoldRipple(origin: touch ?? CGPoint(x: g.size.width / 2, y: g.size.height / 2), size: g.size,

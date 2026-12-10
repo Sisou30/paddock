@@ -89,7 +89,7 @@ struct CoverRow: View {
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .gesture(DragGesture(minimumDistance: 0)
-                        .onChanged { v in dragPos = max(0, min(100, (v.location.x / g.size.width * 100).rounded())) }
+                        .onChanged { v in dragPos = max(0, min(100, (Double(v.location.x / g.size.width) * 100).rounded())) }
                         .onEnded { _ in
                             if let d = dragPos { store.coverPosition(cover.entity, Int(d)) }
                             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { dragPos = nil }

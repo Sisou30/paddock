@@ -87,13 +87,13 @@ struct MusicScreen: View {
                     let f = dur > 0 ? pos / dur : 0
                     ZStack(alignment: .leading) {
                         Capsule().fill(pal.track).frame(height: 6)
-                        Capsule().fill(pal.accent).frame(width: g.size.width * f, height: 6)
-                        Circle().fill(pal.text).frame(width: 16, height: 16).offset(x: g.size.width * f - 8)
+                        Capsule().fill(pal.accent).frame(width: g.size.width * CGFloat(f), height: 6)
+                        Circle().fill(pal.text).frame(width: 16, height: 16).offset(x: g.size.width * CGFloat(f) - 8)
                     }
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .gesture(DragGesture(minimumDistance: 0)
-                        .onChanged { v in guard dur > 0 else { return }; seek = max(0, min(dur, v.location.x / g.size.width * dur)) }
+                        .onChanged { v in guard dur > 0 else { return }; seek = max(0, min(dur, Double(v.location.x / g.size.width) * dur)) }
                         .onEnded { _ in
                             if let s = seek { store.media(store.speaker, "media_seek", ["seek_position": Int(s)]) }
                             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { seek = nil }

@@ -79,7 +79,7 @@ private func flame(_ path: inout Path, _ f: Dancer, _ t: Double, ground: Double)
         left.append(CGPoint(x: x - half, y: y)); right.append(CGPoint(x: x + half, y: y))
     }
     // on monte par la gauche, on passe la pointe (laissée vive), on redescend par la droite
-    trace(&path, [CGPoint(x: f.x - f.half, y: ground)] + left + right.reversed().dropFirst() + [CGPoint(x: f.x + f.half, y: ground)], sharp: steps + 1)
+    trace(&path, [CGPoint(x: f.x - f.half, y: ground)] + left + Array(right.reversed().dropFirst()) + [CGPoint(x: f.x + f.half, y: ground)], sharp: steps + 1)
 }
 
 /// Ajoute une flammèche détachée : une petite goutte, pointe en haut.
@@ -91,7 +91,7 @@ private func lick(_ path: inout Path, x: Double, y: Double, size: Double, bend: 
         let cx = x + bend * s * s
         left.append(CGPoint(x: cx - half, y: y - s * size * 3)); right.append(CGPoint(x: cx + half, y: y - s * size * 3))
     }
-    trace(&path, left + right.reversed().dropFirst(), sharp: 6)
+    trace(&path, left + Array(right.reversed().dropFirst()), sharp: 6)
 }
 
 /// Un feu bas le long du bas de la carte pendant que `active`.
