@@ -13,6 +13,9 @@ enum HomeAction: String, AppEnum, CaseIterable {
         .surveillance: "Surveillance des caméras (activer / désactiver)", .alarmAway: "Surveillance : Absent", .alarmHome: "Surveillance : Maison"
     ]
 
+    /// Disarms the house: only with the iPhone unlocked (RunProtectedHomeAction). Arming, the gate and the rest stay one tap away.
+    var needsUnlock: Bool { self == .surveillance || self == .alarmHome }
+
     /// libellé court pour le bouton
     var label: String {
         switch self {
@@ -102,9 +105,36 @@ struct RunHomeAction: AppIntent {
     init(_ action: HomeAction) { self.action = action }
 
     func perform() async throws -> some IntentResult {
+        // what disarms the house never runs from here, where a locked iPhone is enough (Siri, Shortcuts, a widget)
+        guard !action.needsUnlock else { throw HomeActionError.needsUnlock }
         await MainActor.run { HomeConfig.restore() }
         try await action.run()
         try? await Task.sleep(for: .milliseconds(800))   // laisse HA mettre à jour l'état avant le rafraîchissement du widget
         return .result()
     }
+}
+
+/// The same actions, for what disarms the house: iOS asks for Face ID / the code first when the iPhone is locked.
+struct RunProtectedHomeAction: AppIntent {
+    static var title: LocalizedStringResource = "Action Paddock protégée"
+    static var description = IntentDescription("Désarme la surveillance : demande de déverrouiller l'iPhone.")
+    static var openAppWhenRun = false
+    static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
+    @Parameter(title: "Action") var action: HomeAction
+
+    init() {}
+    init(_ action: HomeAction) { self.action = action }
+
+    func perform() async throws -> some IntentResult {
+        await MainActor.run { HomeConfig.restore() }
+        try await action.run()
+        try? await Task.sleep(for: .milliseconds(800))
+        return .result()
+    }
+}
+
+enum HomeActionError: Error, CustomLocalizedStringResourceConvertible {
+    case needsUnlock
+    var localizedStringResource: LocalizedStringResource { "Cette action demande de déverrouiller l'iPhone : utilise « Action Paddock protégée »." }
 }

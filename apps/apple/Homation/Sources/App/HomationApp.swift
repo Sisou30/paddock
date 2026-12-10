@@ -15,6 +15,7 @@ struct HomationApp: App {
                     store.launch()
                     // notification (sonnette…) : onglet Caméras, puis le direct de la caméra en plein écran
                     AppDelegate.openCamera = { cam in
+                        guard HomeConfig.cameras.contains(where: { $0.id == cam }) else { return }   // only a camera of this home
                         UserDefaults.standard.set(Tab.cameras.rawValue, forKey: "tab5")
                         UserDefaults.standard.set("live", forKey: "camTab")
                         store.liveCamera = cam

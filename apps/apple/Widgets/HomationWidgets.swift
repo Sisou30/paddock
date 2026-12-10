@@ -96,7 +96,15 @@ struct ButtonsView: View {
         let a = entry.actions[i]
         let e = a.stateEntity.flatMap { entry.states[$0] }
         let on = a.isActive(e)
-        Button(intent: RunHomeAction(a)) {
+        // what disarms the house asks for the iPhone to be unlocked (lock screen, StandBy, CarPlay)
+        if a.needsUnlock {
+            Button(intent: RunProtectedHomeAction(a)) { face(a, e, on) }.buttonStyle(.plain)
+        } else {
+            Button(intent: RunHomeAction(a)) { face(a, e, on) }.buttonStyle(.plain)
+        }
+    }
+
+    private func face(_ a: HomeAction, _ e: HAEntity?, _ on: Bool) -> some View {
             VStack(alignment: family == .systemSmall ? .center : .leading, spacing: family == .systemSmall ? 3 : 6) {
                 Image(systemName: a.symbol)
                     .font(.system(size: family == .systemSmall ? 17 : 15, weight: .semibold))
@@ -112,8 +120,6 @@ struct ButtonsView: View {
             .padding(family == .systemSmall ? 4 : 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: family == .systemSmall ? .center : .topLeading)
             .background(on ? pal.accent : pal.surface, in: RoundedRectangle(cornerRadius: family == .systemSmall ? 16 : 18, style: .continuous))
-        }
-        .buttonStyle(.plain)
     }
 }
 

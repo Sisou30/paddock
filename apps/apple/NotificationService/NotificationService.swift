@@ -13,7 +13,7 @@ final class NotificationService: UNNotificationServiceExtension {
         content = c
         // nouvelle image pour le widget Sonnette (écran d'accueil, CarPlay)
         if c.userInfo["camera"] != nil { WidgetCenter.shared.reloadTimelines(ofKind: "how.pad.paddock.doorbell") }
-        guard let camera = c.userInfo["camera"] as? String, let token = Keychain.get("ha.token") else { handler(c); return }
+        guard let camera = c.userInfo["camera"] as? String, Keychain.isCameraID(camera), let token = Keychain.get("ha.token") else { handler(c); return }
         Task {
             for base in Keychain.haURLs {
                 guard let url = URL(string: "/api/camera_proxy/\(camera)", relativeTo: base) else { continue }

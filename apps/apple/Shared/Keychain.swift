@@ -27,7 +27,8 @@ enum Keychain {
         guard let value, !value.isEmpty else { return }
         var add = base
         add[kSecValueData as String] = Data(value.utf8)
-        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        // readable by the widgets once the iPhone has been unlocked after a restart; never copied to a backup or another device
+        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         if let g = sharedGroup {
             var shared = add; shared[kSecAttrAccessGroup as String] = g
             if SecItemAdd(shared as CFDictionary, nil) == errSecSuccess { return }
@@ -36,6 +37,9 @@ enum Keychain {
     }
 
     /// recopie un ancien élément privé dans le groupe partagé (installations antérieures aux widgets)
+    /// A camera entity id and nothing else: what a notification or a link may name before it reaches an address.
+    static func isCameraID(_ s: String) -> Bool { s.range(of: #"^camera\.[a-z0-9_]+$"#, options: .regularExpression) != nil }
+
     static func migrateToShared(_ key: String) {
         if let v = get(key) { set(key, v) }
     }

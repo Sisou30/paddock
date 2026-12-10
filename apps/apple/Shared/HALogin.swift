@@ -46,7 +46,8 @@ struct HALogin {
 
     /// code d'autorisation → jeton d'accès (30 min) → jeton longue durée pour cet appareil
     func longLivedToken(code: String, name: String) async throws -> String {
-        let form = "grant_type=authorization_code&code=\(code)&client_id=\(Self.clientID.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")"
+        let enc = { (s: String) in s.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "" }
+        let form = "grant_type=authorization_code&code=\(enc(code))&client_id=\(enc(Self.clientID))"
         var r = URLRequest(url: base.appending(path: "auth/token"), timeoutInterval: 10)
         r.httpMethod = "POST"
         r.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")

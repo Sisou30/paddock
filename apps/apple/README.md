@@ -52,4 +52,17 @@ xcodebuild -project Homation.xcodeproj -scheme Homation -sdk iphonesimulator \
 For a real iPhone: copy `Signing.example.xcconfig` to `Signing.local.xcconfig`, put your Apple Developer team in it,
 run `xcodegen` again, open `Homation.xcodeproj` and press Run.
 
+## Security
+
+- The Home Assistant token lives in the keychain (shared group with the widgets and the notification extension),
+  readable after the first unlock, never in a backup or on another device. The password is never kept.
+- The token is only sent to the addresses of this Home Assistant. Pictures from elsewhere (RAWG, Wikipedia, YouTube,
+  Plex through plex-info) are fetched without it.
+- What can disarm the house from outside the app (surveillance on/off, "Maison") runs through
+  `RunProtectedHomeAction`: iOS asks for Face ID or the code when the iPhone is locked. `RunHomeAction` refuses those
+  actions, so Siri and Shortcuts cannot go around it. The gate stays one tap away (CarPlay).
+- A camera named by a notification or a `paddock://camera/…` link is opened only when it is one of this home's
+  cameras; the notification extension only fetches a picture for a `camera.` entity id.
+- Plain `http://` only reaches the home network (App Transport Security); outside, Home Assistant needs `https://`.
+
 Rule 1 of [AGENTS.md](../../AGENTS.md) applies here too: nothing about a real home, and no Apple team or key, in a tracked file.
