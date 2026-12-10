@@ -74,7 +74,10 @@ struct MoviesLibrary: View {
                 }
             }
             .padding(.top, 6)
-            if store.moviesCfg == nil {
+            if store.demo {
+                // the example names a plex-info server that does not exist: nothing to read without a real home
+                note("Pas de bibliothèque de films dans la démo. Chez toi, cet onglet montre ta bibliothèque Plex, lue par le service plex-info (movies → server dans paddock.yaml).")
+            } else if store.moviesCfg == nil {
                 note("La bibliothèque Plex se règle dans paddock.yaml sur Home Assistant (movies → server).")
             } else {
                 Segmented(items: store.movieSections.map { ($0, $0, nil) },

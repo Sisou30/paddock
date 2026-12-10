@@ -66,7 +66,7 @@ extension HomeStore {
 
     /// Recharge la bibliothèque (section / vue), au plus toutes les 2 min sans changement.
     func loadMovies(section: String? = nil, view: MoviesView? = nil, force: Bool = false) async {
-        guard let cfg = moviesCfg else { return }
+        guard let cfg = moviesCfg, !demo else { return }
         let changed = (section != nil && section != movieSection) || (view != nil && view != movieView)
         if let section { movieSection = section }
         if let view { movieView = view }

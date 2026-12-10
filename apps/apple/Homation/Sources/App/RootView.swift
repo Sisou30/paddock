@@ -86,7 +86,7 @@ struct RootView: View {
                     ScrollView {
                         Group {
                             if let blocker = store.blocker { FirstRun(blocker: blocker, sheet: $sheet) } else {
-                            if store.demo { DemoBanner() }
+                            if store.demo { DemoBanner() } else if let warning = store.warning { StatusBanner(warning: warning, sheet: $sheet) }
                             switch tab {
                             case .home: HomeScreen(sheet: $sheet, tab: $tab)
                             case .house:

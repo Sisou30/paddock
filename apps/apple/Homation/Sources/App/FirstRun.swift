@@ -183,3 +183,93 @@ struct DemoBanner: View {
         .padding(.bottom, 12)
     }
 }
+
+/// Above every screen while the home shown is only the last one seen: what is wrong, and what to do.
+struct StatusBanner: View {
+    let warning: HomeStore.Warning
+    @Binding var sheet: Sheet?
+    @Environment(HomeStore.self) private var store
+    @Environment(\.pal) private var pal
+    @State private var open = false
+    @State private var trying = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: icon).font(.system(size: 15, weight: .bold)).foregroundStyle(pal.coral)
+                    .frame(width: 22)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(.m(14, .bold)).foregroundStyle(pal.text)
+                    Text("Dernière version connue affichée").font(.m(12, .medium)).foregroundStyle(pal.text2)
+                }
+                Spacer(minLength: 8)
+                Button(buttonTitle, action: act)
+                    .font(.m(13, .bold)).foregroundStyle(pal.text)
+                    .padding(.horizontal, 14).frame(height: 32).background(pal.control, in: Capsule())
+                    .buttonStyle(PressStyle(scale: 0.95)).disabled(trying)
+            }
+            if open, case .settings(let problem) = warning {
+                Text(detail(problem)).font(.system(size: 12, weight: .medium, design: .monospaced)).foregroundStyle(pal.text)
+                    .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                Button(trying ? "Vérification…" : "Réessayer") { retry() }
+                    .font(.m(13, .bold)).foregroundStyle(pal.onAccent)
+                    .padding(.horizontal, 14).frame(height: 32).background(pal.accent, in: Capsule())
+                    .buttonStyle(PressStyle(scale: 0.95)).disabled(trying)
+            }
+        }
+        .padding(.leading, 14).padding(.trailing, 8).padding(.vertical, 8)
+        .background(pal.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(pal.coral.opacity(0.45), lineWidth: 1))
+        .padding(.bottom, 12)
+        .animation(.easeOut(duration: 0.2), value: open)
+    }
+
+    private var icon: String {
+        switch warning {
+        case .unreachable: "wifi.exclamationmark"
+        case .refused: "lock.fill"
+        case .settings: "exclamationmark.triangle.fill"
+        }
+    }
+
+    private var title: String {
+        switch warning {
+        case .unreachable: "Maison injoignable"
+        case .refused: "Connexion refusée"
+        case .settings(.noIntegration): "Intégration Paddock absente"
+        case .settings(.noFile): "paddock.yaml introuvable"
+        case .settings(.invalid): "paddock.yaml contient une erreur"
+        }
+    }
+
+    private var buttonTitle: String {
+        switch warning {
+        case .unreachable: trying ? "…" : "Réessayer"
+        case .refused: "Se reconnecter"
+        case .settings: open ? "Masquer" : "Détails"
+        }
+    }
+
+    private func detail(_ problem: HomeStore.ConfigProblem) -> String {
+        switch problem {
+        case .noIntegration: "Home Assistant ne connaît plus la commande paddock/config : l'intégration a été retirée ou n'est pas chargée."
+        case .noFile: "L'intégration ne trouve plus paddock.yaml à côté de configuration.yaml."
+        case .invalid(let message): message
+        }
+    }
+
+    private func act() {
+        switch warning {
+        case .unreachable:
+            trying = true; store.client.restart()
+            Task { try? await Task.sleep(for: .seconds(3)); trying = false }
+        case .refused: sheet = .settings
+        case .settings: open.toggle()
+        }
+    }
+
+    private func retry() {
+        trying = true
+        Task { await store.loadPaddockConfig(); trying = false }
+    }
+}

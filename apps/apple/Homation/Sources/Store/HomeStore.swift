@@ -27,6 +27,21 @@ final class HomeStore {
     /// The settings of the demo as last applied (never kept on the device).
     @ObservationIgnored var demoApplied: String?
 
+    /// Home Assistant failed to answer since the last good connection (reconnection attempts included).
+    var offline = false
+
+    /// A home is shown, but it is the last one seen: Home Assistant is out of reach or refuses the app,
+    /// or paddock.yaml can no longer be read. Said in a banner above the screens until it is over.
+    enum Warning: Equatable { case unreachable, refused, settings(ConfigProblem) }
+    var warning: Warning? {
+        _ = configVersion
+        guard !demo, isConfigured, HomeConfig.loaded else { return nil }
+        if conn == .authFailed { return .refused }
+        if offline && conn != .connected { return .unreachable }
+        if let configProblem { return .settings(configProblem) }
+        return nil
+    }
+
     /// What stands between the app and a home to show, until there is one. Nil: the screens.
     enum Blocker: Equatable { case welcome, connecting, unreachable(String), refused, settings(ConfigProblem) }
     var blocker: Blocker? {
@@ -122,7 +137,11 @@ final class HomeStore {
         hasToken = Keychain.get("ha.token") != nil
         projectorOn = UserDefaults.standard.bool(forKey: "cine.projector")
         screenDown = UserDefaults.standard.bool(forKey: "cine.screen")
-        client.onConnState = { [weak self] s in self?.conn = s }
+        client.onConnState = { [weak self] s in
+            guard let self else { return }
+            self.conn = s
+            if s == .connected { self.offline = false } else if case .failed = s { self.offline = true }
+        }
         client.onReady = { [weak self] list in
             guard let self else { return }
             var d: [String: HAEntity] = [:]
