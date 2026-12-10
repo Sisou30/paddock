@@ -124,10 +124,6 @@ and a rule in `core/domain` never knows React exists.
 More in [AGENTS.md](AGENTS.md), which is as useful to people as to assistants.
 To propose a change: [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem: [SECURITY.md](SECURITY.md).
 
-## Support
-
-Paddock is free and open source. If it is useful to you, you can [buy me a coffee on GitHub Sponsors](https://github.com/sponsors/paduction) ☕
-
 ## Credits
 
 - Icons: [Material Symbols Rounded](https://fonts.google.com/icons) — Apache 2.0
