@@ -117,7 +117,7 @@ struct RunHomeAction: AppIntent {
 /// The same actions, for what disarms the house: iOS asks for Face ID / the code first when the iPhone is locked.
 struct RunProtectedHomeAction: AppIntent {
     static var title: LocalizedStringResource = "Action Paddock protégée"
-    static var description = IntentDescription("Désarme la surveillance : demande de déverrouiller l'iPhone.")
+    static var description = IntentDescription("Désarme la surveillance : demande de déverrouiller l'appareil.")
     static var openAppWhenRun = false
     static var authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
@@ -136,5 +136,5 @@ struct RunProtectedHomeAction: AppIntent {
 
 enum HomeActionError: Error, CustomLocalizedStringResourceConvertible {
     case needsUnlock
-    var localizedStringResource: LocalizedStringResource { "Cette action demande de déverrouiller l'iPhone : utilise « Action Paddock protégée »." }
+    var localizedStringResource: LocalizedStringResource { "Cette action demande de déverrouiller l'appareil : utilise « Action Paddock protégée »." }
 }

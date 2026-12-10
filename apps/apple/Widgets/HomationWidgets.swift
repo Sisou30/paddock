@@ -128,7 +128,7 @@ struct ButtonsView: View {
 /// Les commandes utiles en arrivant ou en partant ; s'affiche aussi dans CarPlay (iOS 26, taille petite).
 struct CarConfig: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Voiture Paddock"
-    static var description = IntentDescription("Portail, volets et surveillance, pensés pour CarPlay.")
+    static var description = IntentDescription("Portail, volets et surveillance, pensés pour la voiture.")
     @Parameter(title: "Bouton 1", default: .gate) var b1: HomeAction
     @Parameter(title: "Bouton 2", default: .coversClose) var b2: HomeAction
     @Parameter(title: "Bouton 3", default: .officeClose) var b3: HomeAction
