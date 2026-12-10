@@ -35,8 +35,12 @@ export interface LightTileProps {
   holdTint?: 'rainbow' | 'accent'
 }
 
-/** How long a finger stays still before the tile opens its settings: the time the wave takes to cover it. */
-export const HOLD_MS = 450
+/** How long a finger stays still before the tile opens its settings. */
+export const HOLD_MS = 500
+/** The wave only shows once the finger has been still this long, so a slide never starts one. */
+const WAVE_DELAY_MS = 120
+/** Moving this far, in any direction, makes the touch a slide: no wave, no settings. */
+const STILLNESS = 6
 
 const tile = cva(styles.tile, {
   variants: {
@@ -71,10 +75,10 @@ function fadeOut(node: HTMLElement | null, ms: number) {
 export function LightTile({ name, icon, status, state, level, onToggle, onLevelChange, size = 'normal', dimmable = true, onHold, holdTint = 'accent' }: LightTileProps) {
   const { scale } = useStage()
   const [lifted, setLifted] = useState(false)
-  const drag = useRef<{ x0: number; rect: DOMRect; moved: boolean; level: number } | null>(null)
+  const drag = useRef<{ x0: number; y0: number; rect: DOMRect; moved: boolean; level: number } | null>(null)
   const wave = useRef<HTMLDivElement>(null)
   const ring = useRef<HTMLDivElement>(null)
-  const hold = useRef<{ timer: ReturnType<typeof setTimeout>; fired: boolean } | null>(null)
+  const hold = useRef<{ timer: ReturnType<typeof setTimeout>; fired: boolean; since: number } | null>(null)
 
   /** The wave starts under the finger; drawn with transform and opacity only (the wall tablet is slow). */
   function startHold(e: PointerEvent<HTMLDivElement>) {
@@ -94,13 +98,15 @@ export function LightTile({ name, icon, status, state, level, onToggle, onLevelC
     try {
       w.getAnimations().forEach((a) => a.cancel())
       ring.current.getAnimations().forEach((a) => a.cancel())
-      w.animate([{ transform: `scale(${12 / far})`, opacity: 1 }, { transform: 'scale(1)', opacity: 1 }], { duration: HOLD_MS, easing: 'cubic-bezier(.25,.6,.35,1)', fill: 'forwards' })
-      ring.current.animate([{ opacity: 0 }, { opacity: 1 }], { duration: HOLD_MS, easing: 'ease-in', fill: 'forwards' })
+      const timing = { duration: HOLD_MS - WAVE_DELAY_MS, delay: WAVE_DELAY_MS, fill: 'forwards' } as const
+      w.animate([{ transform: `scale(${12 / far})`, opacity: 1 }, { transform: 'scale(1)', opacity: 1 }], { ...timing, easing: 'cubic-bezier(.25,.6,.35,1)' })
+      ring.current.animate([{ opacity: 0 }, { opacity: 1 }], { ...timing, easing: 'ease-in' })
     } catch {
       /* no Web Animations: the hold still works, without the wave */
     }
     hold.current = {
       fired: false,
+      since: Date.now(),
       timer: setTimeout(() => {
         if (!hold.current) return
         hold.current.fired = true
@@ -112,15 +118,18 @@ export function LightTile({ name, icon, status, state, level, onToggle, onLevelC
     }
   }
 
-  /** Let go early, or the finger slid: the wave fades where it is. True when the hold had already opened the settings. */
+  /**
+   * Let go early, or the finger moved: the wave fades where it is (it may not have started yet).
+   * True when the hold had already opened the settings.
+   */
   function endHold(): boolean {
     const h = hold.current
     hold.current = null
     if (!h) return false
     clearTimeout(h.timer)
     if (!h.fired) {
-      fadeOut(wave.current, 260)
-      fadeOut(ring.current, 260)
+      fadeOut(wave.current, 200)
+      fadeOut(ring.current, 200)
     }
     return h.fired
   }
@@ -134,12 +143,15 @@ export function LightTile({ name, icon, status, state, level, onToggle, onLevelC
     e.currentTarget.setPointerCapture?.(e.pointerId)
     if (onHold) startHold(e)
     else ripple(e.clientX, e.clientY, scale)
-    drag.current = { x0: e.clientX, rect: e.currentTarget.getBoundingClientRect(), moved: false, level }
+    drag.current = { x0: e.clientX, y0: e.clientY, rect: e.currentTarget.getBoundingClientRect(), moved: false, level }
   }
 
   function move(e: PointerEvent<HTMLDivElement>) {
     const d = drag.current
-    if (!d || !dimmable || hold.current?.fired) return
+    if (!d || hold.current?.fired) return
+    // any movement: a slide, never the settings
+    if (hold.current && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > STILLNESS * scale) endHold()
+    if (!dimmable) return
     if (!d.moved && Math.abs(e.clientX - d.x0) < DRAG_THRESHOLD) return
     if (!d.moved) {
       endHold()
@@ -156,8 +168,11 @@ export function LightTile({ name, icon, status, state, level, onToggle, onLevelC
   function up() {
     const d = drag.current
     drag.current = null
+    const h = hold.current
     if (endHold()) return // the hold opened the settings: no toggle
     if (!d) return
+    // a quick tap on a tile that can be held: the wave had no time to show, so the usual touch feedback
+    if (h && !d.moved && Date.now() - h.since < WAVE_DELAY_MS) ripple(d.x0, d.y0, scale)
     if (d.moved) {
       setLifted(false)
       hideValueTooltip()
