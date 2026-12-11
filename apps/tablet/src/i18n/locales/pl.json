@@ -162,11 +162,12 @@
   "gate.since": "od {n} min",
   "gate.justNow": "przed chwilą",
   "gate.moving": "W ruchu",
-  "gate.closedDetail": "Zamknięta",
+  "gate.closedDetail": "{name}: zamknięte",
   "gate.sent": "Polecenie wysłane",
   "gate.wait": "Proszę czekać…",
   "gate.doOpen": "Otwórz",
   "gate.doClose": "Zamknij",
+  "gate.stop": "Stop",
   "quick.allOff": "Wyłącz wszystko",
   "quick.devicesOn": {
     "one": "{n} urządzenie włączone",

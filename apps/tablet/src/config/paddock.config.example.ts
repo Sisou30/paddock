@@ -20,7 +20,12 @@ export const config: PaddockConfig = {
   home: {
     summary: 'input_text.daily_summary',
     climate: { entity: 'climate.office', name: 'Office heating' },
-    gate: { entity: 'cover.garage_door', name: 'Garage door', alertAfterMinutes: 10 },
+    // Up to two on the home page. A cover gives its own state; a switch, a script or a button needs a sensor
+    // (on = open), or the tile says "open" for `openSeconds` after a press.
+    gates: [
+      { name: 'Garage door', type: 'garage', command: 'cover.garage_door', alertAfterMinutes: 10 },
+      { name: 'Gate', type: 'portail', command: 'script.open_gate', sensor: 'binary_sensor.gate_contact', alertAfterMinutes: 2 },
+    ],
     cinema: {
       toggle: 'input_boolean.cinema_mode',
       dimLights: ['living', 'tv'],

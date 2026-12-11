@@ -72,9 +72,35 @@ export interface ClimateConfig {
   temperatureSensor?: string
 }
 
+/** A garage door or a gate, as one tile on the home page. Older homes use `home.gate`, read as one `garage` entry. */
 export interface GateConfig {
+  /** The garage door (a cover, as before). */
   entity: string
   name: string
+  /** Show an alert when open longer than this (minutes). */
+  alertAfterMinutes: number
+}
+
+export interface GateEntryConfig {
+  /** Shown on the tile: "{name} closed", "{name} open". */
+  name: string
+  /** Chooses the icon: `garage` for a garage door, `portail` for a gate. */
+  type: 'garage' | 'portail'
+  /**
+   * What opens and closes it: a cover, a switch (one press sends one pulse), a script or a button.
+   * A cover also tells whether it is open; the others need a `sensor`, or Paddock shows "open" for `openSeconds`.
+   */
+  command: string
+  /** Optional open/closed sensor (on = open), e.g. a contact sensor on the door. */
+  sensor?: string
+  /** Without a sensor and for a non-cover: how long the tile says "open" after a press (seconds, default 60). */
+  openSeconds?: number
+  /**
+   * A door with ONE button for open, stop and close (a press while it moves stops it): how long it takes to
+   * open or close completely. With a `sensor`, Paddock shows it moving for this long after a press; a press
+   * during that time stops it. Without it, no stop button.
+   */
+  travelSeconds?: number
   /** Show an alert when open longer than this (minutes). */
   alertAfterMinutes: number
 }
@@ -406,6 +432,8 @@ export interface PaddockConfig {
     summary?: string
     climate?: ClimateConfig
     gate?: GateConfig
+    /** Up to two are shown on the home page; all of them raise the alerts. Replaces `gate` when set. */
+    gates?: GateEntryConfig[]
     cinema?: CinemaConfig
     alerts: AlertsConfig
   }

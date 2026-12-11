@@ -62,6 +62,19 @@ const SHAPE: Shape = {
     summary: opt(ent()),
     climate: opt(obj({ entity: ent('climate'), name: str, temperatureSensor: opt(ent('sensor')) })),
     gate: opt(obj({ entity: ent('cover'), name: str, alertAfterMinutes: num })),
+    gates: opt(
+      list(
+        obj({
+          name: str,
+          type: choice('garage', 'portail'),
+          command: ent('cover', 'switch', 'script', 'button'),
+          sensor: opt(ent('binary_sensor')),
+          openSeconds: opt(num),
+          travelSeconds: opt(num),
+          alertAfterMinutes: num,
+        }),
+      ),
+    ),
     cinema: opt(
       obj({
         toggle: ent('input_boolean'),

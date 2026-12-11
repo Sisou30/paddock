@@ -3,7 +3,7 @@ import type { RateColourConfig } from '../config/schema'
 import { numericState, type HassEntities } from '../ha/types'
 
 export type Alert =
-  | { kind: 'gate-open'; minutes: number }
+  | { kind: 'gate-open'; name: string; minutes: number }
   | { kind: 'offline'; name: string }
   | { kind: 'battery'; name: string; percent: number }
   | { kind: 'vigilance'; level: string; risks: string[] }
@@ -16,10 +16,10 @@ export type Alert =
 export interface AlertInputs {
   entities: HassEntities
   config: AlertsConfig
-  /** Names of offline lights / covers / gate. */
+  /** Names of offline lights / covers / gates. */
   offline: string[]
-  gateOpenMinutes: number | null
-  gateAlertAfter: number
+  /** Each gate: minutes open (null when closed) and the minutes after which it alerts. */
+  gates?: { name: string; openMinutes: number | null; alertAfter: number }[]
   /** Someone rang in the last 2 minutes */
   ringing?: boolean
   /** Rate-of-day colours that ask for an alert (see `rateAlerts`) */
@@ -27,7 +27,7 @@ export interface AlertInputs {
 }
 
 /** Everything worth a glance, most urgent first. */
-export function buildAlerts({ entities, config, offline, gateOpenMinutes, gateAlertAfter, ringing, rate }: AlertInputs): Alert[] {
+export function buildAlerts({ entities, config, offline, gates, ringing, rate }: AlertInputs): Alert[] {
   const urgent: Alert[] = ringing ? [{ kind: 'doorbell' }] : []
   const rest: Alert[] = []
 
@@ -62,6 +62,8 @@ export function buildAlerts({ entities, config, offline, gateOpenMinutes, gateAl
     if (wet) rest.push({ kind: 'rain', minutes: wet[0], text: wet[1] })
   }
 
-  const gate: Alert[] = gateOpenMinutes !== null && gateOpenMinutes >= gateAlertAfter ? [{ kind: 'gate-open', minutes: gateOpenMinutes }] : []
+  const gate: Alert[] = (gates ?? []).flatMap((g): Alert[] =>
+    g.openMinutes !== null && g.openMinutes >= g.alertAfter ? [{ kind: 'gate-open', name: g.name, minutes: g.openMinutes }] : [],
+  )
   return [...gate, ...urgent, ...rest]
 }

@@ -20,11 +20,21 @@
       "entity": "climate.office",
       "name": "Office heating"
     },
-    "gate": {
-      "entity": "cover.garage_door",
-      "name": "Garage door",
-      "alertAfterMinutes": 10
-    },
+    "gates": [
+      {
+        "name": "Garage door",
+        "type": "garage",
+        "command": "cover.garage_door",
+        "alertAfterMinutes": 10
+      },
+      {
+        "name": "Gate",
+        "type": "portail",
+        "command": "script.open_gate",
+        "sensor": "binary_sensor.gate_contact",
+        "alertAfterMinutes": 2
+      }
+    ],
     "cinema": {
       "toggle": "input_boolean.cinema_mode",
       "dimLights": [

@@ -30,6 +30,7 @@
 | `home.gate.entity` | optional block | `cover` entity of the gate or garage door. |
 | `home.gate.name` | | Title of the tile. |
 | `home.gate.alertAfterMinutes` | | An alert appears when it stays open longer than this. |
+| `home.gates[]` | optional list | One entry per garage door or gate, the first two on the Home page, all of them for the alerts (replaces `home.gate`, which still works as one `garage` entry). Each has `name`, `type` (`garage` or `portail`, for the icon), `command` (`cover`, `switch`, `script` or `button`: what opens it; a switch sends one pulse), `alertAfterMinutes`; optional `sensor` (`binary_sensor`, on = open), `openSeconds` (without a cover or a sensor: how long the tile says "open" after a press, default 60), `travelSeconds` (a door with one button for open, stop and close, with a `sensor`: how long it takes to open or close; for that long after a press the tile says it moves, and a press then stops it). |
 | `home.alerts.batteries` | required | List of battery sensors (%). May be empty: `[]`. |
 | `home.alerts.batteryLow` | required | Level (%) under which a battery is reported. |
 | `home.alerts.vigilance`, `nextRain` | optional | Météo-France sensors. |

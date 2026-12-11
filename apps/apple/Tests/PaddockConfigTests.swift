@@ -11,7 +11,8 @@ final class PaddockConfigTests: XCTestCase {
     func testTheExampleIsRead() throws {
         let config = try PaddockConfig.decode(try fixture())
         XCTAssertEqual(config.locale, "en")
-        XCTAssertEqual(config.home.gate?.entity, "cover.garage_door")
+        XCTAssertEqual(config.home.gates?.first?.command, "cover.garage_door")
+        XCTAssertEqual(config.home.gates?.last?.sensor, "binary_sensor.gate_contact")
         XCTAssertEqual(config.home.cinema?.projector?.on, "script.projector_on")
         XCTAssertEqual(config.covers.count, 3)
         XCTAssertEqual(config.covers.first { $0.window == true }?.id, "skylight")

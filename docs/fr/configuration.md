@@ -30,6 +30,7 @@
 | `home.gate.entity` | bloc facultatif | Entité `cover` du portail ou de la porte de garage. |
 | `home.gate.name` | | Titre de la tuile. |
 | `home.gate.alertAfterMinutes` | | Une alerte apparaît s'il reste ouvert plus longtemps. |
+| `home.gates[]` | liste facultative | Une entrée par porte de garage ou portail : les deux premières sur l'accueil, toutes pour les alertes (remplace `home.gate`, qui marche toujours comme une entrée `garage`). Chacune a `name`, `type` (`garage` ou `portail`, pour l'icône), `command` (`cover`, `switch`, `script` ou `button` : ce qui l'ouvre ; un interrupteur envoie une impulsion), `alertAfterMinutes` ; facultatifs : `sensor` (`binary_sensor`, allumé = ouvert), `openSeconds` (sans volet ni capteur : combien de temps la tuile dit « ouvert » après un appui, 60 par défaut), `travelSeconds` (porte à un seul bouton pour ouvrir, arrêter et fermer, avec un `sensor` : le temps qu'elle met à s'ouvrir ou se fermer ; pendant ce temps après un appui, la tuile dit qu'elle bouge, et un appui l'arrête). |
 | `home.alerts.batteries` | obligatoire | Liste de capteurs de batterie (%). Peut être vide : `[]`. |
 | `home.alerts.batteryLow` | obligatoire | Niveau (%) sous lequel une batterie est signalée. |
 | `home.alerts.vigilance`, `nextRain` | facultatif | Capteurs Météo-France. |
