@@ -626,6 +626,8 @@
   "alarm.edit.minutes": "{n} мин",
   "alarm.edit.arming": "Постановка",
   "alarm.edit.autoArm": "Сама, когда все покинули зону",
+  "alarm.edit.disarming": "Снятие с охраны",
+  "alarm.edit.autoDisarm": "Само, когда в зону войдёт первый человек",
   "alarm.edit.code": "Код снятия",
   "alarm.edit.codeSet": "Запрашивается код",
   "alarm.edit.codeNone": "Нет: достаточно нажатия",

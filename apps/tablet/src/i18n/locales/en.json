@@ -580,6 +580,8 @@
   "alarm.edit.minutes": "{n} min",
   "alarm.edit.arming": "Arming",
   "alarm.edit.autoArm": "By itself when everyone has left the zone",
+  "alarm.edit.disarming": "Disarming",
+  "alarm.edit.autoDisarm": "By itself when the first person comes into the zone",
   "alarm.edit.code": "Code to disarm",
   "alarm.edit.codeSet": "A code is asked",
   "alarm.edit.codeNone": "None: a press is enough",

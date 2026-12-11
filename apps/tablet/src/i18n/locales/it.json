@@ -583,6 +583,8 @@
   "alarm.edit.minutes": "{n} min",
   "alarm.edit.arming": "Inserimento",
   "alarm.edit.autoArm": "Da solo quando tutti hanno lasciato la zona",
+  "alarm.edit.disarming": "Disinserimento",
+  "alarm.edit.autoDisarm": "Da sola quando entra la prima persona nella zona",
   "alarm.edit.code": "Codice per disinserire",
   "alarm.edit.codeSet": "Viene chiesto un codice",
   "alarm.edit.codeNone": "Nessuno: basta un tocco",

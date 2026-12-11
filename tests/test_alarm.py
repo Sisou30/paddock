@@ -59,6 +59,7 @@ async def test_it_starts_disarmed_as_a_trial_and_never_shows_a_code(hass, hass_w
         "entry": 30,
         "duration": 3,
         "auto_arm": False,
+        "auto_disarm": False,
         "zone": "zone.home",
         "ignore_untracked": False,
         "silent": True,
@@ -194,7 +195,30 @@ async def test_it_arms_by_itself_when_everyone_has_left(hass, hass_ws_client, ho
     await hass.async_block_till_done()
     assert state(hass) == "armed"
     assert [line["what"] for line in hass.data["paddock"]["alarm"].log][-2:] == ["auto", "armed"]
-    # coming back does not disarm it: that takes someone at the keypad
+    # off by default: the first one back does not disarm it, the code does
+    hass.states.async_set("person.alex", "home")
+    await hass.async_block_till_done()
+    assert state(hass) == "armed"
+
+
+async def test_with_auto_disarm_the_first_one_back_disarms_an_alarm_armed_by_itself(hass, hass_ws_client, home):
+    client = await hass_ws_client(hass)
+    await ask(client, "save", settings={"sensors": [ROOM], "exit": 0, "auto_arm": True, "auto_disarm": True})
+    hass.states.async_set("person.alex", "not_home")
+    await hass.async_block_till_done()
+    assert state(hass) == "armed"
+    hass.states.async_set("person.alex", "home")
+    await hass.async_block_till_done()
+    assert state(hass) == "disarmed"
+
+
+async def test_one_armed_at_the_keypad_stays_armed_when_someone_comes_back(hass, hass_ws_client, home):
+    client = await hass_ws_client(hass)
+    await ask(client, "save", settings={"sensors": [ROOM], "exit": 0, "auto_arm": True})
+    # armed by hand: the arrival does not disarm it, the code does
+    await ask(client, "arm")
+    hass.states.async_set("person.alex", "not_home")
+    await hass.async_block_till_done()
     hass.states.async_set("person.alex", "home")
     await hass.async_block_till_done()
     assert state(hass) == "armed"

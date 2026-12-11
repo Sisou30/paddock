@@ -556,6 +556,8 @@
   "alarm.edit.minutes": "{n} 分钟",
   "alarm.edit.arming": "布防方式",
   "alarm.edit.autoArm": "所有人离开区域后自动布防",
+  "alarm.edit.disarming": "撤防",
+  "alarm.edit.autoDisarm": "第一个人进入区域时自动撤防",
   "alarm.edit.code": "撤防密码",
   "alarm.edit.codeSet": "需要输入密码",
   "alarm.edit.codeNone": "无：按一下即可",
