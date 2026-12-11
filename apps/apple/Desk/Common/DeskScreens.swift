@@ -66,11 +66,12 @@ struct HomeDesk: View {
         }
     }
 
+    private var gateWord: String? { store.e(HomeConfig.gateStateEntity).map(HomeConfig.gateWord) }
     private var gateText: String {
-        guard let s = store.e(HomeConfig.gate)?.state else { return "—" }
+        guard let s = gateWord else { return "—" }
         return ["open": "Ouvert", "closed": "Fermé", "opening": "Ouverture…", "closing": "Fermeture…"][s] ?? s
     }
-    private var gateIcon: String { store.e(HomeConfig.gate)?.state == "closed" ? "door.garage.closed" : "door.garage.open" }
+    private var gateIcon: String { gateWord == "open" || gateWord == "opening" ? "door.garage.open" : "door.garage.closed" }
 
     private func stat(_ icon: String, _ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: m.gap * 0.2) {

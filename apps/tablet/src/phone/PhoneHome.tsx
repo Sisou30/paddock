@@ -2,7 +2,7 @@ import { Divider } from '@paddock/ui'
 import { useMusicPlayer } from '../stores/music.store'
 import { AgendaWidget } from '../widgets/AgendaWidget'
 import { AlertsWidget } from '../widgets/AlertsWidget'
-import { GateWidget } from '../widgets/GateWidget'
+import { GatesWidget } from '../widgets/GateWidget'
 import { IndoorWidget, PoolWidget } from '../widgets/IndoorWidget'
 import { MiniPlayerWidget } from '../widgets/MiniPlayerWidget'
 import { QuickActionsWidget } from '../widgets/QuickActionsWidget'
@@ -34,7 +34,7 @@ export function PhoneHome() {
         <HomeHeatingWidget />
       )}
       <div className={styles.gate}>
-        <GateWidget />
+        <GatesWidget />
       </div>
       <div className={styles.quick}>
         <QuickActionsWidget />

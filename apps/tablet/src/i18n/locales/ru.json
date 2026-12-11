@@ -157,11 +157,12 @@
   "gate.since": "уже {n} мин",
   "gate.justNow": "только что",
   "gate.moving": "В движении",
-  "gate.closedDetail": "Закрыто",
+  "gate.closedDetail": "{name}: закрыто",
   "gate.sent": "Команда отправлена",
   "gate.wait": "Подожди…",
   "gate.doOpen": "Открыть",
   "gate.doClose": "Закрыть",
+  "gate.stop": "Стоп",
   "quick.allOff": "Выключить всё",
   "quick.devicesOn": {
     "one": "{n} устройство включено",

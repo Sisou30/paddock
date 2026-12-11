@@ -1,28 +1,41 @@
 import { GateCard } from '@paddock/ui'
-import { isMoving, minutesOpen } from '@paddock/core'
 import { config } from '../config'
 import { t } from '../i18n'
-import { useMinute } from '../stores/clock.store'
-import { pressGate, useGate } from '../stores/gate.store'
+import { useClock } from '../stores/clock.store'
+import { pressGate, useGates, type GateTile } from '../stores/gate.store'
 
-export function GateWidget() {
-  const gate = useGate()
-  const now = useMinute() * 60000
-  if (!gate) return null
-  const moving = isMoving(gate)
+/** The home page shows two gates at most; the others only raise alerts. */
+export const HOME_GATES = 2
+
+function GateTileCard({ gate }: { gate: GateTile }) {
   const open = gate.state === 'open'
-  const minutes = minutesOpen(gate, now)
-
+  const moving = gate.state === 'opening' || gate.state === 'closing'
+  const minutes = open && gate.openSince ? Math.max(0, Math.floor((Date.now() - gate.openSince) / 60000)) : 0
+  const busy = gate.sent || (moving && !gate.stoppable) || (gate.timed && open)
   return (
     <GateCard
-      name={config.home.gate!.name}
+      name={gate.name}
       status={!gate.available ? t('gate.offline') : t(`gate.${gate.state}`)}
-      since={open ? (minutes ? t('gate.since', { n: minutes }) : t('gate.justNow')) : moving ? t('gate.moving') : t('gate.closedDetail')}
+      since={open ? (minutes ? t('gate.since', { n: minutes }) : t('gate.justNow')) : moving ? t('gate.moving') : t('gate.closedDetail', { name: gate.name })}
       tone={open ? 'open' : moving ? 'moving' : 'closed'}
-      icon={gate.state === 'closed' ? 'garage_door' : 'garage_door_open'}
-      buttonLabel={gate.sent ? t('gate.sent') : moving ? t('gate.wait') : open ? t('gate.doClose') : t('gate.doOpen')}
-      busy={gate.sent || moving}
+      icon={gate.type === 'portail' ? 'gate' : open ? 'garage_door_open' : 'garage_door'}
+      buttonLabel={gate.sent ? t('gate.sent') : gate.stoppable ? t('gate.stop') : busy ? t('gate.wait') : open ? t('gate.doClose') : t('gate.doOpen')}
+      busy={busy}
       onPress={() => pressGate(gate)}
     />
+  )
+}
+
+/** One card per configured gate, the first `limit` only. */
+export function GatesWidget({ limit = HOME_GATES }: { limit?: number }) {
+  const now = useClock((s) => s.now)
+  const gates = useGates(now).slice(0, limit)
+  if (!config.home.gate && !config.home.gates?.length) return null
+  return (
+    <>
+      {gates.map((gate) => (
+        <GateTileCard key={gate.name} gate={gate} />
+      ))}
+    </>
   )
 }

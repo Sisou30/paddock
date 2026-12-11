@@ -40,7 +40,7 @@ enum Snapshots {
         var d: [String: HAEntity] = [:]
         func put(_ id: String, _ s: String, _ a: [String: Any] = [:]) { d[id] = HAEntity(id: id, state: s, attributes: a) }
         put(HomeConfig.tempOut, "11.4"); put(HomeConfig.tempIn, "20.8"); put(HomeConfig.tempBureau, "19.6")
-        put(HomeConfig.gate, "closed"); put(HomeConfig.cinema, "off"); put(HomeConfig.amp, "on")
+        put(HomeConfig.gateStateEntity, "closed"); put(HomeConfig.cinema, "off"); put(HomeConfig.amp, "on")
         put(HomeConfig.securityMain, "Away"); put(HomeConfig.defaultSpeaker, "playing", ["media_title": "Titre en cours"])
         for (i, l) in HomeConfig.lights.enumerated() { put(l.entity, i % 3 == 0 ? "on" : "off", ["brightness": 180.0]) }
         for (i, c) in HomeConfig.allCovers.enumerated() { put(c.entity, i % 2 == 0 ? "closed" : "open", ["current_position": i % 2 == 0 ? 0 : 100]) }

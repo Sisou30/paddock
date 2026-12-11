@@ -37,7 +37,7 @@ enum HomeAction: String, AppEnum, CaseIterable {
     /// entité dont l'état allume le bouton (nil = bouton d'action ponctuelle)
     var stateEntity: String? {
         switch self {
-        case .gate: HomeConfig.gate; case .cinema: HomeConfig.cinema
+        case .gate: HomeConfig.gateStateEntity.isEmpty ? nil : HomeConfig.gateStateEntity; case .cinema: HomeConfig.cinema
         case .lightSalon: HomeConfig.lights.first { $0.id == "living" }?.entity; case .lightDesk: HomeConfig.lights.first { $0.id == "desk" }?.entity; case .hueScreens: HomeConfig.lights.first { $0.id == "shelf" }?.entity
         case .pump: HomeConfig.pump; case .trees: HomeConfig.trees; case .music: HomeConfig.defaultSpeaker
         case .surveillance, .alarmAway, .alarmHome: HomeConfig.securityMain
@@ -48,7 +48,7 @@ enum HomeAction: String, AppEnum, CaseIterable {
     func isActive(_ e: HAEntity?) -> Bool {
         guard let e else { return false }
         switch self {
-        case .gate: return e.state == "open" || e.state == "opening"
+        case .gate: return HomeConfig.gateWord(e) == "open" || HomeConfig.gateWord(e) == "opening"
         case .music: return e.state == "playing"
         case .surveillance, .alarmAway: return e.state == "Away"
         case .alarmHome: return e.state == "Home"
@@ -60,7 +60,7 @@ enum HomeAction: String, AppEnum, CaseIterable {
     func status(_ e: HAEntity?) -> String {
         guard let e, e.available else { return stateEntity == nil ? "" : "—" }
         switch self {
-        case .gate: return ["open": "Ouvert", "closed": "Fermé", "opening": "Ouverture…", "closing": "Fermeture…"][e.state] ?? e.state
+        case .gate: let w = HomeConfig.gateWord(e); return ["open": "Ouvert", "closed": "Fermé", "opening": "Ouverture…", "closing": "Fermeture…"][w] ?? w
         case .music: return e.state == "playing" ? (e.string("media_title") ?? "Lecture") : "En pause"
         case .surveillance: return isActive(e) ? "Activée" : "Désactivée"
         case .alarmAway, .alarmHome: return isActive(e) ? "Actif" : "—"
@@ -71,8 +71,11 @@ enum HomeAction: String, AppEnum, CaseIterable {
     func run() async throws {
         switch self {
         case .gate:
-            let s = try await HARest.state(HomeConfig.gate)?.state ?? "closed"
-            try await HARest.call("cover", s == "closed" || s == "closing" ? "open_cover" : "close_cover", ["entity_id": HomeConfig.gate])
+            guard let g = HomeConfig.firstGate else { return }
+            let entity = try await HARest.state(HomeConfig.gateStateEntity)
+            let word = entity.map(HomeConfig.gateWord) ?? "closed"
+            let call = g.service(opening: word == "closed" || word == "closing")
+            try await HARest.call(call.domain, call.service, ["entity_id": g.command])
         case .allOff:
             try await HARest.call("light", "turn_off", ["entity_id": HomeConfig.lights.map(\.entity)])
             try? await HARest.call("switch", "turn_off", ["entity_id": HomeConfig.amp])

@@ -144,32 +144,39 @@ struct Ruler: View {
     }
 }
 
+/// One garage door or gate: its name, what it shows, and the button that opens or closes it.
 struct GateCard: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
+    let gate: HomeConfig.GateSpec
     var body: some View {
-        if let g = store.e(HomeConfig.gate) {
-            let label = ["open": "Ouvert", "closed": "Fermé", "opening": "Ouverture…", "closing": "Fermeture…"][g.state] ?? "Indisponible"
+        // a timed gate (no cover, no sensor) goes back to closed by itself: the card looks again every few seconds
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let g = store.gateState(gate, now: context.date)
+            let open = g.state == "open"
             let moving = g.state == "opening" || g.state == "closing"
+            let busy = (moving && !g.stoppable) || (!gate.isCover && gate.sensor == nil && open)
+            let label = !g.available ? "Hors ligne" : ["open": "Ouvert", "closed": "Fermé", "opening": "Ouverture…", "closing": "Fermeture…"][g.state] ?? g.state
+            let symbol = gate.type == "portail" ? (open ? "door.sliding.right.hand.open" : "door.sliding.right.hand.closed") : (open ? "door.garage.open" : "door.garage.closed")
             Card(bg: moving ? pal.gateMoving : nil, padding: 14) {
                 VStack(spacing: 14) {
                     HStack(spacing: 12) {
-                        IconCircle(symbol: "door.garage.closed", size: 46)
+                        IconCircle(symbol: symbol, size: 46)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Portail").font(.m(16, .bold)).foregroundStyle(pal.text)
-                            Text(g.state == "closed" ? "Garage fermé" : g.state == "open" ? "Garage ouvert" : label).font(.m(13, .medium)).foregroundStyle(pal.text2)
+                            Text(gate.name).font(.m(16, .bold)).foregroundStyle(pal.text)
+                            Text(g.state == "closed" ? "\(gate.name) fermé" : g.state == "open" ? "\(gate.name) ouvert" : label).font(.m(13, .medium)).foregroundStyle(pal.text2)
                         }
                         Spacer()
                         Text(label).font(.m(28, .regular)).foregroundStyle(moving ? pal.coralText : pal.text)
                     }
-                    Button { store.gateToggle() } label: {
+                    Button { store.gatePress(gate) } label: {
                         HStack(spacing: 8) {
-                            Image(systemName: g.state == "closed" ? "door.garage.open" : "door.garage.closed")
-                            Text(g.state == "closed" || g.state == "closing" ? "Ouvrir" : "Fermer").font(.m(16, .bold))
+                            Image(systemName: symbol)
+                            Text(g.stoppable ? "Arrêter" : busy ? "Patientez…" : open ? "Fermer" : "Ouvrir").font(.m(16, .bold))
                         }
                         .foregroundStyle(pal.text).frame(maxWidth: .infinity).frame(height: 54)
                         .background(pal.control, in: Capsule())
-                    }.buttonStyle(PressStyle(scale: 0.98))
+                    }.buttonStyle(PressStyle(scale: 0.98)).disabled(busy || !g.available)
                 }
             }
         }
