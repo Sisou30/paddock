@@ -80,6 +80,12 @@
   gap: 14px;
 }
 
+.batteryDetail {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pd-text-2);
+}
+
 .batteryLine {
   display: flex;
   justify-content: space-between;
@@ -232,6 +238,30 @@
   min-width: 0;
 }
 
+/* a row of choices on one line; when they do not fit, the pill itself is swiped sideways (horizontal drag only),
+   so its rounded ends stay in place */
+.modeScroll > div {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+.modeScroll > div::-webkit-scrollbar {
+  display: none;
+}
+
+.modeScroll > div > * {
+  /* share the free width when the choices fit; never shrink below their text, so a long row scrolls instead */
+  flex: 1 0 auto;
+  justify-content: center;
+}
+
 /* Zones */
 .headButtons {
   display: flex;
@@ -253,14 +283,18 @@
   flex: 1;
   min-height: 0;
   display: grid;
+  /* one row that is exactly the height left: the tiles and the rooms shrink into it instead of running under the buttons */
+  grid-template-rows: minmax(0, 1fr);
   gap: 8px;
 }
 
 .zoneColumn {
   min-height: 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  overflow: hidden;
 }
 
 .zone {

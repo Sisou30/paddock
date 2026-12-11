@@ -177,7 +177,11 @@ Les automatisations de Paddock (horaires et modes) ne peuvent pas agir sur les a
 | `entity`, `name`, `model` | obligatoire | Le `vacuum`, le titre du panneau, le modèle affiché dessous. |
 | `battery`, `error` | facultatif | Capteurs. |
 | `mode` | facultatif | Entité `select` des modes de nettoyage. |
-| `modeLabels` | facultatif | Nom affiché de chaque option de `mode`. |
+| `modeLabels` | facultatif | Nom affiché de chaque option de `mode`, de `kinds`, et des vitesses de ventilation que le robot annonce (`quiet`, `Max+`…) : sans nom, Paddock affiche l'option telle que le robot la donne, traduite quand c'est une valeur courante. |
 | `modes` | facultatif | Modes en grille « quoi × intensité » : `kinds[]` et `levels[]` (`id`, `label`, `icon` facultatif), `options` (`options.<kind>.<level>` = option du select), `default` facultatif. |
+| `kinds` | facultatif | Entité `select` dont les options sont les types de nettoyage (aspirateur, serpillière, les deux), nommées avec `modeLabels`. Sans `modes`, le panneau affiche une rangée de types et une rangée d'intensités ; les intensités sont les vitesses de ventilation que le robot annonce. |
+| `currentRoom` | facultatif | Capteur qui indique la pièce où se trouve le robot, affichée en texte. |
+| `progress`, `cleanedArea` | facultatif | Capteurs lus pendant le nettoyage : la progression (%) et la surface nettoyée (m²). |
+| `alerts` | facultatif | Capteurs d'attention (`binary_sensor` : bac plein, réservoir absent…). Leur nom s'affiche sur la ligne de statut tant qu'ils sont actifs. |
 | `rooms[]` | facultatif | `{ area, name }` : pièces de Home Assistant que le robot peut nettoyer. |
 | `zones[]` | facultatif | `{ id, name, icon, rooms }` : pièces regroupées en zones. |

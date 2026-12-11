@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
-import { toggleZone, fixChoice, modeChoiceOf, modeOptionOf, robotDockCall, robotModeCall, robotPauseCall, robotSetModeCall, robotStartCall, toRobot, type ModeChoice, type Robot, type RobotConfig } from '@paddock/core'
+import { currentRoomText, readingText, robotAlerts, robotKindCall, robotKinds, robotLevelCall, robotLevels, toggleZone, fixChoice, modeChoiceOf, modeOptionOf, robotDockCall, robotModeCall, robotPauseCall, robotSetModeCall, robotStartCall, toRobot, type ModeChoice, type Robot, type RobotConfig } from '@paddock/core'
 import { ha } from '../ha'
+import { hasMessage, t } from '../i18n'
 import { useHass } from './hass.store'
 import { createHold } from './hold'
 
@@ -13,6 +14,58 @@ const useNextMode = create<Record<string, ModeChoice>>()(() => ({}))
 
 /** While the robot works, the picker shows (and changes) its current mode. */
 const isBusy = (r: Robot) => ['cleaning', 'paused', 'returning'].includes(r.state)
+
+/** Generic robots (no `modes` grid): the kind and the level prepared for the next run, per robot entity. */
+const useNextGeneric = create<Record<string, { kind?: string; level?: string }>>()(() => ({}))
+
+export interface GenericPicker {
+  kinds: { id: string; label: string }[]
+  levels: { id: string; label: string }[]
+  kind: string | null
+  level: string | null
+  /** The room the robot is in, when the robot says it. */
+  room: string | null
+}
+
+/**
+ * What a robot without a `modes` grid offers: its kinds (from `kinds`, when declared) and its levels (its own fan
+ * speeds). Shows the prepared choice while idle, the robot's own while it works.
+ */
+/** Readings and attention sensors of a robot, as text; each part is null when not configured or unknown. */
+export interface RobotReadings {
+  progress: string | null
+  area: string | null
+  alerts: string[]
+}
+
+export function useRobotReadings(cfg: RobotConfig): RobotReadings {
+  const ids = cfg.alerts ?? []
+  // Two selections: a list built inside a selector is never "the same" twice, which would re-render forever.
+  const [progress, area] = useHass(useShallow((s) => [cfg.progress ? s.entities[cfg.progress] : undefined, cfg.cleanedArea ? s.entities[cfg.cleanedArea] : undefined]))
+  const alerts = useHass(useShallow((s) => ids.map((id) => s.entities[id])))
+  return { progress: readingText(progress), area: readingText(area), alerts: robotAlerts(alerts) }
+}
+
+export function useGenericPicker(cfg: RobotConfig, r: Robot): GenericPicker {
+  const [vacuum, kindsEntity, roomEntity] = useHass(useShallow((s) => [s.entities[cfg.entity], cfg.kinds ? s.entities[cfg.kinds] : undefined, cfg.currentRoom ? s.entities[cfg.currentRoom] : undefined]))
+  const next = useNextGeneric((s) => s[cfg.entity])
+  const busy = isBusy(r)
+  const levels = robotLevels(vacuum).map((id) => {
+    // brands spell the same speed differently ("Max+", "Smart Mode", "quiet"): one key for all of them
+    const key = `robot.fan.${id.toLowerCase().replace(/\+/g, '_plus').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}`
+    return { id, label: cfg.modeLabels?.[id] ?? (hasMessage(key) ? t(key) : id) }
+  })
+  const kinds = robotKinds(cfg, kindsEntity)
+  const currentLevel = typeof vacuum?.attributes.fan_speed === 'string' ? vacuum.attributes.fan_speed : null
+  const currentKind = kindsEntity && kindsEntity.state !== 'unavailable' ? kindsEntity.state : null
+  return {
+    kinds,
+    levels,
+    kind: busy ? currentKind : (next?.kind ?? currentKind),
+    level: busy ? currentLevel : (next?.level ?? currentLevel),
+    room: currentRoomText(roomEntity),
+  }
+}
 
 /** Mode shown in the picker: the robot's own while it works, otherwise the one prepared for the next run. */
 export function useModeChoice(cfg: RobotConfig, r: Robot): ModeChoice | null {
@@ -52,11 +105,29 @@ export const robots = {
       modeHeld.hold(cfg.entity, option, 4000)
       if (!(await ha.call(robotSetModeCall(cfg.mode, option)))) return
     }
+    const prepared = useNextGeneric.getState()[cfg.entity]
+    if (!cfg.modes && prepared) {
+      const entities = useHass.getState().entities
+      const kindNow = cfg.kinds ? entities[cfg.kinds]?.state : undefined
+      const levelNow = entities[cfg.entity]?.attributes.fan_speed
+      if (cfg.kinds && prepared.kind && prepared.kind !== kindNow && !(await ha.call(robotKindCall(cfg.kinds, prepared.kind)))) return
+      if (prepared.level && prepared.level !== levelNow && !(await ha.call(robotLevelCall(cfg, prepared.level)))) return
+      useNextGeneric.setState((s) => {
+        const { [cfg.entity]: _, ...rest } = s
+        return rest
+      }, true)
+    }
     useNextMode.setState((s) => {
       const { [cfg.entity]: _, ...rest } = s
       return rest
     }, true)
     ha.call(robotStartCall(cfg, rooms))
+  },
+  /** Generic picker change: prepared for the next run, or sent at once while the robot works. */
+  setGeneric(cfg: RobotConfig, r: Robot, change: { kind?: string; level?: string }) {
+    if (!isBusy(r)) return useNextGeneric.setState((s) => ({ [cfg.entity]: { ...s[cfg.entity], ...change } }))
+    if (change.kind && cfg.kinds) ha.call(robotKindCall(cfg.kinds, change.kind))
+    if (change.level) ha.call(robotLevelCall(cfg, change.level))
   },
   /** Picker change: prepared for the next run, or sent at once while the robot works. */
   setMode(cfg: RobotConfig, r: Robot, choice: ModeChoice) {

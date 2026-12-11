@@ -337,6 +337,20 @@ export interface RobotConfig {
   rooms?: { area: string; name: string }[]
   /** Rooms grouped in zones (area ids): the panel then shows the zones, rooms on demand */
   zones?: { id: string; name: string; icon: string; rooms: string[] }[]
+  /**
+   * Optional select entity whose options are the cleaning kinds (vacuum, vacuum and mop, mop…), labelled
+   * with `modeLabels`. Without a `modes` grid, the panel shows a row of these kinds and a row of levels.
+   * The levels themselves come from the robot (its fan speeds, labelled with `modeLabels` too): nothing to declare.
+   */
+  kinds?: string
+  /** Optional sensor naming the room the robot is in: shown as text only. */
+  currentRoom?: string
+  /** Optional sensor: the progress of the cleaning under way (a percentage). Shown while the robot cleans. */
+  progress?: string
+  /** Optional sensor: the surface cleaned so far, in m². Shown while the robot cleans. */
+  cleanedArea?: string
+  /** Optional binary sensors that ask for attention (dust bin full, tank missing…): their names show while they are on. */
+  alerts?: string[]
 }
 
 export interface CameraConfig {

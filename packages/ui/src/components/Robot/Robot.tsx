@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Icon } from '../Icon/Icon'
 import { Segmented, type SegmentOption } from '../Segmented/Segmented'
 import { useTween } from '../../hooks/useTween'
@@ -56,10 +57,12 @@ export interface RobotBatteryProps {
   state: string
   label: string
   battery: number | null
+  /** What else is known (the room it is in, the progress, what needs attention): small text under the state. */
+  detail?: string
 }
 
 /** Bigger card: state + battery bar. */
-export function RobotBattery({ tone, state, label, battery }: RobotBatteryProps) {
+export function RobotBattery({ tone, state, label, battery, detail }: RobotBatteryProps) {
   const level = useTween(battery ?? 0, 300, 0.1).value
   return (
     <div className={styles.batteryCard}>
@@ -67,6 +70,7 @@ export function RobotBattery({ tone, state, label, battery }: RobotBatteryProps)
         <RobotIcon tone={tone} />
         <div className={styles.state}>{state}</div>
       </div>
+      {detail && <div className={styles.batteryDetail}>{detail}</div>}
       <div>
         <div className={styles.batteryLine}>
           <span>{label}</span>
@@ -141,19 +145,37 @@ export interface ModePickerRow {
   options: SegmentOption[]
   value: string
   onChange: (id: string) => void
+  /** Long rows (a robot's own speeds): one line, swiped sideways when the choices do not fit. */
+  scroll?: boolean
 }
 
 /** Cleaning mode as two rows: what (vacuum, mop, both) and how hard. */
+/** One row of choices. A scrolling row keeps the selected choice in its middle. */
+function ModeRow({ row, disabled }: { row: ModePickerRow; disabled?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!row.scroll) return
+    const track = ref.current?.firstElementChild as HTMLElement | undefined
+    const index = row.options.findIndex((o) => o.id === row.value)
+    const button = index >= 0 ? (track?.children[index] as HTMLElement | undefined) : undefined
+    if (!track || !button) return
+    track.scrollTo({ left: button.offsetLeft - (track.clientWidth - button.offsetWidth) / 2, behavior: 'smooth' })
+  }, [row.value, row.scroll, row.options])
+  return (
+    <div className={styles.modeRow}>
+      <span className={styles.modeTitle}>{row.title}</span>
+      <div ref={ref} className={`${styles.modeChoices} ${row.scroll ? styles.modeScroll : ''}`}>
+        <Segmented options={row.options} value={row.value} onChange={row.onChange} size="sm" compact stretch={!row.scroll} disabled={disabled} />
+      </div>
+    </div>
+  )
+}
+
 export function ModePicker({ rows, disabled }: { rows: ModePickerRow[]; disabled?: boolean }) {
   return (
     <div className={styles.modePicker}>
       {rows.map((row) => (
-        <div key={row.title} className={styles.modeRow}>
-          <span className={styles.modeTitle}>{row.title}</span>
-          <div className={styles.modeChoices}>
-            <Segmented options={row.options} value={row.value} onChange={row.onChange} size="sm" compact stretch disabled={disabled} />
-          </div>
-        </div>
+        <ModeRow key={row.title} row={row} disabled={disabled} />
       ))}
     </div>
   )

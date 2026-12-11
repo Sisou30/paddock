@@ -249,6 +249,19 @@ cleaning:
           rooms:
             - bedroom
             - bathroom
+    - entity: vacuum.upstairs_robot
+      name: Upstairs
+      model: Robot vacuum
+      kinds: select.upstairs_robot_cleaning_mode
+      modeLabels:
+        vacuum: Vacuum
+        vac_and_mop: Vacuum and mop
+        mop: Mop
+      currentRoom: sensor.upstairs_robot_current_room
+      progress: sensor.upstairs_robot_progress
+      cleanedArea: sensor.upstairs_robot_cleaned_area
+      alerts:
+        - binary_sensor.upstairs_robot_dust_bin_full
 gaming:
   name: PS5
   console: media_player.playstation_5
