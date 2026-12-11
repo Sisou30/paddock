@@ -556,6 +556,8 @@
   "alarm.edit.minutes": "{n} 分",
   "alarm.edit.arming": "警戒開始の方法",
   "alarm.edit.autoArm": "全員がゾーンを出たら自動で",
+  "alarm.edit.disarming": "解除",
+  "alarm.edit.autoDisarm": "最初の人がゾーンに入ると自動で",
   "alarm.edit.code": "解除の暗証番号",
   "alarm.edit.codeSet": "暗証番号が必要",
   "alarm.edit.codeNone": "なし：押すだけで解除",

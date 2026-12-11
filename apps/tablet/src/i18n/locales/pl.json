@@ -631,6 +631,8 @@
   "alarm.edit.minutes": "{n} min",
   "alarm.edit.arming": "Uzbrajanie",
   "alarm.edit.autoArm": "Samo, gdy wszyscy opuścili strefę",
+  "alarm.edit.disarming": "Rozbrojenie",
+  "alarm.edit.autoDisarm": "Sama, gdy pierwsza osoba wejdzie do strefy",
   "alarm.edit.code": "Kod rozbrojenia",
   "alarm.edit.codeSet": "Wymagany jest kod",
   "alarm.edit.codeNone": "Brak: wystarczy dotknięcie",

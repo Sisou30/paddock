@@ -18,6 +18,7 @@ struct PaddockAlarm: Equatable {
         var duration = 3
         /// Armée toute seule quand la dernière personne a quitté la zone
         var autoArm = false
+        var autoDisarm = false
         var zone = "zone.home"
         var ignoreUntracked = false
         /// Un essai : elle passe par ses états et tient son historique, rien d'autre
@@ -32,13 +33,14 @@ struct PaddockAlarm: Equatable {
             entry = (j["entry"] as? NSNumber)?.intValue ?? 30
             duration = (j["duration"] as? NSNumber)?.intValue ?? 3
             autoArm = j["auto_arm"] as? Bool ?? false
+            autoDisarm = j["auto_disarm"] as? Bool ?? false
             zone = j["zone"] as? String ?? "zone.home"
             ignoreUntracked = j["ignore_untracked"] as? Bool ?? false
             silent = j["silent"] as? Bool ?? true
             notify = j["notify"] as? [String] ?? []
         }
         var json: [String: Any] {
-            ["sensors": sensors, "exit": exit, "entry": entry, "duration": duration, "auto_arm": autoArm,
+            ["sensors": sensors, "exit": exit, "entry": entry, "duration": duration, "auto_arm": autoArm, "auto_disarm": autoDisarm,
              "zone": zone, "ignore_untracked": ignoreUntracked, "silent": silent, "notify": notify]
         }
     }

@@ -583,6 +583,8 @@
   "alarm.edit.minutes": "{n} min",
   "alarm.edit.arming": "Activación",
   "alarm.edit.autoArm": "Sola cuando todos han salido de la zona",
+  "alarm.edit.disarming": "Desarmado",
+  "alarm.edit.autoDisarm": "Sola cuando entra la primera persona en la zona",
   "alarm.edit.code": "Código para desactivar",
   "alarm.edit.codeSet": "Se pide un código",
   "alarm.edit.codeNone": "Ninguno: basta con pulsar",

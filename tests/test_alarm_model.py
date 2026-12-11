@@ -6,6 +6,7 @@ import pytest
 
 from custom_components.paddock.alarm_model import (
     DEFAULTS,
+    arrival_disarms,
     LOCK_SECONDS,
     LOG_KEPT,
     MAX_TRIES,
@@ -38,6 +39,7 @@ def test_settings_keep_known_fields_and_start_as_a_trial():
         "entry": 30,
         "duration": 3,
         "auto_arm": False,
+        "auto_disarm": False,
         "zone": "zone.home",
         "ignore_untracked": False,
         "silent": True,
@@ -49,6 +51,7 @@ def test_settings_keep_known_fields_and_start_as_a_trial():
         "entry": 0,
         "duration": 10,
         "auto_arm": True,
+        "auto_disarm": False,
         "zone": "zone.home",
         "ignore_untracked": False,
         "silent": False,
@@ -209,3 +212,16 @@ def test_only_phones_of_the_home_assistant_app_can_be_told():
     for wrong in (["send_message"], ["mobile_app_"], "mobile_app_x", [1], ["mobile_app_x"] * 9):
         with pytest.raises(Invalid):
             clean({"notify": wrong}, SENSORS)
+
+
+def test_the_first_arrival_disarms_only_an_alarm_that_armed_by_itself():
+    armed = {"state": "armed", "since": "2026-12-11T08:00:00+00:00"}
+    assert arrival_disarms(armed, by_itself=True, was_inside=False, is_inside=True)
+    assert arrival_disarms({"state": "pending", "since": armed["since"]}, by_itself=True, was_inside=False, is_inside=True)
+    # armed at the keypad: the code still decides
+    assert not arrival_disarms(armed, by_itself=False, was_inside=False, is_inside=True)
+    # someone was already inside, or nobody came in
+    assert not arrival_disarms(armed, by_itself=True, was_inside=True, is_inside=True)
+    assert not arrival_disarms(armed, by_itself=True, was_inside=False, is_inside=False)
+    # a triggered alarm still asks for the code
+    assert not arrival_disarms({"state": "triggered", "since": armed["since"]}, by_itself=True, was_inside=False, is_inside=True)

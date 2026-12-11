@@ -394,6 +394,9 @@ function AlarmSettingsSheet({ alarm }: { alarm: Alarm }) {
               </>
             )}
 
+            <span className={styles.label}>{t('alarm.edit.disarming')}</span>
+            <ChipChoice options={[{ id: 'auto', label: t('alarm.edit.autoDisarm') }]} selected={draft.auto_disarm ? ['auto'] : []} onPress={() => change({ ...draft, auto_disarm: !draft.auto_disarm })} />
+
             {alarm.notifiers && (
               <>
                 <span className={styles.label}>{t('alarm.edit.notify')}</span>

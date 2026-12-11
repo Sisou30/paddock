@@ -19,6 +19,8 @@ export interface AlarmSettings {
   duration: number
   /** Armed by itself when the last person of paddock.yaml has left `zone` */
   auto_arm: boolean
+  /** Disarmed by itself when the first person of paddock.yaml comes into `zone` (only an alarm armed by itself) */
+  auto_disarm: boolean
   /** A zone of Home Assistant, drawn on its map (zone.home by default): inside it nobody arms the alarm */
   zone: string
   /** Only the people Home Assistant can place count; by default someone it cannot place keeps it from arming */

@@ -53,6 +53,7 @@ DEFAULTS: dict[str, Any] = {
     "entry": 30,
     "duration": 3,
     "auto_arm": False,
+    "auto_disarm": False,
     "zone": "zone.home",
     "ignore_untracked": False,
     "silent": True,
@@ -102,6 +103,7 @@ def clean(value: Any, sensors: set[str]) -> dict[str, Any]:
         "entry": _whole(value.get("entry", DEFAULTS["entry"]), 0, MAX_ENTRY, "entry"),
         "duration": _whole(value.get("duration", DEFAULTS["duration"]), 1, MAX_DURATION, "duration"),
         "auto_arm": value.get("auto_arm") is True,
+        "auto_disarm": value.get("auto_disarm") is True,
         "zone": _zone(value.get("zone", DEFAULTS["zone"])),
         "ignore_untracked": value.get("ignore_untracked") is True,
         # anything but an explicit false keeps the trial on: noise is asked for, never assumed
@@ -360,6 +362,14 @@ def _state(name: str, now: datetime, until: datetime | None = None, sensor: str 
 
 def disarmed(now: datetime) -> dict[str, Any]:
     return _state("disarmed", now)
+
+
+def arrival_disarms(state: dict[str, Any], by_itself: bool, was_inside: bool, is_inside: bool) -> bool:
+    """The first person of paddock.yaml comes into the zone while the alarm armed itself: it disarms.
+
+    Only an alarm that armed by itself: one armed by hand still asks for the code. A triggered one too.
+    """
+    return by_itself and not was_inside and is_inside and state["state"] in ("arming", "armed", "pending")
 
 
 def arm(settings: dict[str, Any], now: datetime) -> dict[str, Any]:

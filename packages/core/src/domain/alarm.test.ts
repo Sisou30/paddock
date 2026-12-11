@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { HassEntities, HassEntity } from '../ha/types'
 import { alarmAsksForCode, countdown, isAlarmCode, lockedFor, mayArm, secondsLeft, whereabouts, withAlarmSensor, type AlarmSettings, type AlarmState } from './alarm'
 
-const settings: AlarmSettings = { sensors: ['binary_sensor.hall'], exit: 60, entry: 30, duration: 3, auto_arm: false, zone: 'zone.home', ignore_untracked: false, silent: true }
+const settings: AlarmSettings = { sensors: ['binary_sensor.hall'], exit: 60, entry: 30, duration: 3, auto_arm: false, auto_disarm: false, zone: 'zone.home', ignore_untracked: false, silent: true }
 const at = Date.parse('2026-06-01T22:00:00Z')
 
 describe('alarm', () => {

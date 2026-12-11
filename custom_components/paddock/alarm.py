@@ -34,6 +34,7 @@ from .alarm_model import (
     notification,
     notifier_name,
     notify_targets,
+    arrival_disarms,
     detect,
     disarmed,
     hash_code,
@@ -71,6 +72,8 @@ class Alarm:
         self._people: list[str] = []
         # someone was inside the zone at the last look: leaving it is what arms the alarm
         self._someone_inside = False
+        # armed by itself (everyone had left): the first arrival disarms it; one armed at the keypad keeps asking
+        self._armed_by_itself = False
 
     async def async_start(self) -> None:
         data = await self._store.async_load() or {}
@@ -78,6 +81,7 @@ class Alarm:
         self.state = data.get("state") or disarmed(dt_util.utcnow())
         self.log = list(data.get("log", []))
         self._code = data.get("code")
+        self._armed_by_itself = bool(data.get("armed_by_itself", False))
         self._tries = int(data.get("tries", 0))
         last_wrong = data.get("last_wrong")
         self._last_wrong = datetime.fromisoformat(last_wrong) if last_wrong else None
@@ -181,6 +185,7 @@ class Alarm:
         if auto:
             self.log = logged(self.log, "auto", now)
             self._notify("auto")
+        self._armed_by_itself = auto
         self._enter(arm(self.settings, now))
 
     async def async_disarm(self, code: Any) -> None:
@@ -252,6 +257,9 @@ class Alarm:
     def _presence_changed(self, _event: Event) -> None:
         before, places = self._someone_inside, self.places()
         self._someone_inside = "inside" in places
+        if self.settings["auto_disarm"] and arrival_disarms(self.state, self._armed_by_itself, before, self._someone_inside):
+            self._enter(disarmed(dt_util.utcnow()))
+            return
         # only a departure counts: the last one placed inside has just left
         if not before or self._someone_inside or self.state["state"] != "disarmed":
             return
@@ -296,6 +304,8 @@ class Alarm:
     def _enter(self, state: dict[str, Any], plan: bool = True) -> None:
         before = self.state["state"]
         self.state = state
+        if state["state"] == "disarmed":
+            self._armed_by_itself = False
         at = datetime.fromisoformat(state["since"])
         # an alarm that is over reads "ended" in the history: "armed" alone would hide that it had gone off
         what = "ended" if before == "triggered" and state["state"] == "armed" else state["state"]
@@ -336,6 +346,7 @@ class Alarm:
             "log": self.log,
             "tries": self._tries,
             "last_wrong": self._last_wrong.isoformat() if self._last_wrong else None,
+            "armed_by_itself": self._armed_by_itself,
         }
 
     @callback

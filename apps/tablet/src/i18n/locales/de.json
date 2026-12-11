@@ -580,6 +580,8 @@
   "alarm.edit.minutes": "{n} Min.",
   "alarm.edit.arming": "Scharfschaltung",
   "alarm.edit.autoArm": "Von selbst, wenn alle die Zone verlassen haben",
+  "alarm.edit.disarming": "Entschärfung",
+  "alarm.edit.autoDisarm": "Von selbst, wenn die erste Person die Zone betritt",
   "alarm.edit.code": "Code zum Unscharfschalten",
   "alarm.edit.codeSet": "Ein Code wird verlangt",
   "alarm.edit.codeNone": "Keiner: ein Tippen genügt",
