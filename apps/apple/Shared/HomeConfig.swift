@@ -52,6 +52,35 @@ enum HomeConfig {
     private(set) static var projectorOn = "", projectorOff = ""
     private(set) static var screenDown = "", screenUp = ""
     private(set) static var cinema = ""
+    /// One garage door or gate (`home.gates`, or the older `home.gate` as one garage door).
+    struct GateSpec: Identifiable {
+        let name: String; let type: String; let command: String; let sensor: String?; let openSeconds: Double; let travelSeconds: Double?; let alertAfter: Double
+        var id: String { command }
+        var isCover: Bool { command.hasPrefix("cover.") }
+    }
+    /// The service a press sends: `opening` only matters for a cover. A switch sends one pulse (monostable).
+    func service(opening: Bool) -> (domain: String, service: String) {
+        switch command.split(separator: ".").first.map(String.init) ?? "switch" {
+        case "cover": return ("cover", opening ? "open_cover" : "close_cover")
+        case "script": return ("script", "turn_on")
+        case "button": return ("button", "press")
+        default: return ("switch", "turn_on")
+        }
+    }
+    /// Every gate of the home; the home page shows the first two.
+    private(set) static var gates: [GateSpec] = []
+    /// The first gate: what the gate button of the widgets, the Mac and the Apple TV drives.
+    static var firstGate: GateSpec? { gates.first }
+    /// The entity that tells whether the first gate is open: its sensor, else its cover ("" without a gate).
+    static var gateStateEntity: String { gates.first.map { $0.sensor ?? $0.command } ?? "" }
+    /// "open", "closed", "opening" or "closing", whatever tells it: a cover gives its state, a sensor on/off.
+    /// Other entities (a switch, a script) tell nothing, so they read as closed.
+    static func gateWord(_ e: HAEntity) -> String {
+        if e.id.hasPrefix("cover.") { return e.state }
+        if e.id.hasPrefix("binary_sensor.") { return e.state == "on" ? "open" : "closed" }
+        return "closed"
+    }
+    /// The first gate that is a cover, for the older screens and widgets that open a cover ("" when none).
     private(set) static var gate = "", gateName = ""
     /// Minutes ouvert avant l'alerte « portail ouvert » sur l'Accueil
     private(set) static var gateAlertAfter = 10.0
@@ -176,8 +205,16 @@ enum HomeConfig {
         screenDown = cine?.screen?.down ?? ""; screenUp = cine?.screen?.up ?? ""
         cinema = cine?.toggle ?? ""
         media = cine?.player?.media ?? ""; remote = cine?.player?.remote ?? ""
-        gate = c.home.gate?.entity ?? ""; gateName = c.home.gate?.name ?? ""
-        gateAlertAfter = c.home.gate?.alertAfterMinutes ?? 10
+        if let entries = c.home.gates, !entries.isEmpty {
+            gates = entries.map { GateSpec(name: $0.name, type: $0.type, command: $0.command, sensor: $0.sensor, openSeconds: $0.openSeconds ?? 60, travelSeconds: $0.travelSeconds, alertAfter: $0.alertAfterMinutes) }
+        } else if let g = c.home.gate {
+            gates = [GateSpec(name: g.name, type: "garage", command: g.entity, sensor: nil, openSeconds: 60, travelSeconds: nil, alertAfter: g.alertAfterMinutes ?? 10)]
+        } else {
+            gates = []
+        }
+        let cover = gates.first { $0.isCover }
+        gate = cover?.command ?? ""; gateName = cover?.name ?? ""
+        gateAlertAfter = cover?.alertAfter ?? 10
         climate = c.home.climate?.entity ?? ""; climateName = c.home.climate?.name ?? ""
 
         indoor = c.sidebar.indoor.map { Indoor(label: $0.label, icon: Symbols.sf($0.icon, "house.fill"), temperature: $0.temperature, humidity: $0.humidity ?? "") }

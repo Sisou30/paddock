@@ -147,11 +147,12 @@
   "gate.since": "for {n} min",
   "gate.justNow": "just now",
   "gate.moving": "Moving",
-  "gate.closedDetail": "Closed",
+  "gate.closedDetail": "{name} closed",
   "gate.sent": "Command sent",
   "gate.wait": "Please wait…",
   "gate.doOpen": "Open",
   "gate.doClose": "Close",
+  "gate.stop": "Stop",
   "quick.allOff": "Turn everything off",
   "quick.devicesOn": {
     "one": "{n} device on",

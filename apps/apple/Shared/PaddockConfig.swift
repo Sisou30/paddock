@@ -34,11 +34,14 @@ struct PaddockConfig: Decodable, Equatable {
         var summary: String?
         var climate: Climate?
         var gate: Gate?
+        var gates: [GateEntry]?
         var cinema: Cinema?
         var alerts: Alerts?
     }
     struct Climate: Decodable, Equatable { var entity: String; var name: String; var temperatureSensor: String? }
     struct Gate: Decodable, Equatable { var entity: String; var name: String; var alertAfterMinutes: Double? }
+    /// One garage door or gate (`home.gates`): `command` is what opens it, `sensor` (optional) says whether it is open.
+    struct GateEntry: Decodable, Equatable { var name: String; var type: String; var command: String; var sensor: String?; var openSeconds: Double?; var travelSeconds: Double?; var alertAfterMinutes: Double }
     struct Cinema: Decodable, Equatable {
         var toggle: String
         @OrEmpty var dimLights: [String]

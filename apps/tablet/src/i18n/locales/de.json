@@ -147,11 +147,12 @@
   "gate.since": "seit {n} Min.",
   "gate.justNow": "gerade eben",
   "gate.moving": "In Bewegung",
-  "gate.closedDetail": "Geschlossen",
+  "gate.closedDetail": "{name} geschlossen",
   "gate.sent": "Befehl gesendet",
   "gate.wait": "Bitte warten…",
   "gate.doOpen": "Öffnen",
   "gate.doClose": "Schließen",
+  "gate.stop": "Stopp",
   "quick.allOff": "Alles ausschalten",
   "quick.devicesOn": {
     "one": "{n} Gerät an",

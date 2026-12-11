@@ -30,7 +30,7 @@ struct HomeScreen: View {
                     }
                 }
             }
-            GateCard()
+            ForEach(HomeConfig.gates.prefix(2)) { GateCard(gate: $0) }
             // les modes (Maison › Auto) : un appui les lance
             ForEach(store.automations.filter(\.isMode)) { mode in
                 quick(AutoIcon.symbol(mode.icon), mode.name, mode.whatText) { Task { await store.runAutomation(mode) } }
@@ -141,12 +141,10 @@ struct AlertsRow: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
     private var alerts: [(String, String, String)] {
-        // hors ligne : le portail, les lumières, les volets (comme sur la tablette)
-        let gateName = HomeConfig.gateName.isEmpty ? "Portail" : HomeConfig.gateName
-        let down = (HomeConfig.gate.isEmpty ? [] : [(HomeConfig.gate, gateName)])
-            + HomeConfig.lights.map { ($0.entity, $0.name) }
-            + HomeConfig.coverGroups.flatMap(\.covers).map { ($0.entity, $0.name) }
-        let offline = down.filter { store.e($0.0)?.state == "unavailable" }.map { ("wifi.slash", "Hors ligne", $0.1) }
+        // hors ligne : les portes, les lumières, les volets (comme sur la tablette)
+        let gateOffline = HomeConfig.gates.filter { !store.gateState($0).available }.map { ("wifi.slash", "Hors ligne", $0.name) }
+        let down = HomeConfig.lights.map { ($0.entity, $0.name) } + HomeConfig.coverGroups.flatMap(\.covers).map { ($0.entity, $0.name) }
+        let offline = gateOffline + down.filter { store.e($0.0)?.state == "unavailable" }.map { ("wifi.slash", "Hors ligne", $0.1) }
         let low = HomeConfig.batteries.compactMap { id -> (String, String, String)? in
             guard let e = store.e(id), let v = e.number, v <= HomeConfig.batteryLow else { return nil }
             let n = e.name.replacingOccurrences(of: " Batterie", with: "").replacingOccurrences(of: " Battery", with: "")
@@ -155,10 +153,12 @@ struct AlertsRow: View {
         var all = offline + low
         // la sonnette, dans les deux minutes
         if store.ringing { all.insert(("bell.fill", "On sonne", "Sonnette"), at: 0) }
-        // le portail resté ouvert
-        if let g = store.e(HomeConfig.gate), g.state == "open", let since = g.lastChanged {
+        // les portes restées ouvertes
+        for g in HomeConfig.gates {
+            let st = store.gateState(g)
+            guard st.state == "open", let since = st.since else { continue }
             let minutes = Int(Date().timeIntervalSince(since) / 60)
-            if Double(minutes) >= HomeConfig.gateAlertAfter { all.insert(("door.garage.open", "\(gateName) ouvert", "depuis \(minutes) min"), at: 0) }
+            if Double(minutes) >= g.alertAfter { all.insert(("door.garage.open", "\(g.name) ouvert", "depuis \(minutes) min"), at: 0) }
         }
         // le tarif du jour, quand sa couleur demande une alerte
         for r in RateDays.alerts(store) { all.insert(("bolt.circle.fill", r.colour.name, r.day), at: 0) }

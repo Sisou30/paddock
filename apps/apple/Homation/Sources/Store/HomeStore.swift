@@ -254,6 +254,8 @@ final class HomeStore {
     // MARK: - lecture
 
     func e(_ id: String) -> HAEntity? { entities[id] }
+    /// When each gate was last pressed, for a gate with neither a cover nor a sensor.
+    private(set) var gatePressed: [String: Date] = [:]
     func isOn(_ id: String) -> Bool { entities[id]?.isOn ?? false }
     func num(_ id: String) -> Double? { entities[id]?.number }
     func avail(_ id: String) -> Bool { entities[id]?.available ?? false }
@@ -367,9 +369,46 @@ final class HomeStore {
         call("climate", "set_preset_mode", ["entity_id": HomeConfig.climate, "preset_mode": p])
     }
 
-    func gateToggle() {
-        let s = e(HomeConfig.gate)?.state ?? "closed"
-        call("cover", s == "closed" || s == "closing" ? "open_cover" : "close_cover", ["entity_id": HomeConfig.gate])
+    /// What a gate shows, from what it has: its cover's state, else its open/closed sensor, else the time since a press.
+    struct GateState { let state: String; let since: Date?; let available: Bool; var stoppable = false }
+    func gateState(_ g: HomeConfig.GateSpec, now: Date = .now) -> GateState {
+        if g.isCover {
+            let c = e(g.command)
+            let s = c?.state ?? "unavailable"
+            let known = ["open", "closed", "opening", "closing"].contains(s)
+            return GateState(state: known ? s : "closed", since: s == "open" ? c?.lastChanged : nil, available: known)
+        }
+        if let sensor = g.sensor {
+            let s = e(sensor)
+            let open = s?.state == "on"
+            // one button and a travel time: for that long after a press the door moves, and a press stops it
+            if let travel = g.travelSeconds, let pressed = gatePressed[g.id], now.timeIntervalSince(pressed) < travel {
+                return GateState(state: open ? "closing" : "opening", since: nil, available: s != nil && s?.state != "unavailable", stoppable: true)
+            }
+            return GateState(state: open ? "open" : "closed", since: open ? s?.lastChanged : nil, available: s != nil && s?.state != "unavailable")
+        }
+        let pressed = gatePressed[g.id]
+        let open = pressed.map { now.timeIntervalSince($0) < g.openSeconds } ?? false
+        return GateState(state: open ? "open" : "closed", since: open ? pressed : nil, available: e(g.command) != nil)
+    }
+    /// Sends the press that opens or closes a gate, by the kind of entity it is. A monostable switch sends one pulse.
+    func gatePress(_ g: HomeConfig.GateSpec) {
+        let st = gateState(g)
+        // moving: a press stops it (a one-button door), otherwise nothing to do
+        if st.state == "opening" || st.state == "closing" {
+            guard st.stoppable else { return }
+            gatePressed[g.id] = nil
+            call("switch", "turn_on", ["entity_id": g.command])
+            return
+        }
+        if !g.isCover && g.sensor == nil && st.state == "open" { return }
+        gatePressed[g.id] = .now
+        switch g.command.split(separator: ".").first.map(String.init) ?? "switch" {
+        case "cover": call("cover", st.state == "closed" || st.state == "closing" ? "open_cover" : "close_cover", ["entity_id": g.command])
+        case "script": call("script", "turn_on", ["entity_id": g.command])
+        case "button": call("button", "press", ["entity_id": g.command])
+        default: call("switch", "turn_on", ["entity_id": g.command])
+        }
     }
 
     func vacuum(_ cmd: String, _ id: String = HomeConfig.vacuum) { call("vacuum", cmd, ["entity_id": id]) }

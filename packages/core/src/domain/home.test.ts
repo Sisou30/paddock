@@ -42,11 +42,10 @@ describe('alerts', () => {
       entities: { 'binary_sensor.cam': e('on'), 'sensor.bat': e('8', { friendly_name: 'Thermo Batterie' }) },
       config: { batteries: ['sensor.bat'], batteryLow: 10, people: [{ name: 'Backyard', sensor: 'binary_sensor.cam' }] },
       offline: [],
-      gateOpenMinutes: 19,
-      gateAlertAfter: 10,
+      gates: [{ name: 'Garage', openMinutes: 19, alertAfter: 10 }],
     })
     expect(alerts).toEqual([
-      { kind: 'gate-open', minutes: 19 },
+      { kind: 'gate-open', name: 'Garage', minutes: 19 },
       { kind: 'person', camera: 'Backyard' },
       { kind: 'battery', name: 'Thermo', percent: 8 },
     ])

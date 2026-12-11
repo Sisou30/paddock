@@ -150,11 +150,12 @@
   "gate.since": "depuis {n} min",
   "gate.justNow": "à l'instant",
   "gate.moving": "En mouvement",
-  "gate.closedDetail": "Garage fermé",
+  "gate.closedDetail": "{name} fermé",
   "gate.sent": "Commande envoyée",
   "gate.wait": "Patientez…",
   "gate.doOpen": "Ouvrir",
   "gate.doClose": "Fermer",
+  "gate.stop": "Arrêter",
   "quick.allOff": "Tout éteindre",
   "quick.devicesOn": {
     "one": "{n} appareil allumé",
