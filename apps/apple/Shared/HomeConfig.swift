@@ -58,14 +58,14 @@ enum HomeConfig {
         let name: String; let type: String; let command: String; let sensor: String?; let openSeconds: Double; let travelSeconds: Double?; let alertAfter: Double
         var id: String { command }
         var isCover: Bool { command.hasPrefix("cover.") }
-    }
-    /// The service a press sends: `opening` only matters for a cover. A switch sends one pulse (monostable).
-    func service(opening: Bool) -> (domain: String, service: String) {
-        switch command.split(separator: ".").first.map(String.init) ?? "switch" {
-        case "cover": return ("cover", opening ? "open_cover" : "close_cover")
-        case "script": return ("script", "turn_on")
-        case "button": return ("button", "press")
-        default: return ("switch", "turn_on")
+        /// The service a press sends: `opening` only matters for a cover. A switch sends one pulse (monostable).
+        func service(opening: Bool) -> (domain: String, service: String) {
+            switch command.split(separator: ".").first.map(String.init) ?? "switch" {
+            case "cover": return ("cover", opening ? "open_cover" : "close_cover")
+            case "script": return ("script", "turn_on")
+            case "button": return ("button", "press")
+            default: return ("switch", "turn_on")
+            }
         }
     }
     /// Every gate of the home; the home page shows the first two.
