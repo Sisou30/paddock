@@ -26,6 +26,32 @@ export function batteryLevel(kwh: number, cfg: Pick<EnergyConfig, 'batteryCapaci
   return Math.max(0, Math.min(100, (kwh / full) * 100))
 }
 
+/** Which way the battery is moving: filling up, emptying, or not moving enough to tell. */
+export type BatteryFlow = 'charging' | 'discharging' | 'idle'
+
+/**
+ * The direction a battery sensor reports in its state: "charging", "discharging", or "idle" for every other word
+ * that means it is neither (idle, standby, full, off…). An empty or unknown state gives undefined: no answer.
+ */
+export function batteryFlowFromState(state: string | undefined): BatteryFlow | undefined {
+  if (state === undefined || state === 'unknown' || state === 'unavailable' || state === '') return undefined
+  if (state === 'charging') return 'charging'
+  if (state === 'discharging') return 'discharging'
+  return 'idle'
+}
+
+/**
+ * The direction of the battery from two readings of its level (kWh): a change smaller than `tolerance`
+ * is noise, not a flow. Without an earlier reading there is no direction yet.
+ */
+export function batteryFlow(previous: number | undefined, current: number, tolerance = 0.02): BatteryFlow {
+  if (previous === undefined) return 'idle'
+  const change = current - previous
+  if (change > tolerance) return 'charging'
+  if (change < -tolerance) return 'discharging'
+  return 'idle'
+}
+
 export const SLOTS = 48
 const SLOT_MS = 1800e3
 

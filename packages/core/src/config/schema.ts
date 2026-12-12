@@ -186,6 +186,11 @@ export interface EnergyConfig {
    * Default 100.
    */
   batteryScaleKwh?: number
+  /**
+   * Optional: a sensor that gives the battery's direction itself (its state reads charging, discharging or idle).
+   * The battery card uses it; without it, the card works the direction out from two readings of the level.
+   */
+  batteryState?: string
   /** Cumulative energy sensors (kWh) */
   solar?: string
   grid?: string

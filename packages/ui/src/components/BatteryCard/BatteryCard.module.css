@@ -9,20 +9,63 @@
   justify-content: space-between;
 }
 
-/* The charge, as the level of the card itself: it rises from the bottom like the fill of a light tile from the left */
+/* The charge, as the level of the card itself: it rises from the bottom. Its colour says the current:
+   green while it charges, coral while it discharges. */
 .level {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
+  overflow: hidden;
   background: var(--pd-done);
-  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--pd-green) 45%, transparent);
-  transition: height 0.9s var(--pd-ease-out);
+  transition: height 0.9s var(--pd-ease-out), background-color 0.6s;
 }
 
-.level[data-empty],
-.level[data-full] {
-  box-shadow: none;
+.level[data-flow='charging'] {
+  background: color-mix(in srgb, var(--pd-green) 22%, transparent);
+}
+
+.level[data-flow='discharging'] {
+  background: color-mix(in srgb, var(--pd-coral) 22%, transparent);
+}
+
+/* a band of light across the level: up while charging (green), down while discharging (coral); it only moves by transform */
+.band {
+  --flow-tone: var(--pd-green);
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(to top, transparent, color-mix(in srgb, var(--flow-tone) 55%, transparent) 50%, transparent);
+  will-change: transform;
+  animation: pd-band-up 2.8s ease-in-out infinite;
+}
+
+.level[data-flow='discharging'] .band {
+  --flow-tone: var(--pd-coral);
+  animation-name: pd-band-down;
+}
+
+@keyframes pd-band-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(-100%); }
+}
+
+@keyframes pd-band-down {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(100%); }
+}
+
+:global([data-pd-still]) .band {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .band {
+    animation: none;
+    opacity: 0;
+  }
 }
 
 /* above the level */

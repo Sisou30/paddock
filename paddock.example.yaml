@@ -75,6 +75,7 @@ music:
 energy:
   battery: sensor.battery_energy
   batteryCapacityKwh: 10
+  batteryState: sensor.battery_state
   solar: sensor.solar_energy
   grid: sensor.grid_import_energy
   green: sensor.solar_self_consumed_energy

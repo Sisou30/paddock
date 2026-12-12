@@ -1,7 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { batteryLevel, chartPaths, lastDay, livePower, type EnergyDay } from './energy'
+import { batteryFlow, batteryFlowFromState, batteryLevel, chartPaths, lastDay, livePower, type EnergyDay } from './energy'
 
 describe('energy', () => {
+  it('reads the direction the battery sensor gives, and nothing from a sensor that has no answer', () => {
+    expect(batteryFlowFromState('charging')).toBe('charging')
+    expect(batteryFlowFromState('discharging')).toBe('discharging')
+    expect(batteryFlowFromState('idle')).toBe('idle')
+    expect(batteryFlowFromState('standby')).toBe('idle')
+    expect(batteryFlowFromState('unavailable')).toBeUndefined()
+    expect(batteryFlowFromState(undefined)).toBeUndefined()
+  })
+
+  it('tells a battery that fills from one that empties, and ignores a change too small to be a flow', () => {
+    expect(batteryFlow(undefined, 4)).toBe('idle')
+    expect(batteryFlow(4, 4.5)).toBe('charging')
+    expect(batteryFlow(4.5, 4)).toBe('discharging')
+    expect(batteryFlow(4, 4.01)).toBe('idle')
+  })
+
   it('draws the battery against its capacity when it has one', () => {
     expect(batteryLevel(5, { batteryCapacityKwh: 10 })).toBe(50)
     expect(batteryLevel(14, { batteryCapacityKwh: 10 })).toBe(100)

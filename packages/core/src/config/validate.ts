@@ -130,6 +130,7 @@ const SHAPE: Shape = {
       batteryCapacityKwh: opt(num),
       batteryNote: opt(str),
       batteryScaleKwh: opt(num),
+      batteryState: opt(ent('sensor')),
       solar: opt(ent('sensor')),
       grid: opt(ent('sensor')),
       green: opt(ent('sensor')),
