@@ -1,6 +1,6 @@
-import { useEffect, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { BatteryCard, EnergyChart, ENERGY_CHART, PowerStat, RingGauge, useTween } from '@paddock/ui'
-import { batteryLevel, chartPaths, livePower, numericState, sumKwh } from '@paddock/core'
+import { batteryFlow, batteryFlowFromState, batteryLevel, chartPaths, livePower, numericState, sumKwh, type BatteryFlow } from '@paddock/core'
 import { config } from '../config'
 import { decimal, formatLongDate, formatTime, t } from '../i18n'
 import { useMinute } from '../stores/clock.store'
@@ -8,6 +8,9 @@ import { refreshEnergy, useEnergy } from '../stores/energy.store'
 import { useEntity } from '../stores/hass.store'
 import { RateWidget } from '../widgets/RateWidget'
 import styles from './EnergyPage.module.css'
+
+/** Without a new reading for this long, the battery is no longer shown as moving */
+const FLOW_HOLD_MS = 10 * 60e3
 
 export function EnergyPage() {
   const cfg = config.energy!
@@ -29,7 +32,25 @@ export function EnergyPage() {
 
   const autonomySensor = numericState(useEntity(cfg.autonomy)) ?? 0
   const selfSensor = numericState(useEntity(cfg.selfConsumption)) ?? 0
-  const battery = numericState(useEntity(cfg.battery)) ?? 0
+  const batteryReading = numericState(useEntity(cfg.battery)) ?? undefined
+  const battery = batteryReading ?? 0
+  // which way the battery runs: the sensor of paddock.yaml says it when it has one, else it is worked out
+  // from the last two readings of the level
+  const sensorFlow = batteryFlowFromState(useEntity(cfg.batteryState)?.state)
+  const [guessedFlow, setFlow] = useState<BatteryFlow>('idle')
+  const flow = sensorFlow ?? guessedFlow
+  const lastReading = useRef<number | undefined>(undefined)
+  useEffect(() => {
+    if (batteryReading === undefined) return // not loaded yet: 0 is not a reading
+    const previous = lastReading.current
+    lastReading.current = batteryReading
+    if (previous !== undefined) setFlow(batteryFlow(previous, batteryReading))
+  }, [batteryReading])
+  useEffect(() => {
+    if (guessedFlow === 'idle') return
+    const timer = setTimeout(() => setFlow('idle'), FLOW_HOLD_MS)
+    return () => clearTimeout(timer)
+  }, [guessedFlow, battery])
   const chart = chartPaths(day, now, ENERGY_CHART.width, ENERGY_CHART.height)
   // what a finger on the chart reads: the half hour and its two values
   const clock = (minutes: number) => formatTime(new Date(2000, 0, 1, 0, minutes))
@@ -61,7 +82,7 @@ export function EnergyPage() {
           {hasRates && <RingGauge label={t('energy.autonomy')} value={day?.autonomy ?? autonomySensor} />}
           {hasRates && <RingGauge label={t('energy.selfConsumption')} value={day?.selfConsumption ?? selfSensor} />}
           {hasBattery && (
-            <BatteryCard title={t('energy.battery')} kwh={decimal(batteryKwh)} note={capacity ? t('energy.capacity', { n: capacity }) : (cfg.batteryNote ?? '')} level={level} percent={percent} />
+            <BatteryCard title={t('energy.battery')} kwh={decimal(batteryKwh)} note={capacity ? t('energy.capacity', { n: capacity }) : (cfg.batteryNote ?? '')} level={level} percent={percent} flow={flow} />
           )}
           {cfg.rate && !rateBelow && (
             <div className={styles.wide}>

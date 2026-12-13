@@ -9,13 +9,17 @@ export interface BatteryCardProps {
   level: number
   /** 0–100 written out, only for a real battery with a known capacity */
   percent?: number
+  /** Which way the current runs: a band of light climbs the charge while it fills, and falls through it while it empties. */
+  flow?: 'charging' | 'discharging' | 'idle'
 }
 
-export function BatteryCard({ title, kwh, note, level, percent }: BatteryCardProps) {
+export function BatteryCard({ title, kwh, note, level, percent, flow = 'idle' }: BatteryCardProps) {
   const height = Math.max(0, Math.min(100, level))
   return (
     <div className={styles.card}>
-      <div className={styles.level} style={{ height: `${height}%` }} data-empty={height < 0.5 || undefined} data-full={height > 99.5 || undefined} />
+      <div className={styles.level} style={{ height: `${height}%` }} data-empty={height < 0.5 || undefined} data-full={height > 99.5 || undefined} data-flow={flow !== 'idle' ? flow : undefined}>
+        {flow !== 'idle' && <span className={styles.band} />}
+      </div>
       <span className={styles.title}>
         <Icon name="battery_charging_80" size={22} filled color="var(--pd-green-text)" />
         {title}

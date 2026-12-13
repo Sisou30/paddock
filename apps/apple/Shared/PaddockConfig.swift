@@ -95,6 +95,7 @@ struct PaddockConfig: Decodable, Equatable {
     struct Energy: Decodable, Equatable {
         var autonomy: String?; var selfConsumption: String?
         var battery: String?; var batteryCapacityKwh: Double?; var batteryNote: String?; var batteryScaleKwh: Double?
+        var batteryState: String?
         var solar: String?; var grid: String?; var green: String?; var discharge: String?; var charge: String?
         var power: String?; var gas: String?
         var rate: Rate?
