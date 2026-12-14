@@ -9,9 +9,11 @@ enum ConnState: Equatable {
         case .connecting: "Connexion…"
         case .connected: "En direct"
         case .authFailed: "Jeton refusé"
-        case .failed(let m): m
+        // a short line for the header; the reasons, one per address, are in `detail`
+        case .failed(let m): m.contains("\n") || m.count > 40 ? "Home Assistant injoignable" : m
         }
     }
+    var detail: String? { if case .failed(let m) = self, m != label { return m } else { return nil } }
 }
 
 enum HAError: LocalizedError {
@@ -113,40 +115,44 @@ final class HAClient {
 
     private func run(_ g: Int) async {
         onConnState?(.connecting)
+        var why: [String] = []
         for url in urls {
             guard g == generation else { return }
             switch await attempt(url, g) {
             case .ok: retry = 0; return
             case .auth: onConnState?(.authFailed); return
-            case .fail: continue
+            case .fail(let error):
+                // what went wrong at each address, in words: the banner shows it
+                let text = error.map { e in (try? HALogin(url.absoluteString)).map { $0.explain(e) } ?? e.localizedDescription } ?? "\(url.host ?? "") ne répond pas comme Home Assistant."
+                why.append(urls.count > 1 ? "\(url == urls.first ? "Maison" : "Externe") : \(text)" : text)
             }
         }
         guard g == generation else { return }
-        onConnState?(.failed("Home Assistant injoignable"))
+        onConnState?(.failed(why.isEmpty ? "Home Assistant injoignable" : why.joined(separator: "\n")))
         scheduleReconnect(g)
     }
 
-    private enum Outcome { case ok, auth, fail }
+    private enum Outcome { case ok, auth, fail(Error?) }
 
     private func attempt(_ base: URL, _ g: Int) async -> Outcome {
-        guard var comps = URLComponents(url: base, resolvingAgainstBaseURL: false) else { return .fail }
+        guard var comps = URLComponents(url: base, resolvingAgainstBaseURL: false) else { return .fail(nil) }
         comps.scheme = comps.scheme == "https" ? "wss" : "ws"
         comps.path = "/api/websocket"
-        guard let wsURL = comps.url else { return .fail }
+        guard let wsURL = comps.url else { return .fail(nil) }
         let t = session.webSocketTask(with: wsURL)
         t.maximumMessageSize = 64 * 1024 * 1024
         t.resume()
         do {
             let first = try await receiveJSON(t, timeout: 6)
-            guard first["type"] as? String == "auth_required" else { t.cancel(); return .fail }
+            guard first["type"] as? String == "auth_required" else { t.cancel(); return .fail(nil) }
             let auth = try JSONSerialization.data(withJSONObject: ["type": "auth", "access_token": token])
             try await t.send(.string(String(decoding: auth, as: UTF8.self)))
             let res = try await receiveJSON(t, timeout: 6)
-            guard g == generation else { t.cancel(); return .fail }
+            guard g == generation else { t.cancel(); return .fail(nil) }
             if res["type"] as? String == "auth_invalid" { t.cancel(); return .auth }
-            guard res["type"] as? String == "auth_ok" else { t.cancel(); return .fail }
+            guard res["type"] as? String == "auth_ok" else { t.cancel(); return .fail(nil) }
         } catch {
-            t.cancel(with: .goingAway, reason: nil); return .fail
+            t.cancel(with: .goingAway, reason: nil); return .fail(error)
         }
         task = t; baseURL = base; nextId = 1
         Task { await self.receiveLoop(t, g) }
@@ -161,7 +167,7 @@ final class HAClient {
             onConnState?(.connected)
             return .ok
         } catch {
-            teardown(error: error); return .fail
+            teardown(error: error); return .fail(error)
         }
     }
 

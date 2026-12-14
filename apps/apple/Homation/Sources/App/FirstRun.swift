@@ -307,6 +307,10 @@ struct StatusBanner: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).font(.m(14, .bold)).foregroundStyle(pal.text)
                     Text(warning == .outdated ? "Certaines fonctions peuvent manquer" : "Dernière version connue affichée").font(.m(12, .medium)).foregroundStyle(pal.text2)
+                    // why each address failed (home, outside), so that the fix is in the banner
+                    if warning == .unreachable, let why = store.conn.detail ?? store.lastFailure {
+                        Text(why).font(.m(12, .medium)).foregroundStyle(pal.text).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+                    }
                 }
                 Spacer(minLength: 8)
                 Button(buttonTitle, action: act)

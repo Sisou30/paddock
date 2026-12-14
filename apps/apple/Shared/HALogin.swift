@@ -67,13 +67,17 @@ struct HALogin {
         }
         switch e.code {
         case .cannotFindHost, .dnsLookupFailed:
-            return "Adresse introuvable : \(host). Essaie l'adresse IP de Home Assistant, par exemple http://192.168.1.20:8123."
+            return host.hasSuffix(".local")
+                ? "\(host) ne se trouve que sur le Wi-Fi de la maison. Hors de chez toi, il faut une adresse externe (IP Tailscale 100.x, https…)."
+                : "Adresse introuvable : \(host). Essaie l'adresse IP de Home Assistant, par exemple http://192.168.1.20:8123."
         case .appTransportSecurityRequiresSecureConnection:
             return "En dehors du réseau de la maison, l'adresse doit commencer par https://."
         case .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasBadDate, .serverCertificateNotYetValid, .serverCertificateHasUnknownRoot:
             return "Le certificat https de \(host) n'est pas reconnu par l'iPhone. Utilise l'adresse http:// du réseau local, ou un certificat valide."
         case .timedOut, .cannotConnectToHost, .networkConnectionLost:
-            return "Home Assistant ne répond pas à \(where_). Vérifie le port (8123 en général) et que l'iPhone est sur le Wi-Fi de la maison."
+            return isLocal
+                ? "Home Assistant ne répond pas à \(where_). Vérifie le port (8123 en général) et que l'iPhone est sur le Wi-Fi de la maison (ou dans Tailscale)."
+                : "Home Assistant ne répond pas à \(where_). Vérifie l'adresse et le port ; avec Tailscale, que le VPN est activé sur l'iPhone."
         case .notConnectedToInternet:
             return "Pas de connexion réseau."
         default:

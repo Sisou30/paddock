@@ -44,6 +44,8 @@ final class HomeStore {
     }
     /// L'intégration Paddock est plus ancienne que celle que l'app attend (ou trop ancienne pour le dire)
     var integrationOutdated = false
+    /// Why the last attempt failed, address by address (kept while it tries again)
+    var lastFailure: String?
     var integrationVersion: String?
 
     /// What stands between the app and a home to show, until there is one. Nil: the screens.
@@ -154,7 +156,7 @@ final class HomeStore {
         client.onConnState = { [weak self] s in
             guard let self else { return }
             self.conn = s
-            if s == .connected { self.offline = false } else if case .failed = s { self.offline = true }
+            if s == .connected { self.offline = false; self.lastFailure = nil } else if case .failed = s { self.offline = true; self.lastFailure = s.detail ?? self.lastFailure }
         }
         client.onReady = { [weak self] list in
             guard let self else { return }
