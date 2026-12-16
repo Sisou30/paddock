@@ -22,6 +22,8 @@ final class HALoginTests: XCTestCase {
         let home = try HALogin("192.168.1.20:8123")
         XCTAssertTrue(home.explain(URLError(.notConnectedToInternet)).contains("Réseau local"))
         XCTAssertTrue(home.explain(URLError(.timedOut)).contains("192.168.1.20:8123"))
-        XCTAssertTrue(try HALogin("homeassistant.local:8123").explain(URLError(.cannotFindHost)).contains("adresse IP"))
+        // a .local name only exists on the home Wi-Fi: outside, an external address is needed
+        XCTAssertTrue(try HALogin("homeassistant.local:8123").explain(URLError(.cannotFindHost)).contains("Wi-Fi de la maison"))
+        XCTAssertTrue(try HALogin("ha.example.org:8123").explain(URLError(.cannotFindHost)).contains("adresse IP"))
     }
 }
