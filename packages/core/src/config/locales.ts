@@ -2,7 +2,7 @@
  * Languages of the interface. The texts are in apps/tablet/src/i18n/locales/<code>.json;
  * en.json is the reference that every other file follows.
  */
-export const LOCALES = ['en', 'fr', 'es', 'de', 'it', 'pl', 'ru', 'zh', 'ja'] as const
+export const LOCALES = ['en', 'fr', 'es', 'de', 'it', 'pl', 'ru', 'zh', 'ja', 'sv'] as const
 export type Locale = (typeof LOCALES)[number]
 
 /** Each language's name in itself, for menus and docs. */
@@ -16,6 +16,7 @@ export const LOCALE_NAMES: Record<Locale, string> = {
   ru: 'Русский',
   zh: '简体中文',
   ja: '日本語',
+  sv: 'Svenska',
 }
 
 /** Region used to format dates and numbers. `zh` is Simplified Chinese. */
@@ -29,6 +30,7 @@ export const LOCALE_TAGS: Record<Locale, string> = {
   ru: 'ru-RU',
   zh: 'zh-CN',
   ja: 'ja-JP',
+  sv: 'sv-SE',
 }
 
 export const isLocale = (value: unknown): value is Locale => typeof value === 'string' && (LOCALES as readonly string[]).includes(value)

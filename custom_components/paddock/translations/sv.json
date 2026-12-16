@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Paddock",
+        "description": "Levererar väggplattans inställningar (paddock.yaml, bredvid configuration.yaml) endast till inloggade enheter."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Paddock är redan konfigurerat."
+    }
+  },
+  "services": {
+    "assign_account": {
+      "name": "Tilldela plattan ett konto",
+      "description": "Byter en Paddock-platta som är inloggad med en administratörstoken till en användare utan administratörsrättigheter. Plattan byter själv inom 10 minuter; ta sedan bort dess gamla token i din profil.",
+      "fields": {
+        "user": {
+          "name": "Användare",
+          "description": "Namn på en Home Assistant-användare utan administratörsrättigheter."
+        }
+      }
+    }
+  }
+}
