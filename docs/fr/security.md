@@ -11,6 +11,10 @@
   Elles ne peuvent agir que sur les appareils listés dans `paddock.yaml`, et peuvent fermer le portail mais jamais l'ouvrir.
 - **L'alarme** peut être armée par tout écran connecté. La désarmer demande son code quand il y en a un ; seule
   l'empreinte du code est gardée dans Home Assistant, et ses réglages ne se changent que désarmée (voir [alarm.md](alarm.md)).
+- **Les notifications vers les iPhone de l'app Paddock** passent par le relais Paddock, chiffrées pour chaque
+  téléphone avec une clé que seuls le téléphone et votre Home Assistant ont : le relais et Apple voient le titre
+  « Paddock » et rien d'autre (voir [notifications.md](notifications.md#ce-que-voit-le-relais)). Tout écran
+  connecté peut choisir les téléphones prévenus.
 - **Le mot de passe** saisi dans l'écran de connexion de Paddock n'est envoyé qu'à votre Home Assistant et n'est
   jamais enregistré. Home Assistant crée en échange un jeton au nom de l'appareil (« Paddock · tablet · date »),
   de longue durée (10 ans), listé dans le profil du compte : **Sécurité → Jetons d'accès longue durée**.

@@ -30,7 +30,7 @@ Shared/                used by every target: sign-in (HALogin), REST calls, keyc
                        the shape of paddock.yaml (PaddockConfig), what the apps make of it (HomeConfig), icons (Symbols)
 Homation/Sources/      the iPhone app: HA (WebSocket client), Store (state of the home), Screens, Sheets, Components, App
 Widgets/               home-screen widgets (interactive buttons, car, doorbell)
-NotificationService/   adds the camera picture to a doorbell notification
+NotificationService/   decrypts a notification of the integration (Shared/PushPhone.swift) and adds the camera picture
 Desk/                  Apple TV and Mac apps on a common code (Desk/Common)
 scripts/mock_ha.py     a pretend Home Assistant with the example home (`pip install websockets`);
                        MOCK_HOME=none|nofile|invalid|broken|small for the other cases

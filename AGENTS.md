@@ -54,8 +54,10 @@ apps/desktop/                Tauri shell (Rust): a window around the tablet buil
 custom_components/paddock/   Home Assistant integration (Python): serves paddock.yaml to signed-in devices,
                              the paddock.assign_account service, the automations (schedules and modes) and the alarm:
                              automations_model.py = the rules (no Home Assistant import), automations.py = storage, timers, websocket;
-                             alarm_model.py and alarm.py, cut the same way
+                             alarm_model.py and alarm.py, cut the same way; the phones: push.py (iPhones of the
+                             Paddock app, through the relay), notices_model.py and notices.py (doorbell, person, gate, battery)
 tests/                       tests of the integration inside a test Home Assistant (pytest)
+server/push-relay/           the push relay (Cloudflare Worker, one file): Apple's key, encrypted notifications to iPhones
 server/plex-info/            optional service (Python, Docker): read-only view of a Plex library for the Films screen
 tools/                       discover.ts, config-check.ts, config-export.ts, check-private.ts, deploy.sh
 docs/en, docs/fr             user documentation, same pages in both languages
@@ -165,6 +167,20 @@ The step-by-step version is the skill `.claude/skills/paddock-develop/SKILL.md`.
   never leaves Home Assistant: only a salted hash is kept, and no command returns it. What can weaken an armed alarm
   (its settings) is refused until it is disarmed. It arms by itself only when every person of `paddock.yaml` is
   known to be outside the chosen zone (`whereabouts`, `may_arm`): someone Home Assistant cannot place may be at home.
+- **Notifications to phones** (users' guide: `docs/en/notifications.md`). One way out for all of them,
+  `async_tell` in `push.py`: a phone is a `mobile_app_…` service (the Home Assistant app) or `paddock_<id>` (an iPhone
+  of the Paddock app). Such an iPhone registers itself (`paddock/push/register`: the relay's device and key, and its
+  own AES-256 key); `seal` encrypts every notification for it, the relay (`server/push-relay/worker.js`) passes an
+  opaque blob to Apple, the app's Notification Service Extension (`PushPhone.open`) decrypts it and adds the camera
+  picture. A payload has the shape of a `notify.mobile_app_…` call (`title`, `message`, `data.tag`, `data.push`
+  interruption level, `data.camera` / `data.entity_id`); the same one goes to both kinds of phone.
+  A new kind of notification: its words in `MESSAGES` of `notices_model.py` (every language, same blanks), its key in
+  `KINDS`, what in `paddock.yaml` allows it (`available`), what it listens to in `notices.py` (a kind that can repeat
+  gets a quiet time), the tablet's `notices.kind.<kind>` in every locale, `PaddockNotices.kindName` in Swift, a line in
+  both `notifications.md` and `alarm.md`, and a test in `tests/test_notices.py`.
+  Limits: 30 an hour per phone in `async_tell` (the alarm's tag gets through), 20 a minute per phone in the relay.
+  Never in the repository, a log or a reply: the Apple key (`.p8`), `RELAY_SECRET`, a phone's `key` or `secret`.
+  The relay's secrets are Cloudflare **Secrets**, never plain variables (`npx wrangler secret put`).
 - Before finishing: `pnpm check:private && pnpm check:i18n && pnpm typecheck && pnpm test && pnpm build && pnpm config:check --example`, and `pytest` when the integration changed.
   An address in a document or a test is one of the examples listed at the top of `tools/check-private.ts`.
 

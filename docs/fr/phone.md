@@ -50,4 +50,5 @@ quand il la demande.
 ## Ce que ce n'est pas
 
 Une page web, pas une application native : pas de notifications, pas de widgets, pas de CarPlay. La sonnette ne
-sonne pas sur le téléphone quand Paddock est fermé.
+sonne pas sur le téléphone quand Paddock est fermé. Pour les notifications, utilisez l'app iPhone Paddock ou l'app
+Home Assistant : voir [notifications.md](notifications.md).

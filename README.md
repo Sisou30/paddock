@@ -66,6 +66,7 @@ checks it. Other assistants read [AGENTS.md](AGENTS.md), which explains the repo
 | What each screen needs | [modules.md](docs/en/modules.md) | [modules.md](docs/fr/modules.md) |
 | Schedules and modes | [automations.md](docs/en/automations.md) | [automations.md](docs/fr/automations.md) |
 | The alarm | [alarm.md](docs/en/alarm.md) | [alarm.md](docs/fr/alarm.md) |
+| Notifications on your phones | [notifications.md](docs/en/notifications.md) | [notifications.md](docs/fr/notifications.md) |
 | Setting up the tablet | [tablet.md](docs/en/tablet.md) | [tablet.md](docs/fr/tablet.md) |
 | On a phone | [phone.md](docs/en/phone.md) | [phone.md](docs/fr/phone.md) |
 | Accounts, security, access from outside | [security.md](docs/en/security.md) | [security.md](docs/fr/security.md) |

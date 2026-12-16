@@ -46,4 +46,5 @@ same address work at home and away. Give Paddock the address that works in both 
 ## What it is not
 
 A web page, not a native app: no notifications, no widgets, no CarPlay. The doorbell does not ring on the phone
-when Paddock is closed.
+when Paddock is closed. For notifications, use the Paddock iPhone app or the Home Assistant app: see
+[notifications.md](notifications.md).

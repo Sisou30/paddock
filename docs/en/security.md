@@ -11,6 +11,10 @@
   They can only act on the devices listed in `paddock.yaml`, and can close the gate but never open it.
 - **The alarm** can be armed by any signed-in screen. Disarming it takes its code when there is one; only a hash
   of the code is kept in Home Assistant, and its settings can only be changed while disarmed (see [alarm.md](alarm.md)).
+- **Notifications to iPhones of the Paddock app** go through the Paddock relay, encrypted on the way for each phone
+  with a key that only the phone and your Home Assistant have: the relay and Apple see the title "Paddock" and
+  nothing else (see [notifications.md](notifications.md#what-the-relay-sees)). Any signed-in screen can choose
+  which phones are told.
 - **The password** typed in Paddock's sign-in screen only goes to your Home Assistant and is never stored.
   In exchange Home Assistant creates a token in the name of the device ("Paddock · tablet · date"), long-lived
   (10 years), listed in the profile of the account: **Security → Long-lived access tokens**.
