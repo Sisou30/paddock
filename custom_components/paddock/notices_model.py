@@ -18,6 +18,8 @@ KINDS = ("doorbell", "person", "gate", "battery")
 DEFAULTS: dict[str, Any] = {"phones": [], "kinds": list(KINDS)}
 # a camera that keeps seeing someone tells the phones once in this time
 PERSON_QUIET_S = 600
+# a child pressing the doorbell again and again: one notification
+DOORBELL_QUIET_S = 30
 
 MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
     "fr": {

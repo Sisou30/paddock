@@ -89,3 +89,16 @@ test('a removed app: the integration is told to forget the phone', async () => {
   apple(500, 'InternalServerError')
   assert.equal((await call('/v1/send', { device: reg.device, key: reg.key, p: 'QUJD' })).status, 502)
 })
+
+test('a phone sent too much in a minute is refused, before Apple', async () => {
+  const { body: reg } = await call('/v1/register', { token: 'ef'.repeat(32) })
+  const seen = apple()
+  for (let i = 0; i < 20; i++) assert.equal((await call('/v1/send', { device: reg.device, key: reg.key, p: 'QUJD' })).status, 200)
+  const over = await call('/v1/send', { device: reg.device, key: reg.key, p: 'QUJD' })
+  assert.deepEqual([over.status, over.body], [429, { error: 'rate' }])
+  assert.equal(seen.length, 20)
+  // the counter of Cloudflare, when the Worker has it
+  const limited = { ...env, PHONE_LIMIT: { limit: async () => ({ success: false }) } }
+  const r = await worker.fetch(new Request('https://push.example/v1/send', { method: 'POST', body: JSON.stringify({ device: reg.device, key: reg.key, p: 'QUJD' }) }), limited)
+  assert.equal(r.status, 429)
+})

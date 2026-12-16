@@ -96,6 +96,15 @@ async def test_the_doorbell_and_someone_seen_once_in_a_while(hass: HomeAssistant
     hass.states.async_set("event.ring", "2026-12-01T10:05:00+00:00")
     await hass.async_block_till_done()
     assert len(phone) == 1
+    # rung again and again: once in 30 seconds
+    hass.states.async_set("event.ring", "2026-12-01T10:05:05+00:00")
+    await hass.async_block_till_done()
+    assert len(phone) == 1
+    await later(hass, freezer, seconds=31)
+    hass.states.async_set("event.ring", "2026-12-01T10:05:40+00:00")
+    await hass.async_block_till_done()
+    assert len(phone) == 2
+    phone.clear()
 
     hass.states.async_set("binary_sensor.front_person", "on")
     await hass.async_block_till_done()
@@ -103,12 +112,12 @@ async def test_the_doorbell_and_someone_seen_once_in_a_while(hass: HomeAssistant
     hass.states.async_set("binary_sensor.front_person", "off")
     hass.states.async_set("binary_sensor.front_person", "on")
     await hass.async_block_till_done()
-    assert len(phone) == 2   # quiet for a while
+    assert len(phone) == 1   # quiet for a while
     await later(hass, freezer, minutes=11)
     hass.states.async_set("binary_sensor.front_person", "off")
     hass.states.async_set("binary_sensor.front_person", "on")
     await hass.async_block_till_done()
-    assert len(phone) == 3
+    assert len(phone) == 2
 
 
 async def test_the_gate_left_open_and_a_battery_going_low(hass: HomeAssistant, hass_ws_client, home, freezer):
@@ -145,3 +154,21 @@ async def test_a_test_message(hass: HomeAssistant, hass_ws_client, home):
     await hass.async_block_till_done()
     assert phone[-1].data["message"].startswith("Les notifications de la maison")
     assert (await ask(client, "test", phones=["persistent_notification"]))["error"]["message"] == "notify"
+
+
+async def test_a_home_running_wild_tells_a_phone_30_times_an_hour_but_the_alarm_always(hass: HomeAssistant, hass_ws_client, home, freezer):
+    from custom_components.paddock.alarm_model import notification
+    from custom_components.paddock.push import async_tell
+
+    phone = async_mock_service(hass, "notify", PHONE)
+    for _ in range(35):
+        await async_tell(hass, [PHONE], notice("battery", "fr", name="x", n=5))
+    await hass.async_block_till_done()
+    assert len(phone) == 30
+    await async_tell(hass, [PHONE], notification("triggered", "fr", "Salon"))
+    await hass.async_block_till_done()
+    assert len(phone) == 31
+    await later(hass, freezer, minutes=61)
+    await async_tell(hass, [PHONE], notice("battery", "fr", name="x", n=5))
+    await hass.async_block_till_done()
+    assert len(phone) == 32

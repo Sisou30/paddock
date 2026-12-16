@@ -59,7 +59,9 @@ proposé :
 | **Portail resté ouvert** | une fois, quand il est ouvert depuis `alertAfterMinutes` | `home.gate` |
 | **Pile faible** | une fois, quand elle passe sous `batteryLow` | `home.alerts.batteries` |
 
-Sans téléphone choisi, rien n'est envoyé. Il faut la version 0.13.0 de l'intégration.
+Sans téléphone choisi, rien n'est envoyé. Un coup de sonnette répété dans les 30 secondes ne prévient qu'une fois.
+Si la maison s'emballe (une automatisation qui boucle, un capteur qui clignote), chaque téléphone reçoit au plus
+30 notifications par heure ; celles de l'alarme passent toujours. Il faut la version 0.13.0 de l'intégration.
 
 ## La zone
 

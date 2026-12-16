@@ -58,7 +58,9 @@ phones besides the alarm, even when the apps are closed. Only what `paddock.yaml
 | **Gate left open** | once, when it has been open for `alertAfterMinutes` | `home.gate` |
 | **Low battery** | once, when it goes under `batteryLow` | `home.alerts.batteries` |
 
-With no phone chosen, nothing is sent. It needs version 0.13.0 of the integration.
+With no phone chosen, nothing is sent. A doorbell rung again within 30 seconds tells once. If the home runs wild
+(an automation in a loop, a sensor that flickers), each phone gets at most 30 notifications an hour; the alarm's
+always get through. It needs version 0.13.0 of the integration.
 
 ## The zone
 

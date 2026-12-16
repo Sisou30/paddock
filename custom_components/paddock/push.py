@@ -162,10 +162,31 @@ def phones(hass: HomeAssistant) -> list[dict[str, str]]:
     return [*(push.notifiers() if push else []), *companion]
 
 
+# a home that runs wild (an automation in a loop, a sensor that flickers) tells each phone this much at most;
+# the alarm always gets through
+PER_PHONE_HOUR = 30
+
+
+def _over_limit(hass: HomeAssistant, service: str, payload: dict[str, Any]) -> bool:
+    if (payload.get("data") or {}).get("tag") == "paddock-alarm":
+        return False
+    sent: dict[str, list[float]] = hass.data.setdefault(DOMAIN, {}).setdefault("sent", {})
+    now = dt_util.utcnow().timestamp()
+    times = [t for t in sent.get(service, []) if now - t < 3600]
+    if len(times) >= PER_PHONE_HOUR:
+        sent[service] = times
+        return True
+    sent[service] = [*times, now]
+    return False
+
+
 async def async_tell(hass: HomeAssistant, services: list[str], payload: dict[str, Any]) -> None:
     """One notification to each phone chosen; one that does not answer never stops the others."""
     push = hass.data.get(DOMAIN, {}).get("push")
     for service in services:
+        if _over_limit(hass, service, payload):
+            _LOGGER.warning("Paddock told %s %s times in the last hour: not more until it calms down", service, PER_PHONE_HOUR)
+            continue
         try:
             if push is not None and push.has(service):
                 await push.async_send(service, payload)

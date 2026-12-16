@@ -20,13 +20,29 @@
  *   APNS_KEY_ID   text: the key's id (10 characters)
  *   APNS_TEAM_ID  text: the Apple team id
  *   APNS_TOPIC    text: the app's bundle id (how.pad.paddock)
- * Abuse: a rate-limiting rule of Cloudflare on push.<domain>/v1/* (Security › WAF), and the checks below.
+ * Abuse: a rate-limiting rule of Cloudflare on push.<domain>/v1/* (Security › WAF), the checks below, and a limit
+ * per phone: PER_PHONE notifications a minute. With the binding PHONE_LIMIT (wrangler.toml) it is Cloudflare's own
+ * counter; without it (code pasted in the dashboard), a counter of this Worker's instance, rougher but enough
+ * to stop a home that runs wild from eating the free plan's 100,000 requests a day of everyone.
  */
 
 const MAX_BODY = 6 * 1024 // a request: the blob plus a little
 const MAX_BLOB = 3 * 1024 // APNs takes 4 KB per notification
 const TOKEN = /^[0-9a-f]{64,200}$/
 const ENVS = { production: 'api.push.apple.com', sandbox: 'api.sandbox.push.apple.com' }
+const PER_PHONE = 20 // a minute
+
+/** false when this phone was sent too much in the last minute */
+const recent = new Map()
+async function allowed(env, device, now = Date.now()) {
+  if (env.PHONE_LIMIT) return (await env.PHONE_LIMIT.limit({ key: device })).success
+  const times = (recent.get(device) ?? []).filter((t) => now - t < 60e3)
+  if (times.length >= PER_PHONE) return false
+  times.push(now)
+  recent.set(device, times)
+  if (recent.size > 5000) recent.clear() // never grows without end
+  return true
+}
 
 export default {
   async fetch(request, env) {
@@ -81,6 +97,7 @@ async function send(body, env) {
   const [where, token] = device.split('.')
   if (!['s', 'p'].includes(where) || !TOKEN.test(token ?? '')) throw new Refused('device')
   if (!(await same(String(body.key ?? ''), await sign(env, device)))) throw new Refused('key', 403)
+  if (!(await allowed(env, device))) throw new Refused('rate', 429)
   const blob = String(body.p ?? '')
   if (!blob || blob.length > MAX_BLOB || !/^[A-Za-z0-9+/=_-]+$/.test(blob)) throw new Refused('payload')
   const urgent = body.urgent === true

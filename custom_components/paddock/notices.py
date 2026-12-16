@@ -21,7 +21,7 @@ from homeassistant.util import dt as dt_util
 from .alarm_model import notify_targets
 from .automations_model import Invalid
 from .const import DOMAIN
-from .notices_model import DEFAULTS, PERSON_QUIET_S, available, batteries, camera_name, clean, doorbell, gate, notice, person_sensors
+from .notices_model import DEFAULTS, DOORBELL_QUIET_S, PERSON_QUIET_S, available, batteries, camera_name, clean, doorbell, gate, notice, person_sensors
 from .push import async_tell, phones
 
 STORAGE_VERSION = 1
@@ -106,6 +106,10 @@ class Notices:
         # an event entity's state is the time of the last ring: a new time is a new ring
         if old is None or new is None or new.state in GONE or old.state in GONE or new.state == old.state:
             return
+        now = dt_util.utcnow()
+        if (quiet := self._quiet_until.get("doorbell")) and quiet > now:
+            return
+        self._quiet_until["doorbell"] = now + timedelta(seconds=DOORBELL_QUIET_S)
         _event, camera = doorbell(self._config) or (None, None)
         self._tell(notice("doorbell", self._config.get("locale"), camera))
 

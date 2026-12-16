@@ -38,5 +38,12 @@ Home Assistant (Paddock integration) ──► relay (Cloudflare) ──► Appl
 The Apple key needs *Apple Push Notifications service (APNs)*, team scoped, Sandbox & Production. Never put it in
 the repository.
 
+## Limits
+Each phone gets at most 20 notifications a minute through the relay (`429 {"error":"rate"}` beyond), so that one
+home running wild cannot use up the free plan's 100,000 requests a day for everyone. Pasted in the dashboard, the
+Worker counts per instance (rough); deployed with `npx wrangler deploy` from this folder, it uses Cloudflare's own
+counter (`PHONE_LIMIT` in [`wrangler.toml`](wrangler.toml), which the dashboard cannot set). The integration itself
+tells each phone at most 30 times an hour, the alarm always.
+
 ## Tests
 `node --test server/push-relay/worker.test.mjs` — a made-up key and a pretend Apple.
