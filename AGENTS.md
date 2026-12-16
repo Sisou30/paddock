@@ -130,7 +130,8 @@ The step-by-step version is the skill `.claude/skills/paddock-develop/SKILL.md`.
   a language may need them where English does not ("{n} days"). A text you cannot translate well is still added, in your best
   attempt, and said in the pull request so a native speaker can check it.
 - **A new language** is a new `locales/<code>.json` (copy `en.json`), its code in `LOCALES` and its names in `locales.ts`,
-  the integration's `custom_components/paddock/translations/<code>.json`, and a line in both `configuration.md`.
+  the integration's `custom_components/paddock/translations/<code>.json`, the alarm's phone messages (`MESSAGES` in
+  `custom_components/paddock/alarm_model.py`), and a line in both `configuration.md`.
   A script that Manrope does not cover (it has Latin, Greek and Cyrillic) needs a system font stack in `packages/ui/src/styles.css`,
   as Chinese and Japanese have.
 - **Styling** uses the tokens (`var(--pd-…)`) and CSS Modules. No inline colours, no new font.

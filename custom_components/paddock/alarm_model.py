@@ -194,6 +194,14 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
         "test": ("Paddock", "警报通知将发送到这部手机。"),
         "trial": ("试运行", "静默试运行：不会响铃。"),
     },
+    "sv": {
+        "pending": ("Larm: upptäckt", "{sensor}. Det går igång om {n} s om ingen avlarmar det."),
+        "triggered": ("Larmet har gått", "{sensor}."),
+        "auto": ("Larmet är på", "Alla har gått: det larmade på sig självt."),
+        "auto_blocked": ("Larmet inte på", "Alla verkar ha gått, men någon kan inte lokaliseras."),
+        "test": ("Paddock", "Larmets aviseringar kommer till den här telefonen."),
+        "trial": ("Test", "Tyst test: inget ringer."),
+    },
     "ja": {
         "pending": ("アラーム：検知", "{sensor}。解除されなければ {n} 秒後に作動します。"),
         "triggered": ("アラーム作動", "{sensor}。"),
