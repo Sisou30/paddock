@@ -32,7 +32,6 @@ from .alarm_model import (
     clean,
     clear,
     notification,
-    notifier_name,
     notify_targets,
     detect,
     disarmed,
@@ -43,6 +42,7 @@ from .alarm_model import (
 )
 from .automations_model import Invalid, allowed_sensors, enabled, people, sensor_event
 from .const import DOMAIN
+from .push import async_tell, phones
 
 _LOGGER = logging.getLogger(__name__)
 STORAGE_VERSION = 1
@@ -116,12 +116,8 @@ class Alarm:
         }
 
     def notifiers(self) -> list[dict[str, str]]:
-        """The phones of the Home Assistant app that can be told (its `notify.mobile_app_…` services)."""
-        services = self.hass.services.async_services().get("notify", {})
-        companion = [{"service": s, "name": notifier_name(s)} for s in sorted(services) if s.startswith("mobile_app_")]
-        # and the iPhones of the Paddock app, through the push relay
-        push = self.hass.data.get(DOMAIN, {}).get("push")
-        return [*(push.notifiers() if push else []), *companion]
+        """The phones that can be told: the Paddock app's iPhones, the Home Assistant app's phones."""
+        return phones(self.hass)
 
     # ---------- the phones ----------
 
@@ -139,17 +135,7 @@ class Alarm:
             name = str(state.attributes.get("friendly_name") or sensor)
         seconds = int(self.settings["entry"]) if what == "pending" else 0
         payload = clear() if what == "clear" else notification(what, config.get("locale"), name, seconds, bool(self.settings["silent"]))
-        push = self.hass.data.get(DOMAIN, {}).get("push")
-        for service in targets:
-            try:
-                if push is not None and push.has(service):
-                    await push.async_send(service, payload)
-                    continue
-                if not self.hass.services.has_service("notify", service):
-                    continue
-                await self.hass.services.async_call("notify", service, payload, blocking=False)
-            except Exception as err:  # noqa: BLE001 - a phone gone must not stop the others
-                _LOGGER.warning("The alarm could not tell %s: %s", service, err)
+        await async_tell(self.hass, targets, payload)
 
     async def async_test_notify(self, targets: Any) -> None:
         """A test message to phones chosen on a screen, before saving them."""

@@ -652,8 +652,8 @@
   "alarm.edit.zoneHint": "Dopóki ktoś jest w strefie, alarm nie uzbraja się sam. Strefy rysuje się w Home Assistant: Ustawienia → Strefy.",
   "alarm.edit.ignoreUntracked": "Pomiń osoby, których nie można zlokalizować",
   "alarm.edit.notify": "Powiadamiaj te telefony",
-  "alarm.edit.notifyHint": "Przez aplikację Home Assistant: wykrycie, alarm i samodzielne uzbrojenie. Na iPhonie pilne alerty przechodzą nawet w trybie skupienia.",
-  "alarm.edit.notifyNone": "Brak telefonu: zainstaluj aplikację Home Assistant i połącz ją z tym domem.",
+  "alarm.edit.notifyHint": "Wykrycie, alarm i samoczynne uzbrojenie. Na iPhonie pilne alerty przechodzą nawet przez tryb skupienia.",
+  "alarm.edit.notifyNone": "Brak telefonu: zezwól na powiadomienia Paddock na iPhonie albo zainstaluj aplikację Home Assistant i połącz ją z tym domem.",
   "alarm.edit.notifyTest": "Wyślij próbę",
   "alarm.edit.notifySent": "Próba wysłana",
   "alarm.edit.notifyGone": "Telefon usunięty",
@@ -898,5 +898,16 @@
   "setup.refused.token": "Home Assistant nie mógł utworzyć tokenu tego urządzenia. Spróbuj ponownie albo użyj tokenu dostępu.",
   "setup.elsewhere.desktop": "To konto loguje się w sposób, którego ten ekran nie zna. Użyj tokenu dostępu.",
   "setup.invalidAuth": "Dostęp tego urządzenia został odrzucony (token usunięty lub wygasł). Zaloguj się ponownie.",
-  "setup.unreachable": "Nie można połączyć się z Home Assistant pod tym adresem."
+  "setup.unreachable": "Nie można połączyć się z Home Assistant pod tym adresem.",
+  "notices.button": "Powiadomienia",
+  "notices.title": "Powiadomienia z domu",
+  "notices.kinds": "Powiadamiaj o",
+  "notices.kindsNone": "paddock.yaml nie wskazuje dzwonka, kamery wykrywającej osoby, bramy ani baterii do pilnowania.",
+  "notices.kindsHint": "Powiadomienia alarmu są w jego ustawieniach.",
+  "notices.phonesHint": "iPhone'y z aplikacją Paddock i telefony z aplikacją Home Assistant. Wiadomości są w języku paddock.yaml.",
+  "notices.unsupported": "Potrzebna jest wersja 0.13.0 integracji Paddock w Home Assistant.",
+  "notices.kind.doorbell": "Ktoś dzwoni",
+  "notices.kind.person": "Kamera widzi kogoś",
+  "notices.kind.gate": "Brama pozostawiona otwarta",
+  "notices.kind.battery": "Słaba bateria"
 }

@@ -604,8 +604,8 @@
   "alarm.edit.zoneHint": "Mientras haya alguien en la zona, la alarma no se activa sola. Las zonas se dibujan en Home Assistant: Ajustes → Zonas.",
   "alarm.edit.ignoreUntracked": "Ignorar a quien no se puede localizar",
   "alarm.edit.notify": "Avisar a estos teléfonos",
-  "alarm.edit.notifyHint": "Con la app de Home Assistant: una detección, la alarma y cuando se arma sola. En iPhone, las alertas urgentes pasan incluso en modo Concentración.",
-  "alarm.edit.notifyNone": "Ningún teléfono: instala la app de Home Assistant y conéctala a esta casa.",
+  "alarm.edit.notifyHint": "Una detección, la alarma, y cuando se arma sola. En iPhone, las alertas urgentes pasan incluso con un modo de concentración.",
+  "alarm.edit.notifyNone": "Ningún teléfono: permite las notificaciones de Paddock en un iPhone, o instala la app Home Assistant y conéctala a esta casa.",
   "alarm.edit.notifyTest": "Enviar una prueba",
   "alarm.edit.notifySent": "Prueba enviada",
   "alarm.edit.notifyGone": "Teléfono eliminado",
@@ -837,5 +837,16 @@
   "setup.refused.token": "Home Assistant no ha podido crear el token de este aparato. Vuelve a intentarlo o usa un token de acceso.",
   "setup.elsewhere.desktop": "Esta cuenta inicia sesión de una forma que esta pantalla no conoce. Usa un token de acceso.",
   "setup.invalidAuth": "Se ha rechazado el acceso de este aparato (token eliminado o caducado). Vuelve a iniciar sesión.",
-  "setup.unreachable": "No se puede contactar con Home Assistant en esta dirección."
+  "setup.unreachable": "No se puede contactar con Home Assistant en esta dirección.",
+  "notices.button": "Notificaciones",
+  "notices.title": "Notificaciones de la casa",
+  "notices.kinds": "Avisar de",
+  "notices.kindsNone": "paddock.yaml no indica timbre, ni cámara que detecte personas, ni portón, ni pila que vigilar.",
+  "notices.kindsHint": "Las de la alarma están en sus ajustes.",
+  "notices.phonesHint": "Los iPhone de la app Paddock y los teléfonos de la app Home Assistant. Los mensajes están en el idioma de paddock.yaml.",
+  "notices.unsupported": "Hace falta la versión 0.13.0 de la integración Paddock en Home Assistant.",
+  "notices.kind.doorbell": "Llaman al timbre",
+  "notices.kind.person": "Una cámara ve a alguien",
+  "notices.kind.gate": "Portón abierto",
+  "notices.kind.battery": "Pila baja"
 }

@@ -601,8 +601,8 @@
   "alarm.edit.zoneHint": "Medan någon är i zonen larmas det inte på av sig självt. En zon ritas i Home Assistant: Inställningar → Zoner.",
   "alarm.edit.ignoreUntracked": "Ignorera personer som inte kan lokaliseras",
   "alarm.edit.notify": "Meddela de här telefonerna",
-  "alarm.edit.notifyHint": "Via Home Assistant-appen: en detektering, larmet och när det larmas på av sig självt. På en iPhone kommer brådskande aviseringar igenom ett fokusläge.",
-  "alarm.edit.notifyNone": "Ingen telefon: installera Home Assistant-appen och anslut den till det här hemmet.",
+  "alarm.edit.notifyHint": "En detektering, larmet och när det larmar på av sig självt. På iPhone kommer brådskande aviseringar fram även i fokusläge.",
+  "alarm.edit.notifyNone": "Ingen telefon: tillåt Paddocks aviseringar på en iPhone, eller installera Home Assistant-appen och anslut den till hemmet.",
   "alarm.edit.notifyTest": "Skicka ett test",
   "alarm.edit.notifySent": "Test skickat",
   "alarm.edit.notifyGone": "Telefonen borttagen",
@@ -834,5 +834,16 @@
   "setup.refused.token": "Home Assistant kunde inte skapa en token för den här enheten. Försök igen, eller använd en åtkomsttoken.",
   "setup.elsewhere.desktop": "Det här kontot loggar in på ett sätt som den här skärmen inte känner till. Använd en åtkomsttoken.",
   "setup.invalidAuth": "Den här enhetens åtkomst nekades (token borttagen eller utgången). Logga in igen.",
-  "setup.unreachable": "Når inte Home Assistant på den här adressen."
+  "setup.unreachable": "Når inte Home Assistant på den här adressen.",
+  "notices.button": "Aviseringar",
+  "notices.title": "Hemmets aviseringar",
+  "notices.kinds": "Meddela om",
+  "notices.kindsNone": "paddock.yaml anger ingen dörrklocka, ingen kamera som ser personer, ingen grind och inget batteri att bevaka.",
+  "notices.kindsHint": "Larmets finns i dess egna inställningar.",
+  "notices.phonesHint": "iPhone med Paddock-appen och telefoner med Home Assistant-appen. Meddelandena är på språket i paddock.yaml.",
+  "notices.unsupported": "Det kräver version 0.13.0 av Paddock-integrationen i Home Assistant.",
+  "notices.kind.doorbell": "Någon ringer på",
+  "notices.kind.person": "En kamera ser någon",
+  "notices.kind.gate": "Grinden står öppen",
+  "notices.kind.battery": "Lågt batteri"
 }

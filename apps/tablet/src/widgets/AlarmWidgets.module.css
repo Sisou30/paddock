@@ -415,3 +415,9 @@
 :global([data-pd-layout='phone']) .bigButton {
   margin: 20px 0;
 }
+
+/* the two buttons of the alarm's header: notifications, settings */
+.headerButtons {
+  display: flex;
+  gap: 8px;
+}

@@ -19,6 +19,11 @@ struct AlarmSection: View {
         if store.alarmStatus != .loading {
             VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "Alarme") {
+                    // the home's other notifications (doorbell, gate…): next to the alarm's, the same phones
+                    Button { store.noticesOpen = true } label: {
+                        Image(systemName: "bell.badge").font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(pal.text).frame(width: 38, height: 38).background(pal.surface, in: Circle())
+                    }.buttonStyle(PressStyle()).accessibilityLabel("Notifications")
                     if store.alarm != nil {
                         Button { store.alarmSettingsOpen = true } label: {
                             HStack(spacing: 6) { Image(systemName: "slider.horizontal.3").font(.system(size: 12, weight: .bold)); Text("Réglages").font(.m(14, .bold)) }
@@ -348,14 +353,14 @@ struct AlarmSettingsSheet: View {
                         let gone = draft.notify.filter { s in !notifiers.contains { $0.service == s } }
                         label("Prévenir ces téléphones")
                         if notifiers.isEmpty && gone.isEmpty {
-                            hint("Aucun téléphone : installe l'application Home Assistant et connecte-la à cette maison.")
+                            hint("Aucun téléphone : autorise les notifications de Paddock sur un iPhone, ou installe l'application Home Assistant et connecte-la à cette maison.")
                         } else {
                             FlowLayout {
                                 ForEach(notifiers, id: \.service) { n in chip(n.name, chosen: draft.notify.contains(n.service)) { toggleNotify(n.service) } }
                                 ForEach(gone, id: \.self) { s in chip("Téléphone retiré", chosen: true) { toggleNotify(s) } }
                             }
                         }
-                        hint("Par l'application Home Assistant : une détection, l'alarme, et quand elle s'arme toute seule. Sur iPhone, les alertes urgentes passent même en mode Concentration.")
+                        hint("Les iPhone de l'app Paddock et les téléphones de l'app Home Assistant : une détection, l'alarme, et quand elle s'arme toute seule. Sur iPhone, les alertes urgentes passent même en mode Concentration.")
                         if !draft.notify.isEmpty {
                             FlowLayout {
                                 chip(tested ? "Essai envoyé" : "Envoyer un essai", chosen: tested) {

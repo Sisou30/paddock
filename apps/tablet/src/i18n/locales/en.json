@@ -601,8 +601,8 @@
   "alarm.edit.zoneHint": "While someone is in the zone, the alarm does not arm by itself. A zone is drawn in Home Assistant: Settings → Zones.",
   "alarm.edit.ignoreUntracked": "Ignore people who cannot be located",
   "alarm.edit.notify": "Tell these phones",
-  "alarm.edit.notifyHint": "Through the Home Assistant app: a detection, the alarm, and when it arms by itself. On an iPhone, urgent alerts get through a Focus.",
-  "alarm.edit.notifyNone": "No phone: install the Home Assistant app and connect it to this home.",
+  "alarm.edit.notifyHint": "A detection, the alarm, and when it arms by itself. On an iPhone, urgent alerts get through a Focus.",
+  "alarm.edit.notifyNone": "No phone: allow Paddock's notifications on an iPhone, or install the Home Assistant app and connect it to this home.",
   "alarm.edit.notifyTest": "Send a test",
   "alarm.edit.notifySent": "Test sent",
   "alarm.edit.notifyGone": "Phone removed",
@@ -834,5 +834,16 @@
   "setup.refused.token": "Home Assistant could not create the token of this device. Try again, or use an access token.",
   "setup.elsewhere.desktop": "This account signs in a way this screen does not know. Use an access token.",
   "setup.invalidAuth": "The access of this device was refused (token deleted or expired). Sign in again.",
-  "setup.unreachable": "Cannot reach Home Assistant at this address."
+  "setup.unreachable": "Cannot reach Home Assistant at this address.",
+  "notices.button": "Notifications",
+  "notices.title": "Home notifications",
+  "notices.kinds": "Tell about",
+  "notices.kindsNone": "paddock.yaml names no doorbell, no camera that sees people, no gate and no battery to watch.",
+  "notices.kindsHint": "The alarm's are in its own settings.",
+  "notices.phonesHint": "iPhones of the Paddock app and phones of the Home Assistant app. The messages are in the language of paddock.yaml.",
+  "notices.unsupported": "This needs version 0.13.0 of the Paddock integration in Home Assistant.",
+  "notices.kind.doorbell": "Someone rings",
+  "notices.kind.person": "A camera sees someone",
+  "notices.kind.gate": "Gate left open",
+  "notices.kind.battery": "Low battery"
 }

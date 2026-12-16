@@ -601,8 +601,8 @@
   "alarm.edit.zoneHint": "Solange jemand in der Zone ist, schaltet sich der Alarm nicht von selbst scharf. Zonen zeichnest du in Home Assistant: Einstellungen → Zonen.",
   "alarm.edit.ignoreUntracked": "Personen ohne Standort ignorieren",
   "alarm.edit.notify": "Diese Telefone benachrichtigen",
-  "alarm.edit.notifyHint": "Über die Home-Assistant-App: eine Erkennung, der Alarm und wenn er sich selbst scharf schaltet. Auf dem iPhone kommen dringende Meldungen auch durch einen Fokus.",
-  "alarm.edit.notifyNone": "Kein Telefon: Installiere die Home-Assistant-App und verbinde sie mit diesem Zuhause.",
+  "alarm.edit.notifyHint": "Eine Erkennung, der Alarm und wenn sie sich selbst scharf schaltet. Auf dem iPhone kommen dringende Meldungen auch durch einen Fokus.",
+  "alarm.edit.notifyNone": "Kein Telefon: Erlaube die Mitteilungen von Paddock auf einem iPhone oder installiere die Home-Assistant-App und verbinde sie mit diesem Haus.",
   "alarm.edit.notifyTest": "Test senden",
   "alarm.edit.notifySent": "Test gesendet",
   "alarm.edit.notifyGone": "Telefon entfernt",
@@ -834,5 +834,16 @@
   "setup.refused.token": "Home Assistant konnte das Token für dieses Gerät nicht erstellen. Versuche es erneut oder nutze ein Zugriffstoken.",
   "setup.elsewhere.desktop": "Dieses Konto meldet sich auf eine Weise an, die dieser Bildschirm nicht kennt. Nutze ein Zugriffstoken.",
   "setup.invalidAuth": "Der Zugriff dieses Geräts wurde abgelehnt (Token gelöscht oder abgelaufen). Melde dich erneut an.",
-  "setup.unreachable": "Home Assistant ist unter dieser Adresse nicht erreichbar."
+  "setup.unreachable": "Home Assistant ist unter dieser Adresse nicht erreichbar.",
+  "notices.button": "Benachrichtigungen",
+  "notices.title": "Benachrichtigungen des Hauses",
+  "notices.kinds": "Melden bei",
+  "notices.kindsNone": "paddock.yaml nennt weder Türklingel noch Kamera mit Personenerkennung, Tor oder Batterie.",
+  "notices.kindsHint": "Die der Alarmanlage stehen in ihren Einstellungen.",
+  "notices.phonesHint": "iPhones mit der Paddock-App und Telefone mit der Home-Assistant-App. Die Nachrichten sind in der Sprache von paddock.yaml.",
+  "notices.unsupported": "Dafür braucht es Version 0.13.0 der Paddock-Integration in Home Assistant.",
+  "notices.kind.doorbell": "Es klingelt",
+  "notices.kind.person": "Eine Kamera sieht jemanden",
+  "notices.kind.gate": "Tor offen geblieben",
+  "notices.kind.battery": "Batterie schwach"
 }

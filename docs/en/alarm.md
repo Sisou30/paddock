@@ -46,6 +46,20 @@ gives it to its Home Assistant only: every notification is encrypted for it befo
 nor Apple can read it. They only see the title "Paddock". An alert is not taken back from these iPhones on
 disarming: the next one replaces it.
 
+## The home's other notifications
+
+Next to **Settings**, the **Notifications** button (a bell on the iPhone) sets what Home Assistant tells the same
+phones besides the alarm, even when the apps are closed. Only what `paddock.yaml` names is offered:
+
+| Notification | When | What allows it |
+|---|---|---|
+| **Someone rings** | at each ring, with the camera's picture | `cameras.doorbell` |
+| **A camera sees someone** | at most once every 10 minutes per camera | a camera's `person` sensor, or `home.alerts.people` |
+| **Gate left open** | once, when it has been open for `alertAfterMinutes` | `home.gate` |
+| **Low battery** | once, when it goes under `batteryLow` | `home.alerts.batteries` |
+
+With no phone chosen, nothing is sent. It needs version 0.13.0 of the integration.
+
 ## The zone
 
 With automatic arming, you choose a **zone of Home Assistant**, the one drawn on its map (**Settings → Zones**;

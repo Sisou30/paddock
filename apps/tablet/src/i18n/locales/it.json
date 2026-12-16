@@ -604,8 +604,8 @@
   "alarm.edit.zoneHint": "Finché qualcuno è nella zona, l'allarme non si inserisce da solo. Le zone si disegnano in Home Assistant: Impostazioni → Zone.",
   "alarm.edit.ignoreUntracked": "Ignora chi non può essere localizzato",
   "alarm.edit.notify": "Avvisa questi telefoni",
-  "alarm.edit.notifyHint": "Con l'app Home Assistant: un rilevamento, l'allarme e quando si inserisce da solo. Su iPhone gli avvisi urgenti passano anche con una Full immersion.",
-  "alarm.edit.notifyNone": "Nessun telefono: installa l'app Home Assistant e collegala a questa casa.",
+  "alarm.edit.notifyHint": "Un rilevamento, l'allarme, e quando si attiva da solo. Su iPhone, gli avvisi urgenti passano anche con una modalità Full immersion.",
+  "alarm.edit.notifyNone": "Nessun telefono: consenti le notifiche di Paddock su un iPhone, oppure installa l'app Home Assistant e collegala a questa casa.",
   "alarm.edit.notifyTest": "Invia una prova",
   "alarm.edit.notifySent": "Prova inviata",
   "alarm.edit.notifyGone": "Telefono rimosso",
@@ -837,5 +837,16 @@
   "setup.refused.token": "Home Assistant non è riuscito a creare il token di questo dispositivo. Riprova o usa un token di accesso.",
   "setup.elsewhere.desktop": "Questo account accede in un modo che questa schermata non conosce. Usa un token di accesso.",
   "setup.invalidAuth": "L'accesso di questo dispositivo è stato rifiutato (token eliminato o scaduto). Accedi di nuovo.",
-  "setup.unreachable": "Impossibile raggiungere Home Assistant a questo indirizzo."
+  "setup.unreachable": "Impossibile raggiungere Home Assistant a questo indirizzo.",
+  "notices.button": "Notifiche",
+  "notices.title": "Notifiche della casa",
+  "notices.kinds": "Avvisa per",
+  "notices.kindsNone": "paddock.yaml non indica campanello, telecamera che rileva persone, cancello o batteria da controllare.",
+  "notices.kindsHint": "Quelle dell'allarme sono nelle sue impostazioni.",
+  "notices.phonesHint": "Gli iPhone con l'app Paddock e i telefoni con l'app Home Assistant. I messaggi sono nella lingua di paddock.yaml.",
+  "notices.unsupported": "Serve la versione 0.13.0 dell'integrazione Paddock in Home Assistant.",
+  "notices.kind.doorbell": "Suonano alla porta",
+  "notices.kind.person": "Una telecamera vede qualcuno",
+  "notices.kind.gate": "Cancello rimasto aperto",
+  "notices.kind.battery": "Batteria scarica"
 }

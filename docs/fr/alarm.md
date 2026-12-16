@@ -46,6 +46,21 @@ et ne la donne qu'à son Home Assistant : chaque notification est chiffrée pour
 ni Apple ne peuvent la lire. Ils ne voient que le titre « Paddock ». Une alerte retirée au désarmement n'est pas
 reprise sur ces iPhone : la suivante la remplace.
 
+## Les autres notifications de la maison
+
+À côté de **Réglages**, le bouton **Notifications** (une cloche sur l'iPhone) règle ce que Home Assistant dit aux
+mêmes téléphones en dehors de l'alarme, même quand les apps sont fermées. Seul ce que `paddock.yaml` nomme est
+proposé :
+
+| Notification | Quand | Ce qui la permet |
+|---|---|---|
+| **On sonne** | à chaque coup de sonnette, avec l'image de la caméra | `cameras.doorbell` |
+| **Une caméra voit quelqu'un** | au plus une fois toutes les 10 minutes par caméra | le capteur `person` d'une caméra, ou `home.alerts.people` |
+| **Portail resté ouvert** | une fois, quand il est ouvert depuis `alertAfterMinutes` | `home.gate` |
+| **Pile faible** | une fois, quand elle passe sous `batteryLow` | `home.alerts.batteries` |
+
+Sans téléphone choisi, rien n'est envoyé. Il faut la version 0.13.0 de l'intégration.
+
 ## La zone
 
 Avec l'armement automatique, on choisit une **zone de Home Assistant**, celle dessinée sur sa carte

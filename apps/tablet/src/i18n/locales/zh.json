@@ -577,8 +577,8 @@
   "alarm.edit.zoneHint": "只要有人在区域内，报警就不会自动布防。区域在 Home Assistant 中绘制：设置 → 区域。",
   "alarm.edit.ignoreUntracked": "忽略无法定位的人",
   "alarm.edit.notify": "通知这些手机",
-  "alarm.edit.notifyHint": "通过 Home Assistant 应用：检测到动静、警报触发，以及自动布防时。iPhone 上的紧急通知在专注模式下也会送达。",
-  "alarm.edit.notifyNone": "没有手机：请安装 Home Assistant 应用并连接到这个家。",
+  "alarm.edit.notifyHint": "检测、警报，以及自动布防时。在 iPhone 上，紧急提醒即使在专注模式下也会送达。",
+  "alarm.edit.notifyNone": "没有手机：在 iPhone 上允许 Paddock 的通知，或安装 Home Assistant 应用并连接到这个家。",
   "alarm.edit.notifyTest": "发送测试",
   "alarm.edit.notifySent": "测试已发送",
   "alarm.edit.notifyGone": "手机已移除",
@@ -798,5 +798,16 @@
   "setup.refused.token": "Home Assistant 无法为此设备创建令牌。请重试，或使用访问令牌。",
   "setup.elsewhere.desktop": "此账户的登录方式本页面不支持。请使用访问令牌。",
   "setup.invalidAuth": "此设备的访问被拒绝（令牌已删除或已过期）。请重新登录。",
-  "setup.unreachable": "无法通过此地址连接 Home Assistant。"
+  "setup.unreachable": "无法通过此地址连接 Home Assistant。",
+  "notices.button": "通知",
+  "notices.title": "家庭通知",
+  "notices.kinds": "通知事项",
+  "notices.kindsNone": "paddock.yaml 中没有门铃、能识别人的摄像头、大门或需要监控的电池。",
+  "notices.kindsHint": "警报的通知在它自己的设置中。",
+  "notices.phonesHint": "装有 Paddock 应用的 iPhone 和装有 Home Assistant 应用的手机。消息使用 paddock.yaml 的语言。",
+  "notices.unsupported": "需要 Home Assistant 中 Paddock 集成的 0.13.0 版本。",
+  "notices.kind.doorbell": "有人按门铃",
+  "notices.kind.person": "摄像头看到有人",
+  "notices.kind.gate": "大门未关",
+  "notices.kind.battery": "电量低"
 }

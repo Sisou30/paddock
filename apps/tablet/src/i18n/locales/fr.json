@@ -604,8 +604,8 @@
   "alarm.edit.zoneHint": "Tant qu’une personne est dans la zone, l’alarme ne s’arme pas toute seule. Une zone se dessine dans Home Assistant : Paramètres → Zones.",
   "alarm.edit.ignoreUntracked": "Ignorer les personnes non localisées",
   "alarm.edit.notify": "Prévenir ces téléphones",
-  "alarm.edit.notifyHint": "Par l'application Home Assistant : une détection, l'alarme, et quand elle s'arme toute seule. Sur iPhone, les alertes urgentes passent même en mode Concentration.",
-  "alarm.edit.notifyNone": "Aucun téléphone : installe l'application Home Assistant et connecte-la à cette maison.",
+  "alarm.edit.notifyHint": "Une détection, l'alarme, et quand elle s'arme toute seule. Sur iPhone, les alertes urgentes passent même en mode Concentration.",
+  "alarm.edit.notifyNone": "Aucun téléphone : autorise les notifications de Paddock sur un iPhone, ou installe l'application Home Assistant et connecte-la à cette maison.",
   "alarm.edit.notifyTest": "Envoyer un essai",
   "alarm.edit.notifySent": "Essai envoyé",
   "alarm.edit.notifyGone": "Téléphone retiré",
@@ -837,5 +837,16 @@
   "setup.refused.token": "Home Assistant n'a pas pu créer le jeton de cet appareil. Réessaie, ou utilise un jeton d'accès.",
   "setup.elsewhere.desktop": "Ce compte se connecte d'une façon que cet écran ne connaît pas. Utilise un jeton d'accès.",
   "setup.invalidAuth": "L'accès de cet appareil a été refusé (jeton supprimé ou expiré). Reconnecte-toi.",
-  "setup.unreachable": "Impossible de joindre Home Assistant à cette adresse."
+  "setup.unreachable": "Impossible de joindre Home Assistant à cette adresse.",
+  "notices.button": "Notifications",
+  "notices.title": "Notifications de la maison",
+  "notices.kinds": "Prévenir pour",
+  "notices.kindsNone": "paddock.yaml ne nomme ni sonnette, ni caméra qui détecte les personnes, ni portail, ni pile à surveiller.",
+  "notices.kindsHint": "Celles de l'alarme sont dans ses réglages.",
+  "notices.phonesHint": "Les iPhone de l'app Paddock et les téléphones de l'app Home Assistant. Les messages sont dans la langue de paddock.yaml.",
+  "notices.unsupported": "Il faut la version 0.13.0 de l'intégration Paddock dans Home Assistant.",
+  "notices.kind.doorbell": "On sonne",
+  "notices.kind.person": "Une caméra voit quelqu'un",
+  "notices.kind.gate": "Portail resté ouvert",
+  "notices.kind.battery": "Pile faible"
 }

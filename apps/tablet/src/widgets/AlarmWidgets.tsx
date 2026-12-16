@@ -23,6 +23,7 @@ import { formatShortDate, formatTime, t } from '../i18n'
 import { useHass } from '../stores/hass.store'
 import { armAlarm, closeAlarmSettings, closeDisarm, disarmAlarm, dismissAlert, openAlarmSettings, openDisarm, saveAlarm, setAlarmCode, testAlarmNotify, useAlarm } from '../stores/alarm.store'
 import { automationSensorList, sensorName } from './automationTexts'
+import { openNotices } from '../stores/notices.store'
 import styles from './AlarmWidgets.module.css'
 
 /** The clock, twice a second while a delay is counted down. */
@@ -130,12 +131,19 @@ export function AlarmSection({ className, headerClass, titleClass, buttonClass }
     <section className={className}>
       <header className={headerClass}>
         <span className={titleClass}>{t('alarm.title')}</span>
-        {alarm && (
-          <button className={buttonClass} onClick={openAlarmSettings}>
-            <Icon name="tune" size={22} />
-            {t('alarm.settings')}
+        <span className={styles.headerButtons}>
+          {/* the home's other notifications (doorbell, gate…): next to the alarm's, same phones */}
+          <button className={buttonClass} onClick={openNotices}>
+            <Icon name="notifications" size={22} />
+            {t('notices.button')}
           </button>
-        )}
+          {alarm && (
+            <button className={buttonClass} onClick={openAlarmSettings}>
+              <Icon name="tune" size={22} />
+              {t('alarm.settings')}
+            </button>
+          )}
+        </span>
       </header>
       <AlarmCard {...card} />
     </section>

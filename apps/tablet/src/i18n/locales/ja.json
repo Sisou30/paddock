@@ -577,8 +577,8 @@
   "alarm.edit.zoneHint": "誰かがゾーン内にいる間は、自動で警戒しません。ゾーンは Home Assistant で描きます：設定 → ゾーン。",
   "alarm.edit.ignoreUntracked": "位置がわからない人を無視",
   "alarm.edit.notify": "これらの電話に通知",
-  "alarm.edit.notifyHint": "Home Assistant アプリで：検知、アラーム作動、自動警戒の開始を通知します。iPhone では緊急の通知は集中モード中でも届きます。",
-  "alarm.edit.notifyNone": "電話がありません：Home Assistant アプリをインストールしてこの家に接続してください。",
+  "alarm.edit.notifyHint": "検知、アラーム、自動で警戒になったとき。iPhone では緊急の通知は集中モード中でも届きます。",
+  "alarm.edit.notifyNone": "電話がありません：iPhone で Paddock の通知を許可するか、Home Assistant アプリをインストールしてこの家に接続してください。",
   "alarm.edit.notifyTest": "テストを送信",
   "alarm.edit.notifySent": "テストを送信しました",
   "alarm.edit.notifyGone": "削除された電話",
@@ -798,5 +798,16 @@
   "setup.refused.token": "Home Assistant がこの機器のトークンを作成できませんでした。もう一度試すか、アクセストークンを使ってください。",
   "setup.elsewhere.desktop": "このアカウントは、この画面が対応していない方法でサインインします。アクセストークンを使ってください。",
   "setup.invalidAuth": "この機器のアクセスが拒否されました（トークンが削除されたか期限切れです）。もう一度サインインしてください。",
-  "setup.unreachable": "このアドレスで Home Assistant に接続できません。"
+  "setup.unreachable": "このアドレスで Home Assistant に接続できません。",
+  "notices.button": "通知",
+  "notices.title": "家の通知",
+  "notices.kinds": "通知する内容",
+  "notices.kindsNone": "paddock.yaml にドアベル、人を検知するカメラ、ゲート、監視する電池がありません。",
+  "notices.kindsHint": "アラームの通知はアラームの設定にあります。",
+  "notices.phonesHint": "Paddock アプリの iPhone と Home Assistant アプリの電話。メッセージは paddock.yaml の言語です。",
+  "notices.unsupported": "Home Assistant の Paddock 連携 0.13.0 が必要です。",
+  "notices.kind.doorbell": "ドアベルが鳴った",
+  "notices.kind.person": "カメラが人を検知",
+  "notices.kind.gate": "ゲートが開いたまま",
+  "notices.kind.battery": "電池残量低下"
 }

@@ -147,7 +147,7 @@ struct RootView: View {
             .onChange(of: store.alarm?.since) { _, _ in
                 // ce qui était ouvert se ferme : l'alerte doit être vue
                 guard let alarm = store.alarm, alarm.asksForCode else { return }
-                sheet = nil; store.autoEditing = nil; store.alarmSettingsOpen = false; store.alarmDisarming = false; store.liveCamera = nil
+                sheet = nil; store.autoEditing = nil; store.alarmSettingsOpen = false; store.noticesOpen = false; store.alarmDisarming = false; store.liveCamera = nil
             }
             .environment(\.pal, pal)
             .preferredColorScheme(pal.isDark ? .dark : .light)
@@ -176,6 +176,10 @@ struct RootView: View {
                     .presentationDetents([.large])
                     .presentationBackground(pal.bg)
                     .presentationCornerRadius(32)
+            }
+            .sheet(isPresented: Binding(get: { store.noticesOpen }, set: { store.noticesOpen = $0 })) {
+                NoticesSheet().environment(\.pal, pal).environment(store)
+                    .presentationDetents([.large]).presentationBackground(pal.bg).presentationCornerRadius(32)
             }
             // les réglages de l'alarme, et le clavier pour la désarmer depuis sa carte
             .sheet(isPresented: Binding(get: { store.alarmSettingsOpen && store.alarm != nil }, set: { store.alarmSettingsOpen = $0 })) {

@@ -127,6 +127,7 @@ final class HomeStore {
     // l'alarme de la maison, tenue par l'intégration Paddock
     var alarm: PaddockAlarm?
     var alarmStatus: AutoStatus = .loading
+    var noticesOpen = false          // les autres notifications de la maison (sonnette, portail…)
     var alarmSettingsOpen = false    // ses réglages, par-dessus l'app
     var alarmDisarming = false       // le clavier pour désarmer, ouvert depuis sa carte
     var alarmDismissed: String?      // `since` de l'alerte fermée : elle reste fermée jusqu'au prochain état

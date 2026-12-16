@@ -149,6 +149,32 @@ class Push:
             _LOGGER.warning("The push relay did not take the notification for %s: %s", phone["name"], result)
 
 
+# ---------- telling phones (the alarm, the other notifications) ----------
+
+
+def phones(hass: HomeAssistant) -> list[dict[str, str]]:
+    """Every phone that can be told: the Paddock app's iPhones, then the Home Assistant app's phones."""
+    from .alarm_model import notifier_name  # noqa: PLC0415 - alarm_model imports nothing of this module, but keeps it light
+
+    services = hass.services.async_services().get("notify", {})
+    companion = [{"service": s, "name": notifier_name(s)} for s in sorted(services) if s.startswith("mobile_app_")]
+    push = hass.data.get(DOMAIN, {}).get("push")
+    return [*(push.notifiers() if push else []), *companion]
+
+
+async def async_tell(hass: HomeAssistant, services: list[str], payload: dict[str, Any]) -> None:
+    """One notification to each phone chosen; one that does not answer never stops the others."""
+    push = hass.data.get(DOMAIN, {}).get("push")
+    for service in services:
+        try:
+            if push is not None and push.has(service):
+                await push.async_send(service, payload)
+            elif hass.services.has_service("notify", service):
+                await hass.services.async_call("notify", service, payload, blocking=False)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Paddock could not tell %s: %s", service, err)
+
+
 # ---------- websocket commands ----------
 
 

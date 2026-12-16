@@ -647,8 +647,8 @@
   "alarm.edit.zoneHint": "Пока кто-то в зоне, сигнализация сама не встаёт на охрану. Зоны рисуются в Home Assistant: Настройки → Зоны.",
   "alarm.edit.ignoreUntracked": "Не учитывать тех, кого нельзя определить",
   "alarm.edit.notify": "Оповещать эти телефоны",
-  "alarm.edit.notifyHint": "Через приложение Home Assistant: обнаружение, тревога и самостоятельная постановка на охрану. На iPhone срочные оповещения проходят даже в режиме фокусирования.",
-  "alarm.edit.notifyNone": "Нет телефонов: установите приложение Home Assistant и подключите его к этому дому.",
+  "alarm.edit.notifyHint": "Обнаружение, тревога и самопостановка на охрану. На iPhone срочные оповещения проходят даже в режиме фокусирования.",
+  "alarm.edit.notifyNone": "Нет телефонов: разрешите уведомления Paddock на iPhone или установите приложение Home Assistant и подключите его к этому дому.",
   "alarm.edit.notifyTest": "Отправить пробное",
   "alarm.edit.notifySent": "Пробное отправлено",
   "alarm.edit.notifyGone": "Телефон удалён",
@@ -893,5 +893,16 @@
   "setup.refused.token": "Home Assistant не смог создать токен для этого устройства. Попробуй ещё раз или используй токен доступа.",
   "setup.elsewhere.desktop": "Эта учётная запись входит способом, который этот экран не знает. Используй токен доступа.",
   "setup.invalidAuth": "Доступ этого устройства отклонён (токен удалён или истёк). Войди снова.",
-  "setup.unreachable": "Не удаётся связаться с Home Assistant по этому адресу."
+  "setup.unreachable": "Не удаётся связаться с Home Assistant по этому адресу.",
+  "notices.button": "Уведомления",
+  "notices.title": "Уведомления дома",
+  "notices.kinds": "Сообщать о",
+  "notices.kindsNone": "В paddock.yaml нет ни звонка, ни камеры, распознающей людей, ни ворот, ни батареи для наблюдения.",
+  "notices.kindsHint": "Уведомления сигнализации — в её настройках.",
+  "notices.phonesHint": "iPhone с приложением Paddock и телефоны с приложением Home Assistant. Сообщения на языке paddock.yaml.",
+  "notices.unsupported": "Нужна версия 0.13.0 интеграции Paddock в Home Assistant.",
+  "notices.kind.doorbell": "Звонят в дверь",
+  "notices.kind.person": "Камера видит человека",
+  "notices.kind.gate": "Ворота остались открыты",
+  "notices.kind.battery": "Батарея разряжена"
 }
