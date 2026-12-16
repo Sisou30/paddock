@@ -73,7 +73,8 @@ extension HomeStore {
         if demo { navEditable = true; return }
         do {
             try await client.subscribe(["type": "paddock/navigation/subscribe"]) { [weak self] event in
-                guard let self, let view = event as? [String: Any] else { return }
+                guard let self else { return }
+                let view = event
                 self.navPhone = view["phone"] as? [String]
                 self.navEditable = true
             }
