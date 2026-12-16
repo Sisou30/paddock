@@ -1,123 +1,43 @@
 import SwiftUI
 
-/// 5 onglets : les écrans voisins sont regroupés avec un sélecteur en haut (Maison, Loisirs).
-enum Tab: String, CaseIterable, Identifiable {
-    case home, house, cameras, leisure, energy
-    var id: String { rawValue }
-    var title: String {
-        switch self { case .home: "Accueil"; case .house: "Maison"; case .cameras: "Caméras"; case .leisure: "Loisirs"; case .energy: "Énergie" }
-    }
-    var symbol: String {
-        switch self { case .home: "house.fill"; case .house: "lightbulb.fill"; case .cameras: "video.fill"; case .leisure: "film.fill"; case .energy: "bolt.fill" }
-    }
-}
-enum HouseSection: String, CaseIterable { case lights, covers, cleaning, outdoor, autos
-    var label: String { switch self { case .lights: "Éclairage"; case .covers: "Volets"; case .cleaning: "Ménage"; case .outdoor: "Extérieur"; case .autos: "Auto" } } }
-enum EnergySection: String, CaseIterable { case energy, heating
-    var label: String { switch self { case .energy: "Énergie"; case .heating: "Chauffage" } } }
-enum LeisureSection: String, CaseIterable { case cinema, gaming, music
-    var label: String { switch self { case .cinema: "Cinéma"; case .gaming: "Jeux"; case .music: "Musique" } } }
-
-/// The screens this home has settings for. A group with nothing in it loses its tab.
-enum Screens {
-    static var house: [HouseSection] {
-        HouseSection.allCases.filter {
-            switch $0 {
-            case .lights: HomeConfig.hasLights
-            case .covers: HomeConfig.hasCovers
-            case .cleaning: HomeConfig.hasCleaning
-            case .outdoor: HomeConfig.hasOutdoor
-            case .autos: HomeConfig.automationsEnabled && HomeConfig.loaded
-            }
-        }
-    }
-    static var leisure: [LeisureSection] {
-        LeisureSection.allCases.filter {
-            switch $0 { case .cinema: HomeConfig.hasCinema; case .gaming: HomeConfig.hasGaming; case .music: HomeConfig.hasMusic }
-        }
-    }
-    static var energy: [EnergySection] {
-        EnergySection.allCases.filter { switch $0 { case .energy: HomeConfig.hasEnergy; case .heating: HomeConfig.hasHeating } }
-    }
-    static var tabs: [Tab] {
-        Tab.allCases.filter {
-            switch $0 {
-            case .home: true
-            case .house: !house.isEmpty
-            case .cameras: HomeConfig.hasCameras
-            case .leisure: !leisure.isEmpty
-            case .energy: !energy.isEmpty
-            }
-        }
-    }
-}
-
 enum Sheet: String, Identifiable { case weather, agenda, climate, pool, settings, people; var id: String { rawValue } }
 
 struct RootView: View {
     @Environment(HomeStore.self) private var store
-    @AppStorage("tab5") private var tab: Tab = .home
-    @AppStorage("house") private var house: HouseSection = .lights
-    @AppStorage("leisure") private var leisure: LeisureSection = .cinema
-    @AppStorage("energySection") private var energySection: EnergySection = .energy
+    /// the screen shown: one of the four tabs, or one opened from Plus
+    @AppStorage("screen") private var screen: Screen = .home
     @AppStorage("theme") private var theme: ThemeChoice = .dark
     @State private var sheet: Sheet?
 
-    // what is shown: the choice kept on the device, or the first screen this home has
-    private var shownTab: Tab { Screens.tabs.contains(tab) ? tab : .home }
-    private var shownHouse: HouseSection { Screens.house.contains(house) ? house : Screens.house.first ?? .lights }
-    private var shownLeisure: LeisureSection { Screens.leisure.contains(leisure) ? leisure : Screens.leisure.first ?? .cinema }
-    private var shownEnergy: EnergySection { Screens.energy.contains(energySection) ? energySection : Screens.energy.first ?? .energy }
+    // what is shown: the choice kept on the device, or Home when this home has no such screen
+    private var shown: Screen { Screen.available.contains(screen) ? screen : .home }
 
     var body: some View {
         TimelineView(.everyMinute) { ctx in
             let pal = theme.resolved(at: ctx.date)
-            let tab = shownTab, house = shownHouse, leisure = shownLeisure, energy = shownEnergy
+            let screen = shown
             ZStack(alignment: .bottom) {
                 pal.bg.ignoresSafeArea()
                 VStack(spacing: 0) {
                     // chauffage seul (sans énergie) : l'onglet porte son nom
-                    Header(tab: tab, title: tab == .energy && Screens.energy.count == 1 ? energy.label : tab.title, theme: $theme, now: ctx.date, sheet: $sheet)
-                    switch tab {
-                    case .house:
-                        if Screens.house.count > 1 {
-                            Segmented(items: Screens.house.map { ($0.rawValue, $0.label, nil) }, selection: Binding(get: { house.rawValue }, set: { if let v = HouseSection(rawValue: $0) { self.house = v } }))
-                                .padding(.horizontal, 16).padding(.bottom, 8)
-                        }
-                    case .leisure:
-                        if Screens.leisure.count > 1 {
-                            Segmented(items: Screens.leisure.map { ($0.rawValue, $0.label, nil) }, selection: Binding(get: { leisure.rawValue }, set: { if let v = LeisureSection(rawValue: $0) { self.leisure = v } }))
-                                .padding(.horizontal, 16).padding(.bottom, 8)
-                        }
-                    case .energy:
-                        if Screens.energy.count > 1 {
-                            Segmented(items: Screens.energy.map { ($0.rawValue, $0.label, nil) }, selection: Binding(get: { energy.rawValue }, set: { if let v = EnergySection(rawValue: $0) { self.energySection = v } }))
-                                .padding(.horizontal, 16).padding(.bottom, 8)
-                        }
-                    default: EmptyView()
-                    }
+                    Header(title: screen.title, theme: $theme, now: ctx.date, sheet: $sheet)
                     ScrollView {
                         Group {
                             if let blocker = store.blocker { FirstRun(blocker: blocker, sheet: $sheet) } else {
                             if store.demo { DemoBanner() } else if let warning = store.warning { StatusBanner(warning: warning, sheet: $sheet) }
-                            switch tab {
-                            case .home: HomeScreen(sheet: $sheet, tab: $tab)
-                            case .house:
-                                switch house {
-                                case .lights: LightsScreen()
-                                case .covers: CoversScreen()
-                                case .cleaning: CleaningScreen()
-                                case .outdoor: OutdoorScreen(sheet: $sheet)
-                                case .autos: AutomationsScreen()
-                                }
+                            switch screen {
+                            case .home: HomeScreen(sheet: $sheet, screen: $screen)
+                            case .lights: LightsScreen()
+                            case .covers: CoversScreen()
+                            case .cleaning: CleaningScreen()
+                            case .outdoor: OutdoorScreen(sheet: $sheet)
+                            case .automations: AutomationsScreen()
                             case .cameras: CamerasScreen()
-                            case .leisure:
-                                switch leisure {
-                                case .cinema: CinemaScreen()
-                                case .gaming: GamingScreen(sheet: $sheet)
-                                case .music: MusicScreen()
-                                }
-                            case .energy: if energy == .heating { HeatingScreen() } else { EnergyScreen() }
+                            case .cinema: CinemaScreen()
+                            case .gaming: GamingScreen(sheet: $sheet)
+                            case .music: MusicScreen()
+                            case .energy: EnergyScreen()
+                            case .heating: HeatingScreen()
                             }
                             }
                         }
@@ -127,7 +47,7 @@ struct RootView: View {
                     }
                     .scrollIndicators(.hidden)
                     .defaultScrollAnchor(UserDefaults.standard.bool(forKey: "scrollBottom") ? .bottom : UserDefaults.standard.bool(forKey: "scrollMiddle") ? .center : .top)
-                    .id("\(tab.rawValue)-\(house.rawValue)-\(leisure.rawValue)-\(energy.rawValue)")
+                    .id(screen.rawValue)
                 }
                 // fondu sous la barre d'onglets, jusqu'en bas de l'écran
                 VStack(spacing: 0) {
@@ -137,7 +57,7 @@ struct RootView: View {
                 }
                 .ignoresSafeArea(edges: .bottom)
                 .allowsHitTesting(false)
-                if store.blocker == nil { TabBar(tab: Binding(get: { tab }, set: { self.tab = $0 })) }
+                if store.blocker == nil { TabBar(screen: Binding(get: { screen }, set: { self.screen = $0 })) }
                 // une détection ou l'alarme : par-dessus tout, jusqu'à ce qu'on la masque ou la désarme
                 if let alarm = store.alarm, alarm.asksForCode, store.alarmDismissed != alarm.since {
                     AlarmAlert(alarm: alarm).transition(.opacity).zIndex(10)
@@ -177,6 +97,12 @@ struct RootView: View {
                     .presentationBackground(pal.bg)
                     .presentationCornerRadius(32)
             }
+            // Plus : les autres écrans, et le choix des quatre onglets
+            .sheet(isPresented: Binding(get: { store.plusOpen }, set: { store.plusOpen = $0 })) {
+                PlusSheet(screen: Binding(get: { screen }, set: { self.screen = $0 }))
+                    .environment(\.pal, pal).environment(store)
+                    .presentationDetents([.medium, .large]).presentationBackground(pal.bg).presentationCornerRadius(32)
+            }
             .sheet(isPresented: Binding(get: { store.noticesOpen }, set: { store.noticesOpen = $0 })) {
                 NoticesSheet().environment(\.pal, pal).environment(store)
                     .presentationDetents([.large]).presentationBackground(pal.bg).presentationCornerRadius(32)
@@ -207,6 +133,7 @@ struct RootView: View {
                         store.autoEditing = Int(which).flatMap { store.automations.indices.contains($0) ? store.automations[$0] : nil } ?? .new(mode: which == "mode")
                     }
                 }
+                if UserDefaults.standard.bool(forKey: "plus") { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.plusOpen = true } }
                 if UserDefaults.standard.bool(forKey: "alarmSettings") { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.alarmSettingsOpen = true } }
                 if let c = UserDefaults.standard.string(forKey: "live"), !c.isEmpty { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { store.liveCamera = c } }
                 #endif
@@ -224,7 +151,6 @@ struct RootView: View {
 struct Header: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
-    let tab: Tab
     var title: String
     @Binding var theme: ThemeChoice
     let now: Date
@@ -272,39 +198,49 @@ struct Header: View {
     }
 }
 
-/// Barre d'onglets : l'onglet actif s'élargit en pastille jaune avec son nom.
+/// Barre d'onglets : les quatre onglets du téléphone (paddock.yaml › navigation.phone), puis Plus ; l'onglet actif
+/// s'élargit en pastille jaune avec son nom. Un écran ouvert depuis Plus prend la cinquième place.
 struct TabBar: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
-    @Binding var tab: Tab
+    @Binding var screen: Screen
     @Namespace private var ns
     var body: some View {
+        let pinned = store.phonePinned
+        let fromMore = !pinned.contains(screen)
         HStack(spacing: 4) {
-            ForEach(Screens.tabs) { t in
-                let a = t == tab
-                Button {
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { tab = t }
-                } label: {
-                    HStack(spacing: 7) {
-                        Image(systemName: t.symbol).font(.system(size: 16, weight: .semibold))
-                        if a { Text(t.title).font(.m(14, .bold)).lineLimit(1).fixedSize() }
-                    }
-                    .foregroundStyle(a ? pal.onAccent : pal.text2)
-                    .padding(.horizontal, a ? 16 : 0)
-                    .frame(maxWidth: a ? nil : .infinity, minHeight: 46)
-                    .background { if a { Capsule().fill(pal.accent).matchedGeometryEffect(id: "pill", in: ns) } }
-                    .overlay(alignment: .topTrailing) {
-                        if t == .cameras && !store.personAlerts.isEmpty && !a { Circle().fill(pal.coral).frame(width: 8, height: 8).offset(x: -18, y: 8) }
-                    }
-                    .contentShape(Rectangle())
+            ForEach(pinned) { s in
+                item(symbol: s.symbol, title: s.short, active: s == screen, dot: s == .cameras && !store.personAlerts.isEmpty) {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { screen = s }
                 }
-                .buttonStyle(PressStyle(scale: 0.92))
-                .accessibilityLabel(t.title)
+            }
+            // Plus, or the screen opened from it: a tap opens the other screens again
+            item(symbol: fromMore ? screen.symbol : "square.grid.2x2.fill", title: fromMore ? screen.short : "Plus", active: fromMore,
+                 dot: !pinned.contains(.cameras) && !store.personAlerts.isEmpty && screen != .cameras) {
+                store.plusOpen = true
             }
         }
         .padding(6)
         .background(pal.surface, in: Capsule())
         .padding(.horizontal, 16)
         .padding(.bottom, 4)
+        .sensoryFeedback(.selection, trigger: screen)
+    }
+
+    private func item(symbol: String, title: String, active a: Bool, dot: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 7) {
+                Image(systemName: symbol).font(.system(size: 16, weight: .semibold))
+                if a { Text(title).font(.m(14, .bold)).lineLimit(1).fixedSize() }
+            }
+            .foregroundStyle(a ? pal.onAccent : pal.text2)
+            .padding(.horizontal, a ? 16 : 0)
+            .frame(maxWidth: a ? nil : .infinity, minHeight: 46)
+            .background { if a { Capsule().fill(pal.accent).matchedGeometryEffect(id: "pill", in: ns) } }
+            .overlay(alignment: .topTrailing) { if dot { Circle().fill(pal.coral).frame(width: 8, height: 8).offset(x: -18, y: 8) } }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle(scale: 0.92))
+        .accessibilityLabel(title)
     }
 }

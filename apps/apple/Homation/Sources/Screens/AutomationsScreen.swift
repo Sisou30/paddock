@@ -138,8 +138,7 @@ struct AutoBadge: View {
     var compact = true
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
-    @AppStorage("tab5") private var tab: Tab = .home
-    @AppStorage("house") private var house: HouseSection = .lights
+    @AppStorage("screen") private var screen: Screen = .home
 
     var body: some View {
         let mine = store.automations(for: entity)
@@ -149,7 +148,7 @@ struct AutoBadge: View {
             Button {
                 if mine.count == 1 { store.autoEditing = first } else {
                     store.autoFilter = AutoDevice.all.first { $0.entity == entity }
-                    tab = .house; house = .autos
+                    screen = .automations
                 }
             } label: {
                 HStack(spacing: 4) {

@@ -1,14 +1,15 @@
 #!/bin/zsh
 # Build + captures de chaque écran dans le simulateur, contre le faux Home Assistant de la maison d'exemple : lancer d'abord `python3 scripts/mock_ha.py` (port 8765).
 # usage : scripts/sim-shots.sh [dossier_sortie] [thème dark|light] [écrans…]
-#   écran = onglet[:section][:bottom|middle]  ex. home  house:covers  leisure:music:bottom  leisure:music:middle  cameras  cameras:events  live:camera.front_door
+#   écran = id[:section][:bottom|middle]  ex. home  covers  music:bottom  music:middle  cameras  cameras:events  live:camera.front_door  plus
+#   (ids : home lights covers heating cinema gaming music energy outdoor cleaning cameras automations ; plus = la feuille Plus ouverte)
 set -e
 DIR="${0:A:h}/.."
 OUT="${1:-/tmp/paddock-shots}"
 THEME="${2:-dark}"
 shift 2 2>/dev/null || true
 SCREENS=("$@")
-[ ${#SCREENS[@]} -eq 0 ] && SCREENS=(home home::bottom house:lights house:covers house:outdoor cameras cameras:events leisure:cinema leisure:music energy)
+[ ${#SCREENS[@]} -eq 0 ] && SCREENS=(home home::bottom lights covers outdoor cameras cameras:events cinema music energy plus)
 SIM="${SIM:-iPhone 17 Pro}"
 mkdir -p "$OUT"
 cd "$DIR"
@@ -23,11 +24,10 @@ for s in "${SCREENS[@]}"; do
   IFS=: read -r tab sec pos <<< "$s"
   args=(-debugToken T -ha.local http://127.0.0.1:8765 -theme $THEME -scrollBottom $([ "$pos" = bottom ] && echo YES || echo NO) -scrollMiddle $([ "$pos" = middle ] && echo YES || echo NO) -live "" -forgetHome ${FORGET:-NO})
   case $tab in
-    house) args+=(-tab5 house -house $sec) ;;
-    leisure) args+=(-tab5 leisure -leisure $sec) ;;
-    cameras) args+=(-tab5 cameras -camTab ${sec:-live}) ;;
-    live) args+=(-tab5 cameras -live $sec) ;;
-    *) args+=(-tab5 $tab) ;;
+    cameras) args+=(-screen cameras -camTab ${sec:-live}) ;;
+    live) args+=(-screen cameras -live $sec) ;;
+    plus) args+=(-screen home -plus YES) ;;
+    *) args+=(-screen $tab) ;;
   esac
   xcrun simctl terminate "$SIM" how.pad.paddock 2>/dev/null || true
   xcrun simctl launch "$SIM" how.pad.paddock "${args[@]}" >/dev/null

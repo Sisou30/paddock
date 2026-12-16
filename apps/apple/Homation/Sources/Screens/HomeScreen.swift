@@ -4,7 +4,7 @@ struct HomeScreen: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
     @Binding var sheet: Sheet?
-    @Binding var tab: Tab
+    @Binding var screen: Screen
     @State private var done: Set<String> = []
 
     var body: some View {
@@ -26,7 +26,7 @@ struct HomeScreen: View {
                 let chosen = zones.filter { $0.home == true }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10, alignment: .top), GridItem(.flexible(), spacing: 10, alignment: .top)], spacing: 10) {
                     ForEach(Array((chosen.isEmpty ? zones : chosen).prefix(4).enumerated()), id: \.offset) { _, z in
-                        ZoneTile(cfg: z) { tab = .energy; UserDefaults.standard.set(EnergySection.heating.rawValue, forKey: "energySection") }
+                        ZoneTile(cfg: z) { screen = .heating }
                     }
                 }
             }

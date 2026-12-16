@@ -127,6 +127,10 @@ final class HomeStore {
     // l'alarme de la maison, tenue par l'intégration Paddock
     var alarm: PaddockAlarm?
     var alarmStatus: AutoStatus = .loading
+    var plusOpen = false             // Plus : les autres écrans, et le choix des onglets
+    /// the phone's tabs chosen on a phone of the home (nil: paddock.yaml); `navEditable`: the integration keeps them (0.14.0)
+    var navPhone: [String]?
+    var navEditable = false
     var noticesOpen = false          // les autres notifications de la maison (sonnette, portail…)
     var alarmSettingsOpen = false    // ses réglages, par-dessus l'app
     var alarmDisarming = false       // le clavier pour désarmer, ouvert depuis sa carte
@@ -169,6 +173,7 @@ final class HomeStore {
             Task { await self.subscribeAutomations() }
             Task { await self.subscribeAlarm() }
             Task { await self.registerPhone() }
+            Task { await self.subscribeNavigation() }
         }
         // the relay answered after the connection: Home Assistant learns about this phone now
         NotificationCenter.default.addObserver(forName: PushPhone.ready, object: nil, queue: .main) { [weak self] _ in

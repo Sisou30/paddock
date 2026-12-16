@@ -136,6 +136,10 @@ enum HomeConfig {
     // MARK: - what this home has (a screen without settings is not shown, as on the tablet)
 
     private(set) static var automationsEnabled = true
+    /// The phone's four tabs (navigation.phone), the order behind Plus (navigation.more), screens never shown
+    private(set) static var navPhone: [String] = []
+    private(set) static var navMore: [String] = []
+    private(set) static var navHidden: Set<String> = []
     /// La page Chauffage : pièces, mode de la maison, boutons, relevés
     private(set) static var heating: PaddockConfig.Heating?
     static var hasHeating: Bool { !(heating?.zones.isEmpty ?? true) }
@@ -190,6 +194,9 @@ enum HomeConfig {
         batteries = c.home.alerts?.batteries ?? []; batteryLow = c.home.alerts?.batteryLow ?? 10
 
         automationsEnabled = c.automations?.enabled != false
+        navPhone = c.navigation?.phone ?? []
+        navMore = c.navigation?.more ?? []
+        navHidden = Set(c.navigation?.hidden ?? [])
         heating = c.heating
         hasEnergy = c.energy != nil
         let e = c.energy

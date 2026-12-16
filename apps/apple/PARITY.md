@@ -13,6 +13,7 @@ the same pull request:
 | Alarm | `packages/core/src/domain/alarm.ts` | `Homation/Sources/Store/Alarm.swift` |
 | Heating rooms | `packages/core/src/domain/heating.ts` | `Homation/Sources/Screens/HeatingScreen.swift` (`Heating`) |
 | Rate of the day | `packages/core/src/domain/rate.ts` | `Homation/Sources/Screens/RateCard.swift` |
+| The phone's tabs | `packages/core/src/domain/navigation.ts` (`bar: 'phone'`) | `Homation/Sources/App/Navigation.swift` (`PhoneBar`) |
 
 The phone keeps every field it receives when it saves something back (an automation, the alarm settings):
 a field it does not show must not be lost.
@@ -21,11 +22,7 @@ a field it does not show must not be lost.
 
 | Tablet (phone layout) | iPhone |
 |---|---|
-| Home: alerts, summary, weather, indoor and pool, thermostat or heating rooms, gate, quick actions, agenda | Accueil |
-| Lights, Covers, Cleaning, Outdoor, Automations (with the alarm) | Maison › Éclairage, Volets, Ménage, Extérieur, Auto |
-| Cameras | Caméras |
-| Cinema, Gaming, Music | Loisirs › Cinéma, Jeux, Musique |
-| Energy, Heating | Énergie › Énergie, Chauffage |
+| Every screen: four tabs (`navigation.phone`), the others behind More, Edit in More | The same: four tabs, the others behind Plus, Modifier in Plus |
 
 ## Known gaps
 
