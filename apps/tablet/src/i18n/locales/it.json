@@ -860,5 +860,6 @@
   "nav.full": "La barra è piena (al massimo {n}): togli prima una schermata.",
   "nav.hint": "Tocca una schermata per aggiungerla alla barra (al massimo {n}). La modifica vale per tutti gli schermi della casa.",
   "nav.reset": "Torna a paddock.yaml",
-  "nav.yamlOnly": "Per scegliere la barra da qui serve l'integrazione Paddock 0.14.0. Altrimenti: paddock.yaml › navigation."
+  "nav.yamlOnly": "Per scegliere la barra da qui serve l'integrazione Paddock 0.14.0. Altrimenti: paddock.yaml › navigation.",
+  "nav.plus": "Altro"
 }

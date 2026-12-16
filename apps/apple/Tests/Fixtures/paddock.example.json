@@ -21,6 +21,12 @@
       "covers",
       "cameras",
       "automations"
+    ],
+    "phone": [
+      "home",
+      "lights",
+      "cameras",
+      "automations"
     ]
   },
   "home": {

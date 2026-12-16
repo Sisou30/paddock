@@ -1,7 +1,8 @@
-"""The tablet's menu chosen on a screen: which screens are always in the bar, for every screen of the home.
+"""The menus chosen on a screen, for every screen of the home: the tablet's bar (`main`, 7 screens at most) and
+the phone's four tabs (`phone`: the phone layout of the page and the iPhone app).
 
-paddock.yaml says it first (`navigation.main`); a screen can change it from the menu itself, and go back to what
-paddock.yaml says (`main` null). Kept in `.storage/paddock.navigation`. Only screen ids: what a home does not have
+paddock.yaml says them first (`navigation.main`, `navigation.phone`); a screen can change one from the menu itself,
+and go back to what paddock.yaml says (null). Kept in `.storage/paddock.navigation`. Only screen ids: what a home does not have
 is left out by the screens themselves.
 """
 
@@ -21,41 +22,44 @@ from .const import DOMAIN
 
 STORAGE_VERSION = 1
 SCREEN = re.compile(r"^[a-z]{2,20}$")
-MAX_MAIN = 7
+MAX = {"main": 7, "phone": 4}
 
 
 class Invalid(Exception):
     """A list the menu refuses."""
 
 
-def clean(main: Any) -> list[str] | None:
+def clean(bar: str, screens: Any) -> list[str] | None:
     """None (back to paddock.yaml), or a short list of screen ids, each once. Raises Invalid."""
-    if main is None:
+    if screens is None:
         return None
-    if not isinstance(main, list) or not 1 <= len(main) <= MAX_MAIN or any(not isinstance(s, str) or not SCREEN.match(s) for s in main):
-        raise Invalid("main")
-    return list(dict.fromkeys(main))
+    if not isinstance(screens, list) or not 1 <= len(screens) <= MAX[bar] or any(not isinstance(s, str) or not SCREEN.match(s) for s in screens):
+        raise Invalid(bar)
+    return list(dict.fromkeys(screens))
 
 
 class Navigation:
     def __init__(self, hass: HomeAssistant) -> None:
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.navigation")
-        self.main: list[str] | None = None
+        self.bars: dict[str, list[str] | None] = {"main": None, "phone": None}
         self._listeners: set[Callable[[dict[str, Any]], None]] = set()
 
     async def async_start(self) -> None:
         data = await self._store.async_load() or {}
-        try:
-            self.main = clean(data.get("main"))
-        except Invalid:
-            self.main = None
+        for bar in MAX:
+            try:
+                self.bars[bar] = clean(bar, data.get(bar))
+            except Invalid:
+                self.bars[bar] = None
 
     def view(self) -> dict[str, Any]:
-        return {"main": self.main}
+        return dict(self.bars)
 
-    async def async_save(self, main: Any) -> None:
-        self.main = clean(main)
-        self._store.async_delay_save(lambda: {"main": self.main}, 1)
+    async def async_save(self, changes: dict[str, Any]) -> None:
+        """Only the bars named change; all are checked before any is kept."""
+        cleaned = {bar: clean(bar, value) for bar, value in changes.items() if bar in MAX}
+        self.bars.update(cleaned)
+        self._store.async_delay_save(lambda: dict(self.bars), 1)
         for listener in list(self._listeners):
             listener(self.view())
 
@@ -83,11 +87,13 @@ def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection
     forward(_nav(hass).view())
 
 
-@websocket_api.websocket_command({vol.Required("type"): "paddock/navigation/save", vol.Required("main"): vol.Any(list, None)})
+@websocket_api.websocket_command(
+    {vol.Required("type"): "paddock/navigation/save", vol.Optional("main"): vol.Any(list, None), vol.Optional("phone"): vol.Any(list, None)}
+)
 @websocket_api.async_response
 async def ws_save(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     try:
-        await _nav(hass).async_save(msg["main"])
+        await _nav(hass).async_save({bar: msg[bar] for bar in MAX if bar in msg})
     except Invalid as err:
         connection.send_error(msg["id"], "invalid_navigation", str(err))
         return

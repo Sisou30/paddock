@@ -17,6 +17,11 @@ navigation:
     - covers
     - cameras
     - automations
+  phone:
+    - home
+    - lights
+    - cameras
+    - automations
 home:
   summary: input_text.daily_summary
   climate:

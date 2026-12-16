@@ -5,8 +5,9 @@ On a narrow screen held upright, Paddock shows a layout made for one hand; nothi
 
 ## What changes
 
-- **Five tabs at the bottom**: Home, House, Cameras, Leisure, Energy. House gathers lighting, shutters, cleaning,
-  outdoor and automations behind a selector at the top; Leisure gathers cinema, games and music.
+- **Four tabs at the bottom, then More**: the four screens of `navigation.phone` (else the first four of the home);
+  More opens the others, and a screen opened from there takes the fifth place while it is open. **Edit** in More
+  chooses the four tabs, for every phone of the home ([configuration.md](configuration.md)).
   A screen you have not configured is not offered, exactly as on the tablet.
 - **Pages scroll.** The home page shows, in one column, what the tablet spreads over its side panel and its home
   screen: the summary of the day, weather, temperatures, heating, gate, shortcuts, music and agenda.

@@ -1,5 +1,5 @@
 import { Icon, Sheet } from '@paddock/ui'
-import { MAX_MAIN, movePinned, togglePinned } from '@paddock/core'
+import { maxPinned, movePinned, togglePinned, type Bar } from '@paddock/core'
 import { t } from '../i18n'
 import { closeMenu, editMenu, saveMenu, useMenu, useNavigation } from '../stores/navigation.store'
 import { useUi } from '../stores/ui.store'
@@ -8,19 +8,24 @@ import styles from './NavigationMenu.module.css'
 
 const WIDTH = 440
 
-/** The other screens behind ⋯; "Edit" chooses the screens of the bar, for every screen of the home. */
-export function NavigationMenu() {
+/**
+ * The other screens behind ⋯ (tablet) or Plus (phone); "Edit" chooses the screens of the bar, for every screen
+ * of the home. On a phone the window is a sheet rising from the bottom.
+ */
+export function NavigationMenu({ bar = 'main' }: { bar?: Bar }) {
   const open = useNavigation((s) => s.open)
   const at = useNavigation((s) => s.at)
   const editing = useNavigation((s) => s.editing)
   const editable = useNavigation((s) => s.editable)
-  const saved = useNavigation((s) => s.saved)
+  const saved = useNavigation((s) => s.saved[bar])
   const view = useUi((s) => s.view)
   const go = useUi((s) => s.go)
-  const menu = useMenu()
+  const menu = useMenu(bar)
+  const max = maxPinned(bar)
+  const save = (screens: string[] | null) => saveMenu(bar, screens)
   if (!open) return null
   const tab = (id: string) => TABS.find((x) => x.id === id)!
-  const full = menu.main.length >= MAX_MAIN
+  const full = menu.main.length >= max
   const frame = { top: 84, left: Math.max(24, at - WIDTH), width: WIDTH, right: 'auto', bottom: 'auto' }
 
   return (
@@ -40,13 +45,13 @@ export function NavigationMenu() {
             <li key={id} className={styles.row}>
               <Icon name={tab(id).icon} size={22} />
               <span className={styles.rowName}>{t(tab(id).label)}</span>
-              <button className={styles.small} title={t('nav.left')} disabled={i === 0} onClick={() => saveMenu(movePinned(menu.main, id, -1))}>
+              <button className={styles.small} title={t('nav.left')} disabled={i === 0} onClick={() => save(movePinned(menu.main, id, -1))}>
                 <Icon name="chevron_left" size={22} />
               </button>
-              <button className={styles.small} title={t('nav.right')} disabled={i === menu.main.length - 1} onClick={() => saveMenu(movePinned(menu.main, id, 1))}>
+              <button className={styles.small} title={t('nav.right')} disabled={i === menu.main.length - 1} onClick={() => save(movePinned(menu.main, id, 1))}>
                 <Icon name="chevron_right" size={22} />
               </button>
-              <button className={styles.small} title={t('nav.unpin')} disabled={menu.main.length === 1} onClick={() => saveMenu(togglePinned(menu.main, id))}>
+              <button className={styles.small} title={t('nav.unpin')} disabled={menu.main.length === 1} onClick={() => save(togglePinned(menu.main, id, max))}>
                 <Icon name="remove" size={22} />
               </button>
             </li>
@@ -63,7 +68,7 @@ export function NavigationMenu() {
               className={id === view && !editing ? `${styles.tile} ${styles.current}` : styles.tile}
               disabled={editing && full}
               onClick={() => {
-                if (editing) return saveMenu(togglePinned(menu.main, id))
+                if (editing) return save(togglePinned(menu.main, id, max))
                 go(id as typeof view)
                 closeMenu()
               }}
@@ -81,9 +86,9 @@ export function NavigationMenu() {
       <footer className={styles.foot}>
         {editing ? (
           <>
-            <span className={styles.hint}>{t(full ? 'nav.full' : 'nav.hint', { n: MAX_MAIN })}</span>
+            <span className={styles.hint}>{t(full ? 'nav.full' : 'nav.hint', { n: max })}</span>
             {saved !== null && (
-              <button className={styles.reset} onClick={() => saveMenu(null)}>
+              <button className={styles.reset} onClick={() => save(null)}>
                 {t('nav.reset')}
               </button>
             )}

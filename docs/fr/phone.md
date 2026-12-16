@@ -5,9 +5,10 @@ Sur un écran étroit tenu à la verticale, Paddock affiche une mise en page fai
 
 ## Ce qui change
 
-- **Cinq onglets en bas** : Accueil, Maison, Caméras, Loisirs, Énergie. Maison regroupe l'éclairage, les volets,
-  le ménage, l'extérieur et les automatisations derrière un sélecteur en haut ; Loisirs regroupe le cinéma, les jeux
-  et la musique. Un écran que vous n'avez pas configuré n'est pas proposé, exactement comme sur la tablette.
+- **Quatre onglets en bas, puis Plus** : les quatre écrans de `navigation.phone` (sinon les quatre premiers de la
+  maison) ; Plus ouvre les autres, et un écran ouvert de là prend la cinquième place tant qu'on y reste. **Modifier**,
+  dans Plus, choisit les quatre onglets, pour tous les téléphones de la maison ([configuration.md](configuration.md)).
+  Un écran que vous n'avez pas configuré n'est pas proposé, exactement comme sur la tablette.
 - **Les pages défilent.** L'accueil montre, en une colonne, ce que la tablette répartit entre son panneau latéral et
   son écran d'accueil : le résumé du jour, la météo, les températures, le chauffage, le portail, les raccourcis,
   la musique et l'agenda.

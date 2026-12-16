@@ -821,5 +821,6 @@
   "nav.full": "导航栏已满（最多 {n} 个）：请先移除一个页面。",
   "nav.hint": "点按页面即可添加到导航栏（最多 {n} 个）。更改对家中所有屏幕生效。",
   "nav.reset": "恢复 paddock.yaml 的设置",
-  "nav.yamlOnly": "要在此处选择导航栏，需要 Paddock 集成 0.14.0。否则请在 paddock.yaml › navigation 中设置。"
+  "nav.yamlOnly": "要在此处选择导航栏，需要 Paddock 集成 0.14.0。否则请在 paddock.yaml › navigation 中设置。",
+  "nav.plus": "更多"
 }

@@ -166,3 +166,13 @@
   line-height: 1.4;
   color: var(--pd-text-3);
 }
+
+/* a long name (Automations) stays inside its tile */
+.tile > span:not([aria-hidden]) {
+  max-width: 100%;
+  padding: 0 8px;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

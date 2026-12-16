@@ -406,6 +406,8 @@ export interface NavigationConfig {
   more?: string[]
   /** Never shown, anywhere (the phone layout too). */
   hidden?: string[]
+  /** The phone's bar (the phone layout of the page, the iPhone app): 4 tabs, the others behind Plus. */
+  phone?: string[]
 }
 
 export interface PaddockConfig {

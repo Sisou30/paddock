@@ -21,6 +21,7 @@
 | `navigation.main` | facultatif | Le menu de la tablette : les écrans toujours dans la barre, dans cet ordre (`home`, `lights`, `covers`, `heating`, `cinema`, `gaming`, `music`, `energy`, `outdoor`, `cleaning`, `cameras`, `automations`), 7 au plus. Les autres sont derrière ⋯ ; un écran ouvert de là s'affiche au bout de la barre tant qu'on y reste. Sans ce réglage : les 5 premiers écrans de la maison. **Modifier**, dans le menu ⋯, les change depuis la tablette, pour tous les écrans de la maison, et permet de revenir à cette liste (intégration Paddock 0.14.0 ou plus). Un écran que la maison n'a pas n'est jamais montré. |
 | `navigation.more` | facultatif | L'ordre des écrans derrière ⋯. Sans ce réglage, l'ordre habituel ; un écran qu'il oublie vient quand même après. |
 | `navigation.hidden` | facultatif | Écrans jamais montrés, nulle part (la disposition téléphone non plus). |
+| `navigation.phone` | facultatif | Les quatre onglets du téléphone (la disposition téléphone de la page, et l'app iPhone), dans cet ordre ; les autres écrans sont derrière **Plus**, et un écran ouvert de là prend la cinquième place tant qu'on y reste. Sans ce réglage : les 4 premiers écrans de la maison. **Modifier**, dans la feuille Plus, les change depuis un téléphone, pour tous les téléphones de la maison (intégration Paddock 0.14.0 ou plus). |
 
 ## home — la page d'accueil
 

@@ -17,8 +17,9 @@ export const config: PaddockConfig = {
   },
   // Back to the Home page after 3 minutes without a touch
   homeAfterMinutes: 3,
-  // The tablet's menu: these screens always in the bar, the others behind ⋯ (they can also be changed from the menu)
-  navigation: { main: ['home', 'lights', 'covers', 'cameras', 'automations'] },
+  // The tablet's menu: these screens always in the bar, the others behind ⋯; the phone's four tabs, the others behind Plus
+  // (both can also be changed from the screens themselves)
+  navigation: { main: ['home', 'lights', 'covers', 'cameras', 'automations'], phone: ['home', 'lights', 'cameras', 'automations'] },
   home: {
     summary: 'input_text.daily_summary',
     climate: { entity: 'climate.office', name: 'Office heating' },

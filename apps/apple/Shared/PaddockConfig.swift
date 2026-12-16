@@ -25,11 +25,12 @@ struct PaddockConfig: Decodable, Equatable {
     @OrEmpty var calendars: [Calendar]
     var sidebar: Sidebar
 
-    /// The tablet's menu (the iPhone keeps its own tabs); read so that the example configuration is read whole.
+    /// The menus: the tablet's bar (`main`, `more`), the phone's four tabs (`phone`), screens never shown (`hidden`).
     struct Navigation: Decodable, Equatable {
         @OrEmpty var main: [String]
         @OrEmpty var more: [String]
         @OrEmpty var hidden: [String]
+        @OrEmpty var phone: [String]
     }
 
     struct Automations: Decodable, Equatable {

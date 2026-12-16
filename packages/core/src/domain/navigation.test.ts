@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { barScreens, MAX_MAIN, movePinned, navigation, togglePinned } from './navigation'
+import { barScreens, MAX_MAIN, movePinned, navigation, PHONE_TABS, togglePinned } from './navigation'
 
 const SCREENS = ['home', 'lights', 'covers', 'heating', 'cinema', 'music', 'energy', 'cameras', 'automations']
 
@@ -43,5 +43,16 @@ describe('the bar', () => {
   it('moves a pinned screen one place', () => {
     expect(movePinned(['home', 'lights', 'covers'], 'covers', -1)).toEqual(['home', 'covers', 'lights'])
     expect(movePinned(['home', 'lights'], 'home', -1)).toEqual(['home', 'lights'])
+  })
+})
+
+describe('the phone', () => {
+  it('has its own four tabs, from navigation.phone or the first screens', () => {
+    expect(navigation(SCREENS, undefined, null, 'phone').main).toEqual(['home', 'lights', 'covers', 'heating'])
+    const nav = navigation(SCREENS, { main: ['home', 'energy'], phone: ['home', 'cameras', 'lights'] }, null, 'phone')
+    expect(nav.main).toEqual(['home', 'cameras', 'lights'])
+    expect(nav.more).not.toContain('cameras')
+    expect(navigation(SCREENS, { phone: SCREENS }, null, 'phone').main).toHaveLength(PHONE_TABS)
+    expect(togglePinned(['home', 'lights', 'covers', 'heating'], 'energy', PHONE_TABS)).toHaveLength(PHONE_TABS)
   })
 })

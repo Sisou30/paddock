@@ -77,7 +77,7 @@ def forecast():
     return [{"datetime": (NOW + timedelta(days=d)).isoformat(), "condition": kinds[d % 7], "temperature": 15 + d % 4, "templow": 7 + d % 3, "precipitation": d % 3} for d in range(10)]
 
 
-NAV = {"main": None}
+NAV = {"main": None, "phone": None}
 
 
 async def serve(ws):
@@ -98,7 +98,7 @@ async def serve(ws):
         elif kind == "paddock/navigation/subscribe":
             nav_id = i; await ok(); await ws.send(json.dumps({"id": i, "type": "event", "event": NAV}))
         elif kind == "paddock/navigation/save":
-            NAV["main"] = m.get("main"); await ok(); await ws.send(json.dumps({"id": nav_id, "type": "event", "event": NAV}))
+            NAV.update({k: m[k] for k in ("main", "phone") if k in m}); await ok(); await ws.send(json.dumps({"id": nav_id, "type": "event", "event": NAV}))
         elif kind == "call_service" and m.get("domain") == "weather":
             await ok({"context": {}, "response": {m["target"]["entity_id"]: {"forecast": forecast()}}})
         elif kind == "call_service" and m.get("domain") == "calendar":
