@@ -1,0 +1,152 @@
+/* The ⋯ menu: a popover under the button, over a light scrim */
+.panel {
+  padding: 16px;
+  border-radius: 26px;
+  background: var(--pd-surface);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: pd-pop 0.28s var(--pd-ease-out);
+  transform-origin: top right;
+}
+
+@keyframes pd-pop {
+  from { opacity: 0; transform: translateY(-8px) scale(0.97); }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+}
+
+.title {
+  padding-left: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pd-text-3);
+}
+
+.edit,
+.reset {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--pd-control);
+  color: var(--pd-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.reset {
+  align-self: flex-start;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tile {
+  position: relative;
+  height: 92px;
+  border-radius: 20px;
+  background: var(--pd-control);
+  color: var(--pd-text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  transition: scale 0.12s, opacity 0.2s;
+}
+
+.tile:active,
+.small:active,
+.edit:active,
+.reset:active {
+  scale: 0.95;
+}
+
+.tile:disabled {
+  opacity: 0.4;
+}
+
+.current {
+  background: var(--pd-accent);
+  color: var(--pd-on-accent);
+}
+
+.badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  color: var(--pd-accent-text);
+}
+
+.pinned {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.row {
+  height: 52px;
+  padding: 0 6px 0 14px;
+  border-radius: 16px;
+  background: var(--pd-control);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rowName {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.small {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: var(--pd-text-2);
+}
+
+.small:disabled {
+  opacity: 0.3;
+}
+
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.foot:empty {
+  display: none;
+}
+
+.hint {
+  margin: 0;
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--pd-text-3);
+}

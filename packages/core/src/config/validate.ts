@@ -58,6 +58,7 @@ const SHAPE: Shape = {
   idleMinutes: num,
   automations: opt(obj({ enabled: opt(bool), sensors: opt(list(obj({ entity: ent('binary_sensor', 'input_boolean'), name: str, icon: opt(str), on: opt(str), off: opt(str) }))) })),
   homeAfterMinutes: opt(num),
+  navigation: opt(obj({ main: opt(list(str)), more: opt(list(str)), hidden: opt(list(str)) })),
   home: obj({
     summary: opt(ent()),
     climate: opt(obj({ entity: ent('climate'), name: str, temperatureSensor: opt(ent('sensor')) })),

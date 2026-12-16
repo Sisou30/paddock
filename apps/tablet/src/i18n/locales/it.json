@@ -848,5 +848,17 @@
   "notices.kind.doorbell": "Suonano alla porta",
   "notices.kind.person": "Una telecamera vede qualcuno",
   "notices.kind.gate": "Cancello rimasto aperto",
-  "notices.kind.battery": "Batteria scarica"
+  "notices.kind.battery": "Batteria scarica",
+  "nav.more": "Altre schermate",
+  "nav.inBar": "Nella barra",
+  "nav.edit": "Modifica",
+  "nav.done": "Fine",
+  "nav.left": "Sposta a sinistra",
+  "nav.right": "Sposta a destra",
+  "nav.unpin": "Togli dalla barra",
+  "nav.allInBar": "Tutte le schermate sono nella barra.",
+  "nav.full": "La barra è piena (al massimo {n}): togli prima una schermata.",
+  "nav.hint": "Tocca una schermata per aggiungerla alla barra (al massimo {n}). La modifica vale per tutti gli schermi della casa.",
+  "nav.reset": "Torna a paddock.yaml",
+  "nav.yamlOnly": "Per scegliere la barra da qui serve l'integrazione Paddock 0.14.0. Altrimenti: paddock.yaml › navigation."
 }

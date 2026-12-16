@@ -909,5 +909,17 @@
   "notices.kind.doorbell": "Ktoś dzwoni",
   "notices.kind.person": "Kamera widzi kogoś",
   "notices.kind.gate": "Brama pozostawiona otwarta",
-  "notices.kind.battery": "Słaba bateria"
+  "notices.kind.battery": "Słaba bateria",
+  "nav.more": "Inne ekrany",
+  "nav.inBar": "Na pasku",
+  "nav.edit": "Edytuj",
+  "nav.done": "Gotowe",
+  "nav.left": "W lewo",
+  "nav.right": "W prawo",
+  "nav.unpin": "Usuń z paska",
+  "nav.allInBar": "Wszystkie ekrany są na pasku.",
+  "nav.full": "Pasek jest pełny (maksymalnie {n}): najpierw usuń jakiś ekran.",
+  "nav.hint": "Dotknij ekranu, aby dodać go do paska (maksymalnie {n}). Zmiana dotyczy wszystkich ekranów w domu.",
+  "nav.reset": "Wróć do paddock.yaml",
+  "nav.yamlOnly": "Aby wybierać pasek stąd, potrzebna jest integracja Paddock 0.14.0. W przeciwnym razie: paddock.yaml › navigation."
 }

@@ -25,6 +25,7 @@ from homeassistant.util.yaml import Secrets, load_yaml_dict
 
 from .alarm import Alarm, async_register_alarm_commands
 from .automations import Automations, async_register_commands
+from .navigation import Navigation, async_register_navigation_commands
 from .notices import Notices, async_register_notices_commands
 from .push import Push, async_register_push_commands
 from .const import CONFIG_FILE, DOMAIN
@@ -44,10 +45,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         async_register_alarm_commands(hass)
         async_register_push_commands(hass)
         async_register_notices_commands(hass)
+        async_register_navigation_commands(hass)
         hass.services.async_register(
             DOMAIN, "assign_account", _service_assign_account(hass), schema=vol.Schema({vol.Required("user"): str})
         )
         hass.data[DOMAIN] = {"pending": None}
+    navigation = Navigation(hass)
+    hass.data[DOMAIN]["navigation"] = navigation
+    await navigation.async_start()
     push = Push(hass)
     hass.data[DOMAIN]["push"] = push
     await push.async_start()

@@ -18,6 +18,9 @@
 | `automations.enabled` | optional | `false`: no schedules or modes made on the wall. The Automations tab and the badges on the tiles disappear, and Home Assistant refuses to save or run any (existing ones are kept but no longer run; a time range already started still ends). Useful when Home Assistant's own automations already drive the home. The refusal in Home Assistant needs the integration 0.6.0 or later. Default: on. |
 | `automations.sensors[]` | optional | `{ entity, name, icon?, on?, off? }`: two-state sensors (`binary_sensor`, `input_boolean`) a schedule can start from or have as a condition, besides the presence detectors of the lights and the "person" sensors of the cameras, which are offered on their own. `on` / `off`: its two states in words ("Open" / "Closed"). Needs the integration 0.7.0 or later. |
 | `homeAfterMinutes` | optional | Minutes without a touch before going back to the Home page, panels closed (tablet only). Without it, the page shown stays. |
+| `navigation.main` | optional | The tablet's menu: the screens always in the bar, in this order (`home`, `lights`, `covers`, `heating`, `cinema`, `gaming`, `music`, `energy`, `outdoor`, `cleaning`, `cameras`, `automations`), 7 at most. The others are behind ⋯; a screen opened from there shows at the end of the bar while it is open. Without it: the first 5 screens of the home. **Edit** in the ⋯ menu changes them from the tablet, for every screen of the home, and can go back to this list (Paddock integration 0.14.0 or later). A screen the home does not have is never shown. |
+| `navigation.more` | optional | The order of the screens behind ⋯. Without it, the usual order; a screen it leaves out still comes after. |
+| `navigation.hidden` | optional | Screens never shown, anywhere (the phone layout too). |
 
 ## home — the home page
 

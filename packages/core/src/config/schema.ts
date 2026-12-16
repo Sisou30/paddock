@@ -398,6 +398,16 @@ export interface HeatingConfig {
   readings?: { name: string; entity: string; icon?: string }[]
 }
 
+/** The tablet's menu (see domain/navigation.ts); every list is optional, screen ids as in the menu (home, lights…). */
+export interface NavigationConfig {
+  /** Always in the bar, in this order. */
+  main?: string[]
+  /** Behind ⋯, in this order; without it, every other screen of the home, in the usual order. */
+  more?: string[]
+  /** Never shown, anywhere (the phone layout too). */
+  hidden?: string[]
+}
+
 export interface PaddockConfig {
   /** Language of the interface: en, fr, es, de, it, pl, ru, zh (Simplified Chinese) or ja. */
   locale: Locale
@@ -407,6 +417,8 @@ export interface PaddockConfig {
   automations?: AutomationsConfig
   /** Minutes without a touch before going back to the Home page (tablet only); absent = stays on the page shown. */
   homeAfterMinutes?: number
+  /** The tablet's menu: the screens always in the bar, the others behind ⋯. */
+  navigation?: NavigationConfig
   home: {
     summary?: string
     climate?: ClimateConfig

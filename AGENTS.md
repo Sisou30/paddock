@@ -55,7 +55,7 @@ custom_components/paddock/   Home Assistant integration (Python): serves paddock
                              the paddock.assign_account service, the automations (schedules and modes) and the alarm:
                              automations_model.py = the rules (no Home Assistant import), automations.py = storage, timers, websocket;
                              alarm_model.py and alarm.py, cut the same way; the phones: push.py (iPhones of the
-                             Paddock app, through the relay), notices_model.py and notices.py (doorbell, person, gate, battery)
+                             Paddock app, through the relay), notices_model.py and notices.py (doorbell, person, gate, battery); navigation.py (the tablet's menu chosen on a screen)
 tests/                       tests of the integration inside a test Home Assistant (pytest)
 server/push-relay/           the push relay (Cloudflare Worker, one file): Apple's key, encrypted notifications to iPhones
 server/plex-info/            optional service (Python, Docker): read-only view of a Plex library for the Films screen

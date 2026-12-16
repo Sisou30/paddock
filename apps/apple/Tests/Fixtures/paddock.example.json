@@ -14,6 +14,15 @@
     ]
   },
   "homeAfterMinutes": 3,
+  "navigation": {
+    "main": [
+      "home",
+      "lights",
+      "covers",
+      "cameras",
+      "automations"
+    ]
+  },
   "home": {
     "summary": "input_text.daily_summary",
     "climate": {

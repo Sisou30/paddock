@@ -32,4 +32,7 @@ const ENABLED: Partial<Record<ViewId, boolean>> = {
   automations: automationsEnabled(),
 }
 
-export const TABS = ALL.filter((tab) => ENABLED[tab.id] ?? true)
+// paddock.yaml can hide a screen everywhere (navigation.hidden)
+const HIDDEN = new Set(config.navigation?.hidden ?? [])
+
+export const TABS = ALL.filter((tab) => (ENABLED[tab.id] ?? true) && !HIDDEN.has(tab.id))

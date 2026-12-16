@@ -8,6 +8,7 @@ struct PaddockConfig: Decodable, Equatable {
     var locale: String
     var idleMinutes: Double?
     var homeAfterMinutes: Double?
+    var navigation: Navigation?
     var automations: Automations?
     var home: Home
     @OrEmpty var covers: [Cover]
@@ -23,6 +24,13 @@ struct PaddockConfig: Decodable, Equatable {
     @OrEmpty var people: [Person]
     @OrEmpty var calendars: [Calendar]
     var sidebar: Sidebar
+
+    /// The tablet's menu (the iPhone keeps its own tabs); read so that the example configuration is read whole.
+    struct Navigation: Decodable, Equatable {
+        @OrEmpty var main: [String]
+        @OrEmpty var more: [String]
+        @OrEmpty var hidden: [String]
+    }
 
     struct Automations: Decodable, Equatable {
         var enabled: Bool?

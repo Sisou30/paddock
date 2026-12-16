@@ -809,5 +809,17 @@
   "notices.kind.doorbell": "ドアベルが鳴った",
   "notices.kind.person": "カメラが人を検知",
   "notices.kind.gate": "ゲートが開いたまま",
-  "notices.kind.battery": "電池残量低下"
+  "notices.kind.battery": "電池残量低下",
+  "nav.more": "その他の画面",
+  "nav.inBar": "バーに表示",
+  "nav.edit": "編集",
+  "nav.done": "完了",
+  "nav.left": "左へ移動",
+  "nav.right": "右へ移動",
+  "nav.unpin": "バーから外す",
+  "nav.allInBar": "すべての画面がバーにあります。",
+  "nav.full": "バーがいっぱいです（最大 {n} 個）：先に画面を外してください。",
+  "nav.hint": "画面をタップするとバーに追加されます（最大 {n} 個）。変更は家のすべての画面に反映されます。",
+  "nav.reset": "paddock.yaml の設定に戻す",
+  "nav.yamlOnly": "ここでバーを選ぶには Paddock 連携 0.14.0 が必要です。それ以外は paddock.yaml › navigation で設定します。"
 }

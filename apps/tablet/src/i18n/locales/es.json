@@ -848,5 +848,17 @@
   "notices.kind.doorbell": "Llaman al timbre",
   "notices.kind.person": "Una cámara ve a alguien",
   "notices.kind.gate": "Portón abierto",
-  "notices.kind.battery": "Pila baja"
+  "notices.kind.battery": "Pila baja",
+  "nav.more": "Otras pantallas",
+  "nav.inBar": "En la barra",
+  "nav.edit": "Editar",
+  "nav.done": "Listo",
+  "nav.left": "Mover a la izquierda",
+  "nav.right": "Mover a la derecha",
+  "nav.unpin": "Quitar de la barra",
+  "nav.allInBar": "Todas las pantallas están en la barra.",
+  "nav.full": "La barra está llena (máximo {n}): quita antes una pantalla.",
+  "nav.hint": "Toca una pantalla para añadirla a la barra (máximo {n}). El cambio vale para todas las pantallas de la casa.",
+  "nav.reset": "Volver a paddock.yaml",
+  "nav.yamlOnly": "Para elegir la barra desde aquí hace falta la integración Paddock 0.14.0. Si no: paddock.yaml › navigation."
 }

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Icon } from '../Icon/Icon'
 import styles from './TabBar.module.css'
 
@@ -12,6 +12,8 @@ export interface TabBarProps {
   tabs: Tab[]
   current: string
   onSelect: (id: string) => void
+  /** After the tabs, inside the capsule (the ⋯ button of the other screens). */
+  trailing?: ReactNode
 }
 
 /**
@@ -19,7 +21,7 @@ export interface TabBarProps {
  * It takes the room its neighbours leave (the presence chip beside it never moves): the other tabs tighten
  * first, and when the name still does not fit, the current tab goes back to its icon alone.
  */
-export function TabBar({ tabs, current, onSelect }: TabBarProps) {
+export function TabBar({ tabs, current, onSelect, trailing }: TabBarProps) {
   const bar = useRef<HTMLElement>(null)
   const highlight = useRef<HTMLSpanElement>(null)
   const lefts = useRef(new Map<string, number>())
@@ -60,7 +62,7 @@ export function TabBar({ tabs, current, onSelect }: TabBarProps) {
     }
     // a slide only between two screens: not on the first measure, nor when the room around changed
     const slide = measured.current === room
-    for (const tab of nav.querySelectorAll<HTMLElement>('button')) {
+    for (const tab of nav.querySelectorAll<HTMLElement>('button[data-tab]')) {
       const id = tab.dataset.tab ?? ''
       const before = lefts.current.get(id)
       const now = tab.offsetLeft
@@ -102,6 +104,7 @@ export function TabBar({ tabs, current, onSelect }: TabBarProps) {
           </button>
         )
       })}
+      {trailing}
     </nav>
   )
 }

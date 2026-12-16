@@ -845,5 +845,17 @@
   "notices.kind.doorbell": "Es klingelt",
   "notices.kind.person": "Eine Kamera sieht jemanden",
   "notices.kind.gate": "Tor offen geblieben",
-  "notices.kind.battery": "Batterie schwach"
+  "notices.kind.battery": "Batterie schwach",
+  "nav.more": "Weitere Bildschirme",
+  "nav.inBar": "In der Leiste",
+  "nav.edit": "Bearbeiten",
+  "nav.done": "Fertig",
+  "nav.left": "Nach links",
+  "nav.right": "Nach rechts",
+  "nav.unpin": "Aus der Leiste entfernen",
+  "nav.allInBar": "Alle Bildschirme sind in der Leiste.",
+  "nav.full": "Die Leiste ist voll (höchstens {n}): entferne zuerst einen Bildschirm.",
+  "nav.hint": "Tippe auf einen Bildschirm, um ihn zur Leiste hinzuzufügen (höchstens {n}). Die Änderung gilt für alle Bildschirme des Hauses.",
+  "nav.reset": "Zurück zu paddock.yaml",
+  "nav.yamlOnly": "Um die Leiste hier zu wählen, braucht es die Paddock-Integration 0.14.0. Sonst: paddock.yaml › navigation."
 }

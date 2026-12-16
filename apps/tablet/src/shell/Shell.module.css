@@ -23,3 +23,31 @@
   height: 100%;
   animation: pd-in 0.32s var(--pd-ease-out) both;
 }
+
+/* ⋯ at the end of the tabs: the other screens */
+.split {
+  flex: none;
+  width: 1px;
+  margin: 10px 4px;
+  background: var(--pd-bar);
+}
+
+.more {
+  flex: none;
+  width: 56px;
+  height: 44px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: var(--pd-text-2);
+  transition: background 0.2s, color 0.2s, scale 0.12s;
+}
+
+.more:active {
+  scale: 0.9;
+}
+
+.moreOpen {
+  background: var(--pd-control-press);
+  color: var(--pd-text);
+}

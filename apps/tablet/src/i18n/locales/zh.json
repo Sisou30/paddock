@@ -809,5 +809,17 @@
   "notices.kind.doorbell": "有人按门铃",
   "notices.kind.person": "摄像头看到有人",
   "notices.kind.gate": "大门未关",
-  "notices.kind.battery": "电量低"
+  "notices.kind.battery": "电量低",
+  "nav.more": "其他页面",
+  "nav.inBar": "在导航栏中",
+  "nav.edit": "编辑",
+  "nav.done": "完成",
+  "nav.left": "左移",
+  "nav.right": "右移",
+  "nav.unpin": "从导航栏移除",
+  "nav.allInBar": "所有页面都在导航栏中。",
+  "nav.full": "导航栏已满（最多 {n} 个）：请先移除一个页面。",
+  "nav.hint": "点按页面即可添加到导航栏（最多 {n} 个）。更改对家中所有屏幕生效。",
+  "nav.reset": "恢复 paddock.yaml 的设置",
+  "nav.yamlOnly": "要在此处选择导航栏，需要 Paddock 集成 0.14.0。否则请在 paddock.yaml › navigation 中设置。"
 }

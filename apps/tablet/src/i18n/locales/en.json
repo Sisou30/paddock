@@ -845,5 +845,17 @@
   "notices.kind.doorbell": "Someone rings",
   "notices.kind.person": "A camera sees someone",
   "notices.kind.gate": "Gate left open",
-  "notices.kind.battery": "Low battery"
+  "notices.kind.battery": "Low battery",
+  "nav.more": "Other screens",
+  "nav.inBar": "In the bar",
+  "nav.edit": "Edit",
+  "nav.done": "Done",
+  "nav.left": "Move left",
+  "nav.right": "Move right",
+  "nav.unpin": "Take off the bar",
+  "nav.allInBar": "Every screen is in the bar.",
+  "nav.full": "The bar is full (at most {n}): take a screen off first.",
+  "nav.hint": "Tap a screen to add it to the bar (at most {n}). The change applies to every screen of the home.",
+  "nav.reset": "Back to paddock.yaml",
+  "nav.yamlOnly": "Choosing the bar from here needs the Paddock integration 0.14.0. Otherwise: paddock.yaml › navigation."
 }
