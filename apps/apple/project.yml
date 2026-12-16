@@ -112,6 +112,7 @@ targets:
     sources:
       - path: NotificationService
       - path: Shared/Keychain.swift
+      - path: Shared/PushPhone.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: how.pad.paddock.notifications

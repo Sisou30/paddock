@@ -25,8 +25,9 @@ The **Settings** button of the section. They can only be changed while the alarm
 
 ## Telling the phones
 
-In the settings, **Tell these phones** lists the phones where the **Home Assistant app** is installed and connected
-to the home (its `notify.mobile_app_…` services). Those ticked get a notification:
+In the settings, **Tell these phones** lists the **iPhones of the Paddock app** (once it is connected to the home and
+allowed to notify) and the phones where the **Home Assistant app** is installed (its `notify.mobile_app_…`
+services). Those ticked get a notification:
 
 - on a **detection** (the sensor, and the time left before the alarm);
 - when the alarm **goes off**;
@@ -36,8 +37,14 @@ The first two are urgent: on an iPhone they get through a Focus. A new alert rep
 takes it off the phones. During the silent trial the title starts with "Trial". **Send a test** checks that a phone
 gets them, before saving. The messages are in the language of `paddock.yaml` (`locale`).
 
-Only phones of the Home Assistant app can be chosen: the alarm cannot call any other service. It needs version
-0.12.0 of the integration.
+Only these phones can be chosen: the alarm cannot call any other service. It needs version 0.12.0 of the
+integration, and 0.13.0 for iPhones of the Paddock app.
+
+iPhones of the Paddock app are told through the Paddock relay (`push.pad.how`, its code is in
+[`server/push-relay`](../../server/push-relay)), which alone holds Apple's key. Each iPhone makes its own key and
+gives it to its Home Assistant only: every notification is encrypted for it before it leaves, and neither the relay
+nor Apple can read it. They only see the title "Paddock". An alert is not taken back from these iPhones on
+disarming: the next one replaces it.
 
 ## The zone
 

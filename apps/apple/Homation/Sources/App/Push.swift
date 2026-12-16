@@ -30,10 +30,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         print("push: enregistrement impossible", error)
     }
 
-    /// le relais garde la liste des iPhone à prévenir ; réessayé à chaque lancement (il peut être injoignable hors de la maison)
+    /// The relay gives this phone its address (`device`) and the key to push to it; Home Assistant gets both,
+    /// with the phone's own encryption key, so that only this phone can read what the integration sends it.
+    /// Again at each launch: the token can change, and the relay can be out of reach for a while.
     static func register(_ token: String) async {
-        guard !HomeConfig.pushRelay.isEmpty, let url = URL(string: HomeConfig.pushRelay + "/register") else { return }
-        var r = URLRequest(url: url, timeoutInterval: 5)
+        guard !HomeConfig.pushRelay.isEmpty, let url = URL(string: HomeConfig.pushRelay + "/v1/register") else { return }
+        var r = URLRequest(url: url, timeoutInterval: 10)
         r.httpMethod = "POST"
         r.setValue("application/json", forHTTPHeaderField: "Content-Type")
         #if DEBUG
@@ -41,8 +43,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         #else
         let env = "production"
         #endif
-        r.httpBody = try? JSONSerialization.data(withJSONObject: ["token": token, "env": env, "name": UIDevice.current.name])
-        _ = try? await URLSession.shared.data(for: r)
+        r.httpBody = try? JSONSerialization.data(withJSONObject: ["token": token, "env": env])
+        guard let (data, resp) = try? await URLSession.shared.data(for: r), (resp as? HTTPURLResponse)?.statusCode == 200,
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: String],
+              let device = json["device"], let key = json["key"] else { return }
+        PushPhone.save(device: device, key: key)
+        await MainActor.run { NotificationCenter.default.post(name: PushPhone.ready, object: nil) }
     }
 
     static func flushPending() { if let c = pendingCamera { pendingCamera = nil; openCamera?(c) } }

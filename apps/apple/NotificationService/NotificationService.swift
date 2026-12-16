@@ -1,7 +1,7 @@
 import UserNotifications
 import WidgetKit
 
-/// Ajoute l'image de la caméra (ex. sonnette) à la notification avant son affichage.
+/// Déchiffre les notifications de l'intégration (relais Paddock), puis ajoute l'image de la caméra (ex. sonnette) à la notification avant son affichage.
 /// Le jeton Home Assistant est lu dans le trousseau partagé ; l'image est demandée directement à HA.
 final class NotificationService: UNNotificationServiceExtension {
     private var handler: ((UNNotificationContent) -> Void)?
@@ -11,6 +11,18 @@ final class NotificationService: UNNotificationServiceExtension {
         self.handler = handler
         let c = (request.content.mutableCopy() as? UNMutableNotificationContent) ?? UNMutableNotificationContent()
         content = c
+        // from the Paddock integration, through the relay: the texts are encrypted for this phone only
+        if let blob = c.userInfo["p"] as? String {
+            var info = c.userInfo
+            info["p"] = nil
+            if let m = PushPhone.open(blob) {
+                if let t = m["t"] as? String { c.title = t }
+                c.body = (m["b"] as? String) ?? ""
+                if let tag = m["tag"] as? String { c.threadIdentifier = tag }
+                if let cam = m["camera"] as? String { info["camera"] = cam }
+            }
+            c.userInfo = info
+        }
         // nouvelle image pour le widget Sonnette (écran d'accueil, CarPlay)
         if c.userInfo["camera"] != nil { WidgetCenter.shared.reloadTimelines(ofKind: "how.pad.paddock.doorbell") }
         guard let camera = c.userInfo["camera"] as? String, Keychain.isCameraID(camera), let token = Keychain.get("ha.token") else { handler(c); return }

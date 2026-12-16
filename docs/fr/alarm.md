@@ -24,8 +24,9 @@ Bouton **Réglages** de la section. Ils ne se changent que quand l'alarme est d�
 
 ## Prévenir les téléphones
 
-Dans les réglages, **Prévenir ces téléphones** liste les téléphones où l'**application Home Assistant** est installée
-et connectée à la maison (ses services `notify.mobile_app_…`). Ceux qu'on coche reçoivent une notification :
+Dans les réglages, **Prévenir ces téléphones** liste les **iPhone de l'app Paddock** (dès qu'elle est connectée à la
+maison et que les notifications sont autorisées) et les téléphones où l'**application Home Assistant** est installée
+(ses services `notify.mobile_app_…`). Ceux qu'on coche reçoivent une notification :
 
 - à une **détection** (le capteur, et le temps avant l'alarme) ;
 - quand l'alarme se **déclenche** ;
@@ -36,8 +37,14 @@ remplace la précédente, et désarmer la retire des téléphones. Pendant l'ess
 « Essai ». **Envoyer un essai** vérifie qu'un téléphone les reçoit, avant d'enregistrer. Les messages sont dans la
 langue de `paddock.yaml` (`locale`).
 
-Seuls les téléphones de l'application Home Assistant peuvent être choisis : l'alarme ne peut pas appeler un autre
-service. Il faut la version 0.12.0 de l'intégration.
+Seuls ces téléphones peuvent être choisis : l'alarme ne peut pas appeler un autre service. Il faut la version 0.12.0
+de l'intégration, et la 0.13.0 pour les iPhone de l'app Paddock.
+
+Les iPhone de l'app Paddock sont prévenus par le relais Paddock (`push.pad.how`, le code est dans
+[`server/push-relay`](../../server/push-relay)), qui seul détient la clé d'Apple. Chaque iPhone crée sa propre clé
+et ne la donne qu'à son Home Assistant : chaque notification est chiffrée pour lui avant de partir, et ni le relais
+ni Apple ne peuvent la lire. Ils ne voient que le titre « Paddock ». Une alerte retirée au désarmement n'est pas
+reprise sur ces iPhone : la suivante la remplace.
 
 ## La zone
 

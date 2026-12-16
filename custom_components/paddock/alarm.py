@@ -3,7 +3,7 @@
 The rules are in alarm_model.py. Here: what is kept (`.storage/paddock.alarm`), the sensors listened to
 while it is armed, the one timer of the state that will end, and an event (`paddock_alarm`) fired at each
 change of state, so that Home Assistant's own automations can follow. The phones chosen in the settings
-(`notify.mobile_app_…`, the Home Assistant app) are told what needs someone: a detection, the alarm, arming by itself.
+(`notify.mobile_app_…` of the Home Assistant app, or iPhones of the Paddock app: push.py) are told what needs someone: a detection, the alarm, arming by itself.
 """
 
 from __future__ import annotations
@@ -118,7 +118,10 @@ class Alarm:
     def notifiers(self) -> list[dict[str, str]]:
         """The phones of the Home Assistant app that can be told (its `notify.mobile_app_…` services)."""
         services = self.hass.services.async_services().get("notify", {})
-        return [{"service": s, "name": notifier_name(s)} for s in sorted(services) if s.startswith("mobile_app_")]
+        companion = [{"service": s, "name": notifier_name(s)} for s in sorted(services) if s.startswith("mobile_app_")]
+        # and the iPhones of the Paddock app, through the push relay
+        push = self.hass.data.get(DOMAIN, {}).get("push")
+        return [*(push.notifiers() if push else []), *companion]
 
     # ---------- the phones ----------
 
@@ -136,10 +139,14 @@ class Alarm:
             name = str(state.attributes.get("friendly_name") or sensor)
         seconds = int(self.settings["entry"]) if what == "pending" else 0
         payload = clear() if what == "clear" else notification(what, config.get("locale"), name, seconds, bool(self.settings["silent"]))
+        push = self.hass.data.get(DOMAIN, {}).get("push")
         for service in targets:
-            if not self.hass.services.has_service("notify", service):
-                continue
             try:
+                if push is not None and push.has(service):
+                    await push.async_send(service, payload)
+                    continue
+                if not self.hass.services.has_service("notify", service):
+                    continue
                 await self.hass.services.async_call("notify", service, payload, blocking=False)
             except Exception as err:  # noqa: BLE001 - a phone gone must not stop the others
                 _LOGGER.warning("The alarm could not tell %s: %s", service, err)
@@ -147,6 +154,13 @@ class Alarm:
     async def async_test_notify(self, targets: Any) -> None:
         """A test message to phones chosen on a screen, before saving them."""
         self._notify("test", targets=notify_targets(targets))
+
+    @callback
+    def async_refresh(self) -> None:
+        """Something the screens show changed outside the alarm (the phones it can tell)."""
+        view = self.view()
+        for listener in list(self._listeners):
+            listener(view)
 
     @callback
     def async_listen(self, listener: Callable[[dict[str, Any]], None]) -> CALLBACK_TYPE:

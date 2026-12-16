@@ -24,6 +24,7 @@ from homeassistant.util.yaml import Secrets, load_yaml_dict
 
 from .alarm import Alarm, async_register_alarm_commands
 from .automations import Automations, async_register_commands
+from .push import Push, async_register_push_commands
 from .const import CONFIG_FILE, DOMAIN
 
 EVENT_ACCOUNT_ASSIGNED = "paddock_account_assigned"
@@ -39,16 +40,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         websocket_api.async_register_command(hass, ws_claim_account)
         async_register_commands(hass)
         async_register_alarm_commands(hass)
+        async_register_push_commands(hass)
         hass.services.async_register(
             DOMAIN, "assign_account", _service_assign_account(hass), schema=vol.Schema({vol.Required("user"): str})
         )
         hass.data[DOMAIN] = {"pending": None}
+    push = Push(hass)
+    hass.data[DOMAIN]["push"] = push
+    await push.async_start()
     automations = Automations(hass, lambda: _read(hass.config.config_dir))
     hass.data[DOMAIN]["automations"] = automations
     await automations.async_start()
     alarm = Alarm(hass, lambda: _read(hass.config.config_dir))
     hass.data[DOMAIN]["alarm"] = alarm
     await alarm.async_start()
+    # a phone registered or forgotten: the alarm's list of phones changes on every screen
+    hass.data[DOMAIN]["unpush"] = push.async_listen(alarm.async_refresh)
     return True
 
 
@@ -56,6 +63,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """The commands stay registered until restart; the automations and the alarm stop running."""
     hass.data[DOMAIN]["automations"].async_stop()
     hass.data[DOMAIN]["alarm"].async_stop()
+    hass.data[DOMAIN]["unpush"]()
     return True
 
 

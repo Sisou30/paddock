@@ -167,6 +167,11 @@ final class HomeStore {
             self.reloadAll()
             Task { await self.subscribeAutomations() }
             Task { await self.subscribeAlarm() }
+            Task { await self.registerPhone() }
+        }
+        // the relay answered after the connection: Home Assistant learns about this phone now
+        NotificationCenter.default.addObserver(forName: PushPhone.ready, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in await self?.registerPhone() }
         }
         client.onStateChanged = { [weak self] id, e in
             guard let self else { return }

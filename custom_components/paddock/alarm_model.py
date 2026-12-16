@@ -60,7 +60,8 @@ DEFAULTS: dict[str, Any] = {
 }
 ZONE = re.compile(r"^zone\.[a-z0-9_]+$")
 # only the phones of the Home Assistant app: an alarm cannot be made to call any other service
-NOTIFIER = re.compile(r"^mobile_app_[a-z0-9_]{1,80}$")
+# a phone of the Home Assistant app (`notify.mobile_app_…`), or one of the Paddock app (push.py)
+NOTIFIER = re.compile(r"^(mobile_app_[a-z0-9_]{1,80}|paddock_[0-9a-f]{12})$")
 MAX_NOTIFY = 8
 
 CODE = re.compile(r"^\d{4,8}$")

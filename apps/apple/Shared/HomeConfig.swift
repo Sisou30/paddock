@@ -24,7 +24,8 @@ enum HomeConfig {
         return false
     }
     /// Push relay for the doorbell notification: none by default (registration is then skipped).
-    static let pushRelay = ""
+    /// the Paddock push relay (server/push-relay): it carries the notifications of the integration, encrypted for each phone
+    static let pushRelay = "https://push.pad.how"
 
     /// False until settings were read (from Home Assistant or from this device).
     private(set) static var loaded = false
