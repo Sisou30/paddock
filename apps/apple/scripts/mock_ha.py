@@ -77,10 +77,14 @@ def forecast():
     return [{"datetime": (NOW + timedelta(days=d)).isoformat(), "condition": kinds[d % 7], "temperature": 15 + d % 4, "templow": 7 + d % 3, "precipitation": d % 3} for d in range(10)]
 
 
+NAV = {"main": None}
+
+
 async def serve(ws):
     await ws.send(json.dumps({"type": "auth_required", "ha_version": "2026.11.0"}))
     await ws.recv()
     await ws.send(json.dumps({"type": "auth_ok", "ha_version": "2026.11.0"}))
+    nav_id = None
     async for raw in ws:
         m = json.loads(raw); kind = m.get("type"); i = m["id"]
         async def ok(result=None): await ws.send(json.dumps({"id": i, "type": "result", "success": True, "result": result}))
@@ -91,6 +95,10 @@ async def serve(ws):
         elif kind == "paddock/config" and HOME == "invalid":
             await no("invalid_config", "while parsing a block mapping\n  in \"/config/paddock.yaml\", line 12, column 3\nexpected <block end>, but found '-'\n  in \"/config/paddock.yaml\", line 14, column 3")
         elif kind == "paddock/config": await ok(CONFIG)
+        elif kind == "paddock/navigation/subscribe":
+            nav_id = i; await ok(); await ws.send(json.dumps({"id": i, "type": "event", "event": NAV}))
+        elif kind == "paddock/navigation/save":
+            NAV["main"] = m.get("main"); await ok(); await ws.send(json.dumps({"id": nav_id, "type": "event", "event": NAV}))
         elif kind == "call_service" and m.get("domain") == "weather":
             await ok({"context": {}, "response": {m["target"]["entity_id"]: {"forecast": forecast()}}})
         elif kind == "call_service" and m.get("domain") == "calendar":

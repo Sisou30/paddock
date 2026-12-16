@@ -24,7 +24,7 @@ export function NavigationMenu() {
   const frame = { top: 84, left: Math.max(24, at - WIDTH), width: WIDTH, right: 'auto', bottom: 'auto' }
 
   return (
-    <Sheet light frame={frame} className={styles.panel} onClose={closeMenu}>
+    <Sheet light frame={frame} className={editing ? `${styles.panel} ${styles.editing}` : styles.panel} onClose={closeMenu}>
       <header className={styles.head}>
         <span className={styles.title}>{t(editing ? 'nav.inBar' : 'nav.more')}</span>
         {editable && (
@@ -68,7 +68,7 @@ export function NavigationMenu() {
                 closeMenu()
               }}
             >
-              <Icon name={tab(id).icon} size={28} />
+              <Icon name={tab(id).icon} size={editing ? 22 : 28} />
               <span>{t(tab(id).label)}</span>
               {editing && <Icon name="add_circle" size={20} className={styles.badge} />}
             </button>

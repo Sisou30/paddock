@@ -9,6 +9,22 @@
   gap: 12px;
   animation: pd-pop 0.28s var(--pd-ease-out);
   transform-origin: top right;
+  /* never past the bottom of the stage: what does not fit scrolls */
+  max-height: 692px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+/* choosing the bar: everything tighter, so that it fits without scrolling in most homes */
+.editing .tile {
+  height: 64px;
+  flex-direction: row;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.editing .row {
+  height: 44px;
 }
 
 @keyframes pd-pop {
