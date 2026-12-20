@@ -119,6 +119,7 @@ Tout est facultatif : `solar`, `grid`, `green`, `charge`, `discharge` (capteurs 
 `batteryScaleKwh` (sans capacité : les kWh pour lesquels la carte paraît pleine, son fond dessinant le niveau ; 100 par défaut),
 `batteryState` (un capteur dont l'état vaut `charging`, `discharging` ou `idle` : la carte de batterie affiche le courant grâce à lui ; sans lui, la carte devine le sens à partir du niveau),
 `autonomy`, `selfConsumption` (capteurs en % instantanés), `power` (puissance instantanée tirée du réseau, en W, kW ou VA : la carte Réseau l'affiche au lieu de la moyenne de la dernière demi-heure), `gas` (capteur de gaz en kWh cumulés : le compteur remonte souvent ses relevés avec un ou deux jours de retard, la carte Gaz montre donc le dernier jour connu, avec sa date).
+`consumers` (liste de `{ entity, name }`, capteurs en kWh cumulés : une pompe à chaleur, un ballon…) : une ligne de plus chacun sur le graphique du jour, trois au plus. Ils font déjà partie de la consommation totale : ce sont des détails de celle-ci, pas des ajouts. Chaque entrée de la légende du graphique affiche ou masque sa ligne d'un appui.
 Seuls les blocs configurés s'affichent, et la rangée du haut se partage entre eux : sans `solar`, `autonomy` ni `selfConsumption`, pas de jauges ;
 sans `battery`, pas de batterie ; sans `solar`, le graphique ne trace que la consommation.
 

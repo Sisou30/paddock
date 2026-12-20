@@ -95,6 +95,11 @@ energy:
   charge: sensor.battery_charge_energy
   power: sensor.grid_power
   gas: sensor.gas_energy
+  consumers:
+    - entity: sensor.heat_pump_energy
+      name: Heat pump
+    - entity: sensor.water_heater_energy
+      name: Water heater
   rate:
     name: Day rate
     today: sensor.rate_today
