@@ -75,7 +75,7 @@
 
 | Réglage | | |
 |---|---|---|
-| `cameras.list[]` | obligatoire | `entity` (`camera`), `name` ; facultatifs : `person` (capteur binaire) et `live: true` (image rafraîchie toutes les quelques secondes dans la grille). |
+| `cameras.list[]` | obligatoire | `entity` (`camera`), `name` ; facultatifs : `person` (capteur binaire), `live: true` (image rafraîchie toutes les quelques secondes dans la grille) et `actions` : des boutons sous l'image en direct, chacun `{ entity, name, icon }` (un `cover` s'ouvre ou se ferme, un `light` / `switch` / `input_boolean` s'allume ou s'éteint, un `script` / `scene` / `button` se lance). Sans `actions`, pas de boutons. |
 | `cameras.doorbell` | facultatif | `{ event, camera }` : l'entité `event` qui émet `ring`, et la caméra à afficher. |
 | `cameras.security` | facultatif | Entités `select` avec les options `Home`, `Away`, `Disarmed`. La première est lue, toutes sont réglées ensemble. |
 | `cameras.eventsRoot` | facultatif | Dossier de médias de Home Assistant où sont enregistrées les détections, par exemple `media-source://media_source/local/eufy_home_security` avec l'intégration Anker eufy Home Security. Sans lui, l'onglet *Événements* de l'écran Caméras reste vide. Forme attendue et dépannage : [modules.md](modules.md#les-cas-particuliers). |

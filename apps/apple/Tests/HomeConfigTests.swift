@@ -20,6 +20,18 @@ final class HomeConfigTests: XCTestCase {
         XCTAssertEqual(HomeConfig.allCovers.map(\.id), ["living", "bedroom"])
     }
 
+    func testACameraKeepsItsButtons() {
+        XCTAssertEqual(HomeConfig.cameras.first { $0.id == "camera.garden" }?.actions.map(\.entity), ["cover.garden_gate", "light.garden"])
+        XCTAssertEqual(HomeConfig.cameras.first { $0.id == "camera.front_door" }?.actions.count, 0)
+    }
+
+    func testACameraGateOpensWhenClosedAndWaitsWhileMoving() {
+        XCTAssertEqual(HomeConfig.CameraButton.press("cover.gate", state: "closed")?.service, "open_cover")
+        XCTAssertEqual(HomeConfig.CameraButton.press("cover.gate", state: "open")?.service, "close_cover")
+        XCTAssertNil(HomeConfig.CameraButton.press("cover.gate", state: "closing"))
+        XCTAssertEqual(HomeConfig.CameraButton.press("light.yard", state: "on")?.service, "turn_off")
+    }
+
     func testOutdoorDevicesComeFromTheSettings() {
         XCTAssertEqual(HomeConfig.poolDevice?.entity, "switch.pool_pump")
         XCTAssertEqual(HomeConfig.poolDevice?.on, "Filtering")

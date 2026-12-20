@@ -116,6 +116,49 @@
   object-fit: contain;
 }
 
+.actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 56px 20px 20px;
+  overflow-x: auto;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.6), transparent);
+  pointer-events: none;
+}
+
+.action {
+  pointer-events: auto;
+  flex: none;
+  height: 56px;
+  padding: 0 24px 0 18px;
+  border-radius: 999px;
+  background: #332e29;
+  color: #f4efe8;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.actionOn {
+  background: var(--pd-accent);
+  color: #2a2008;
+}
+
+.action:disabled {
+  opacity: 0.5;
+}
+
+.action:active {
+  transform: scale(0.95);
+}
+
 /* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
 :global([data-pd-layout='phone']) .overlay {
   padding: calc(14px + env(safe-area-inset-top, 0px) / var(--pd-scale, 1)) 12px calc(18px + env(safe-area-inset-bottom, 0px) / var(--pd-scale, 1));
@@ -156,4 +199,13 @@
 
 :global([data-pd-layout='phone']) .frame {
   border-radius: 22px;
+}
+
+:global([data-pd-layout='phone']) .actions {
+  justify-content: flex-start;
+}
+
+:global([data-pd-layout='phone']) .action {
+  height: 48px;
+  font-size: 15px;
 }

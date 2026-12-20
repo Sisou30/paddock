@@ -302,6 +302,20 @@ export interface CameraConfig {
   person?: string
   /** Refresh the snapshot every few seconds in the grid */
   live?: boolean
+  /** Buttons shown under the live picture of this camera (a gate, a light…). None: no buttons. */
+  actions?: CameraActionConfig[]
+}
+
+/** A button of a camera's live view. */
+export interface CameraActionConfig {
+  /**
+   * cover (gate, shutter): opens when closed, closes when open.
+   * light, switch, input_boolean, fan: switched on and off.
+   * script, scene, button: started with a press.
+   */
+  entity: string
+  name: string
+  icon: string
 }
 
 export interface CamerasConfig {

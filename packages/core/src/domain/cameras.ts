@@ -1,4 +1,4 @@
-import type { CameraConfig } from '../config/schema'
+import type { CameraActionConfig, CameraConfig } from '../config/schema'
 import { isAvailable, type HassEntity, type ServiceCall } from '../ha/types'
 
 export interface Camera extends Omit<CameraConfig, 'person'> {
@@ -102,3 +102,32 @@ const SNAPSHOT_GAP = 60e3
 
 /** Folder names → readable ("Sonnette_Entree" → "Sonnette"). */
 export const prettyFolder = (dir: string) => dir.replace(/_/g, ' ').replace(/^Sonnette .*/, 'Sonnette')
+
+/* ---- Buttons of the live view (gate, light…) ---- */
+
+export interface CameraAction {
+  available: boolean
+  /** open / on: shown lit */
+  active: boolean
+  /** a cover on its way: nothing to send until it stops */
+  moving: boolean
+}
+
+const RUN_DOMAINS = ['script', 'scene', 'button', 'input_button']
+
+export function toCameraAction(cfg: CameraActionConfig, e?: HassEntity): CameraAction {
+  const domain = cfg.entity.split('.')[0]
+  const moving = domain === 'cover' && (e?.state === 'opening' || e?.state === 'closing')
+  const active = domain === 'cover' ? e?.state === 'open' || moving : e?.state === 'on'
+  return { available: isAvailable(e), active, moving }
+}
+
+/** What a press does; null when there is nothing to send. */
+export function cameraActionCall(cfg: CameraActionConfig, action: CameraAction): ServiceCall | null {
+  const domain = cfg.entity.split('.')[0]
+  if (action.moving) return null
+  if (domain === 'cover') return { domain, service: action.active ? 'close_cover' : 'open_cover', target: cfg.entity }
+  if (domain === 'button' || domain === 'input_button') return { domain, service: 'press', target: cfg.entity }
+  if (RUN_DOMAINS.includes(domain)) return { domain, service: 'turn_on', target: cfg.entity }
+  return { domain: 'homeassistant', service: action.active ? 'turn_off' : 'turn_on', target: cfg.entity }
+}

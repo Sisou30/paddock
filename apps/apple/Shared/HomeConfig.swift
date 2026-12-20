@@ -111,7 +111,22 @@ enum HomeConfig {
     private(set) static var batteryLow = 10.0
 
     // MARK: cameras
-    struct Camera: Identifiable { let id: String; let name: String; let person: String }
+    struct Camera: Identifiable { let id: String; let name: String; let person: String; var actions: [PaddockConfig.Cameras.Action] = [] }
+
+    /// What a camera button does, same rules as the tablet (`cameraActionCall`): a cover opens when closed and closes when open,
+    /// nothing while it moves; script, scene and button start; the rest is switched on and off.
+    enum CameraButton {
+        static func moving(_ entity: String, state: String?) -> Bool { entity.hasPrefix("cover.") && (state == "opening" || state == "closing") }
+        static func active(_ entity: String, state: String?) -> Bool { entity.hasPrefix("cover.") ? (state == "open" || moving(entity, state: state)) : state == "on" }
+        static func press(_ entity: String, state: String?) -> (domain: String, service: String)? {
+            let domain = String(entity.prefix { $0 != "." })
+            if moving(entity, state: state) { return nil }
+            if domain == "cover" { return (domain, active(entity, state: state) ? "close_cover" : "open_cover") }
+            if domain == "button" || domain == "input_button" { return (domain, "press") }
+            if domain == "script" || domain == "scene" { return (domain, "turn_on") }
+            return ("homeassistant", active(entity, state: state) ? "turn_off" : "turn_on")
+        }
+    }
     private(set) static var cameras: [Camera] = []
     private(set) static var doorbellEvent = ""
     private(set) static var doorbellCamera = ""
@@ -222,7 +237,7 @@ enum HomeConfig {
         calendars = c.calendars.map(\.entity)
 
         let cams = c.cameras
-        cameras = (cams?.list ?? []).map { Camera(id: $0.entity, name: $0.name, person: $0.person ?? "") }
+        cameras = (cams?.list ?? []).map { Camera(id: $0.entity, name: $0.name, person: $0.person ?? "", actions: $0.actions) }
         doorbellEvent = cams?.doorbell?.event ?? ""; doorbellCamera = cams?.doorbell?.camera ?? ""
         securityAll = cams?.security ?? []; securityMain = securityAll.first ?? ""
         eventsRoot = cams?.eventsRoot ?? ""

@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react'
 import { CameraViewer } from '@paddock/ui'
-import { loadCredentials, prettyFolder, snapshotUrl, type CameraEvent } from '@paddock/core'
+import { cameraActionCall, loadCredentials, prettyFolder, snapshotUrl, toCameraAction, type CameraEvent } from '@paddock/core'
 import { config } from '../config'
+import { ha } from '../ha'
 import { formatTime, formatWeekday, t } from '../i18n'
 import type { MessageKey } from '../i18n'
 import { playRecording, startCameraStream, type CameraStream } from '../live/camera-stream'
 import { useClock } from '../stores/clock.store'
 import { cameras, useCameraList, useCameras } from '../stores/cameras.store'
+import { useHass } from '../stores/hass.store'
 
 const kindKey = (k: string) => `events.kind.${k}` as MessageKey
 
@@ -45,6 +47,22 @@ function LiveViewer({ entity }: { entity: string }) {
     return () => stream.current?.stop()
   }, [entity])
 
+  const entities = useHass((s) => s.entities)
+  const actions = (config.cameras?.list.find((c) => c.entity === entity)?.actions ?? []).map((cfg) => {
+    const state = toCameraAction(cfg, entities[cfg.entity])
+    return {
+      id: cfg.entity,
+      label: cfg.name,
+      icon: cfg.icon,
+      active: state.active,
+      disabled: !state.available || state.moving,
+      onPress: () => {
+        const call = cameraActionCall(cfg, state)
+        if (call) ha.call(call)
+      },
+    }
+  })
+
   const ringing = config.cameras?.doorbell?.camera === entity && now - ringAt < 120e3
   const status = (ringing ? t('cameras.ringing') : '') + (playing ? t(mode === 'hls' ? 'cameras.liveDelayed' : 'cameras.liveNow') : error ? t('cameras.snapshots') : t('cameras.connecting'))
   return (
@@ -54,6 +72,7 @@ function LiveViewer({ entity }: { entity: string }) {
       dot={playing ? 'var(--pd-coral)' : 'var(--pd-text-3)'}
       snapshot={camera?.picture ? snapshotUrl(loadCredentials().url, camera.picture, playing ? 0 : Math.floor(now / 2000)) : ''}
       hostRef={host}
+      actions={actions}
       sound={{
         on: !muted,
         label: muted ? t('cameras.soundOff') : t('cameras.sound'),

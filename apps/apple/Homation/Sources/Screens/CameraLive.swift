@@ -60,6 +60,17 @@ struct CameraLiveView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(alignment: .bottom) {
+                    if !actions.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 10) {
+                                ForEach(actions, id: \.entity) { a in actionButton(a) }
+                            }
+                            .padding(.horizontal, 12).padding(.bottom, 12)
+                        }
+                        .frame(height: 60)
+                    }
+                }
                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .padding(.horizontal, 10)
             }
@@ -71,6 +82,28 @@ struct CameraLiveView: View {
             fallbackTask = Task { try? await Task.sleep(for: .seconds(9)); if !Task.isCancelled && !playing { fallBack() } }
         }
         .onDisappear { fallbackTask?.cancel() }
+    }
+
+    private var actions: [PaddockConfig.Cameras.Action] { HomeConfig.cameras.first { $0.id == camera }?.actions ?? [] }
+
+    /// Bouton d'une action de la caméra (portail, lumière…) : allumé quand c'est ouvert ou allumé, grisé tant que ça bouge.
+    private func actionButton(_ a: PaddockConfig.Cameras.Action) -> some View {
+        let state = store.e(a.entity)?.state
+        let on = HomeConfig.CameraButton.active(a.entity, state: state)
+        let off = !store.avail(a.entity) || HomeConfig.CameraButton.moving(a.entity, state: state)
+        return Button {
+            if let p = HomeConfig.CameraButton.press(a.entity, state: state) { store.call(p.domain, p.service, ["entity_id": a.entity]) }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: Symbols.sf(a.icon, "bolt.fill"))
+                Text(a.name).font(.m(15, .bold))
+            }
+            .foregroundStyle(on ? pal.onAccent : .white).padding(.horizontal, 18).frame(height: 48)
+            .background(on ? pal.accent : Color(hex: 0x332E29), in: Capsule())
+            .opacity(off ? 0.5 : 1)
+        }
+        .buttonStyle(PressStyle())
+        .disabled(off)
     }
 
     private var status: String {
