@@ -117,7 +117,7 @@
 All optional: `solar`, `grid`, `green`, `charge`, `discharge` (cumulative kWh sensors), `battery` (kWh),
 `batteryCapacityKwh` (number; leave out for a virtual battery), `batteryNote` (text shown instead),
 `batteryScaleKwh` (without a capacity: the kWh at which the card looks full, its background drawing the level; default 100),
-`batteryState` (a sensor whose state is `charging`, `discharging` or `idle`: the battery card shows the current with it; without it, the card works the direction out from the level),
+`batteryState` (a sensor whose state is `charging`, `discharging` or `idle`: with it, the battery card shows which way the current runs: a band of light moves along the charge, green while it fills, coral while it empties, on the tablet and in the iPhone app; any other state is idle, no band. Without it, the direction is worked out from the last two readings of `battery`, and dropped after 10 minutes without a new reading),
 `autonomy`, `selfConsumption` (live % sensors), `power` (live power drawn from the grid, in W, kW or VA: the grid card shows it instead of the last half hour's average), `gas` (cumulative gas sensor in kWh: gas meters often report a day or two late, so the gas card shows the last day known, with its date).
 Only what is configured is shown, and the top row is shared between them: without `solar`, `autonomy` and `selfConsumption`, no gauges;
 without `battery`, no battery; without `solar`, the chart only draws the consumption.

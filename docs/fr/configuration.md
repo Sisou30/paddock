@@ -117,7 +117,7 @@
 Tout est facultatif : `solar`, `grid`, `green`, `charge`, `discharge` (capteurs en kWh cumulés), `battery` (kWh),
 `batteryCapacityKwh` (nombre ; à omettre pour une batterie virtuelle), `batteryNote` (texte affiché à la place),
 `batteryScaleKwh` (sans capacité : les kWh pour lesquels la carte paraît pleine, son fond dessinant le niveau ; 100 par défaut),
-`batteryState` (un capteur dont l'état vaut `charging`, `discharging` ou `idle` : la carte de batterie affiche le courant grâce à lui ; sans lui, la carte devine le sens à partir du niveau),
+`batteryState` (un capteur dont l'état vaut `charging`, `discharging` ou `idle` : avec lui, la carte de batterie montre dans quel sens va le courant : une bande de lumière parcourt la charge, verte quand elle se remplit, corail quand elle se vide, sur la tablette et dans l'app iPhone ; tout autre état est au repos, sans bande. Sans lui, le sens est déduit des deux dernières lectures de `battery`, et abandonné après 10 minutes sans nouvelle lecture),
 `autonomy`, `selfConsumption` (capteurs en % instantanés), `power` (puissance instantanée tirée du réseau, en W, kW ou VA : la carte Réseau l'affiche au lieu de la moyenne de la dernière demi-heure), `gas` (capteur de gaz en kWh cumulés : le compteur remonte souvent ses relevés avec un ou deux jours de retard, la carte Gaz montre donc le dernier jour connu, avec sa date).
 Seuls les blocs configurés s'affichent, et la rangée du haut se partage entre eux : sans `solar`, `autonomy` ni `selfConsumption`, pas de jauges ;
 sans `battery`, pas de batterie ; sans `solar`, le graphique ne trace que la consommation.
