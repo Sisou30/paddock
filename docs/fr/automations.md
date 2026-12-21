@@ -83,7 +83,10 @@ Modifier une automatisation remet à zéro les délais en cours.
 | Portail ou porte de garage | Fermer seulement |
 
 Seuls les appareils déjà présents dans `paddock.yaml` sont proposés. Une automatisation peut fermer le portail
-mais jamais l'ouvrir : rien n'ouvre la maison tout seul.
+mais jamais l'ouvrir : rien n'ouvre la maison tout seul. Cela vaut pour `home.gate` et pour chaque entrée de
+`home.gates`, et seul un portail dont la `command` est un **cover** peut être fermé : un interrupteur, un script ou un
+bouton envoie une impulsion, qui ouvrirait un portail fermé ; un tel portail n'est donc pas proposé (même si le même
+interrupteur figure aussi ailleurs dans `paddock.yaml`).
 
 *Bureau, le mercredi à 06:30* : Chauffer, Confort. Avec une heure de fin, le chauffage démarré s'arrête à la fin
 de la plage (et un chauffage arrêté pour la plage rechauffe ensuite, avec le réglage qu'il a). Comme condition,

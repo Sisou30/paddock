@@ -138,7 +138,8 @@ export const BRIGHTNESS_RANGE = { min: 5, max: 100, step: 5, start: 50 }
 
 /**
  * Devices of the configuration that automations may use: the heating, lights, shutters, scenes, outdoor devices, the amplifier.
- * The gate can be closed, never opened: nothing opens the house on its own.
+ * A gate or garage door can be closed, never opened: nothing opens the house on its own. Only a cover can be
+ * closed (one pulse of a switch, a script or a button would open it), the same rule as `allowed_entities` in the integration.
  * `groups` names the families that have no room of their own.
  */
 export function automatableDevices(
@@ -161,10 +162,17 @@ export function automatableDevices(
   for (const device of outdoor) out.push({ entity: device.entity, name: device.name, group: groups.outdoor, icon: device.icon, kind: 'switch', choices: ['on', 'off'] })
   const cinema = config.home.cinema
   if (cinema) out.push({ entity: cinema.amplifier, name: groups.cinema, group: groups.cinema, icon: 'speaker', kind: 'switch', choices: ['on', 'off'] })
-  const gate = config.home.gate
+  // every gate command leaves the other families: it can only be closed, and only a cover can be
+  const gates = [...(config.home.gate ? [{ entity: config.home.gate.entity, name: config.home.gate.name }] : []), ...(config.home.gates ?? []).map((g) => ({ entity: g.command, name: g.name }))]
+  const gateEntities = new Set(gates.map((g) => g.entity))
   const seen = new Set<string>()
-  const unique = out.filter((d) => d.entity !== gate?.entity && !seen.has(d.entity) && seen.add(d.entity))
-  if (gate) unique.push({ entity: gate.entity, name: gate.name, group: groups.gate, icon: 'garage_home', kind: 'gate', choices: ['close'] })
+  const unique = out.filter((d) => !gateEntities.has(d.entity) && !seen.has(d.entity) && seen.add(d.entity))
+  for (const gate of gates) {
+    if (gate.entity.startsWith('cover.') && !seen.has(gate.entity)) {
+      seen.add(gate.entity)
+      unique.push({ entity: gate.entity, name: gate.name, group: groups.gate, icon: 'garage_home', kind: 'gate', choices: ['close'] })
+    }
+  }
   return unique
 }
 
