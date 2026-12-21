@@ -4,6 +4,8 @@ import Charts
 struct EnergyScreen: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
+    /// Où est le doigt sur le graphique du jour (comme sur la tablette : la demi-heure et ses deux valeurs)
+    @State private var touched: Date?
 
     var body: some View {
         let en = store.energy
@@ -124,7 +126,17 @@ struct EnergyScreen: View {
                             .foregroundStyle(pal.blue).lineStyle(StrokeStyle(lineWidth: 2)).interpolationMethod(.catmullRom)
                     }
                     RuleMark(x: .value("now", Date())).foregroundStyle(pal.text3).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    if let i = slot(touched, from: d0), let en {
+                        let at = d0.addingTimeInterval(Double(i) * 1800 + 900)
+                        RuleMark(x: .value("sel", at))
+                            .foregroundStyle(pal.text3.opacity(0.7)).lineStyle(StrokeStyle(lineWidth: 1))
+                            .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) { bubble(en, i, d0) }
+                        if !HomeConfig.solar.isEmpty { PointMark(x: .value("h", at), y: .value("kWh", en.solar[i] * 2)).foregroundStyle(pal.accent).symbolSize(50) }
+                        PointMark(x: .value("h", at), y: .value("kWh", en.cons[i] * 2)).foregroundStyle(pal.blue).symbolSize(50)
+                    }
                 }
+                // un doigt posé sur le graphique lit la demi-heure ; le défilement de la page reste vertical
+                .chartXSelection(value: $touched)
                 .chartXScale(domain: d0...d0.addingTimeInterval(86400))
                 .chartXAxis {
                     AxisMarks(values: [0, 6, 12, 18, 24].map { d0.addingTimeInterval(Double($0) * 3600) }) { v in
@@ -136,5 +148,28 @@ struct EnergyScreen: View {
                 Text("Puissance moyenne en kW par demi-heure").font(.m(11, .medium)).foregroundStyle(pal.text3)
             }
         }
+    }
+
+    /// La demi-heure sous le doigt (0…47), jamais une demi-heure à venir : il n'y a rien à lire.
+    private func slot(_ date: Date?, from d0: Date) -> Int? {
+        guard let date else { return nil }
+        let now = Int(Date().timeIntervalSince(d0) / 1800)
+        return min(max(Int(date.timeIntervalSince(d0) / 1800), 0), min(now, 47))
+    }
+
+    /// La bulle : la demi-heure et ses valeurs, comme sur la tablette (la production seulement si la maison en a).
+    private func bubble(_ en: EnergyDay, _ i: Int, _ d0: Date) -> some View {
+        let clock = { (n: Int) in d0.addingTimeInterval(Double(n) * 1800).formatted(.dateTime.hour().minute().locale(Fmt.fr)) }
+        return VStack(alignment: .leading, spacing: 4) {
+            Text("\(clock(i)) – \(clock(i + 1))").font(.m(12, .bold)).foregroundStyle(pal.text)
+            if !HomeConfig.solar.isEmpty {
+                HStack(spacing: 5) { Circle().fill(pal.accent).frame(width: 8, height: 8); Text("Production \(Fmt.n(en.solar[i] * 2)) kW") }
+            }
+            HStack(spacing: 5) { Circle().fill(pal.blue).frame(width: 8, height: 8); Text("Conso. \(Fmt.n(en.cons[i] * 2)) kW") }
+        }
+        .font(.m(12, .semibold)).foregroundStyle(pal.text2)
+        .padding(.horizontal, 10).padding(.vertical, 7)
+        .background(pal.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(pal.line, lineWidth: 1))
     }
 }

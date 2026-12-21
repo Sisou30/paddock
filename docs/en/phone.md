@@ -13,6 +13,7 @@ On a narrow screen held upright, Paddock shows a layout made for one hand; nothi
   screen: the summary of the day, weather, temperatures, heating, gate, shortcuts, music and agenda.
 - **Windows rise from the bottom** (weather, agenda, temperature history, automation editor, film sheet, camera);
   a tap above a window closes it.
+- **A finger on the Energy page's day chart** reads the half hour under it: its production and its consumption. The same on the tablet and in the iPhone app.
 - **Sliders answer sideways drags only**, so that a finger can scroll the page from anywhere. A light is still
   switched by a tap on its tile; the heating ruler needs a sideways drag, or the − and + buttons.
 - **No screensaver and no night mode**: the phone has its own.
