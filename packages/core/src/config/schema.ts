@@ -425,6 +425,23 @@ export interface HeatingZoneConfig {
   home?: boolean
 }
 
+/** A button among the quick actions of the Home page (`home.actions`): a plug, a scene, a script… */
+export interface HomeActionConfig {
+  /** switch, light, input_boolean, fan…: switched on and off; script, scene, button: started with a press. */
+  entity: string
+  name: string
+  icon: string
+  /** Line under the name, e.g. "Living room TV". */
+  detail?: string
+  /**
+   * 4 to 8 digits asked before each press: a lock for children, not security (it is in paddock.yaml, which every
+   * signed-in account can read).
+   */
+  code?: string | number
+  /** Where the code is asked (`tablet`, `phone`); without it, on both. */
+  codeOn?: ('tablet' | 'phone')[]
+}
+
 /** A button of the Heating page. */
 export interface HeatingActionConfig {
   /**
@@ -482,6 +499,8 @@ export interface PaddockConfig {
     gates?: GateEntryConfig[]
     cinema?: CinemaConfig
     alerts: AlertsConfig
+    /** Buttons among the quick actions of the Home page (a plug, a scene…), before the heating ones; four places in all. */
+    actions?: HomeActionConfig[]
   }
   covers: CoverConfig[]
   movies?: MoviesConfig

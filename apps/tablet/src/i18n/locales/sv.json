@@ -865,5 +865,6 @@
   "nav.hint": "Tryck på en skärm för att lägga till den i fältet (högst {n}). Ändringen gäller alla skärmar i hemmet.",
   "nav.reset": "Tillbaka till paddock.yaml",
   "nav.yamlOnly": "För att välja fältet här krävs Paddock-integrationen 0.14.0. Annars: paddock.yaml › navigation.",
-  "nav.plus": "Mer"
+  "nav.plus": "Mer",
+  "quick.codeAsked": "Ange koden"
 }

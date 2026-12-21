@@ -181,6 +181,8 @@ enum HomeConfig {
 
     private(set) static var automationsEnabled = true
     /// The phone's four tabs (navigation.phone), the order behind Plus (navigation.more), screens never shown
+    /// the quick actions of `home.actions`
+    private(set) static var homeActions: [PaddockConfig.Home.Action] = []
     private(set) static var navPhone: [String] = []
     private(set) static var navMore: [String] = []
     private(set) static var navHidden: Set<String> = []
@@ -246,6 +248,7 @@ enum HomeConfig {
         batteries = c.home.alerts?.batteries ?? []; batteryLow = c.home.alerts?.batteryLow ?? 10
 
         automationsEnabled = c.automations?.enabled != false
+        homeActions = c.home.actions
         navPhone = c.navigation?.phone ?? []
         navMore = c.navigation?.more ?? []
         navHidden = Set(c.navigation?.hidden ?? [])

@@ -868,5 +868,6 @@
   "nav.hint": "Toca una pantalla para añadirla a la barra (máximo {n}). El cambio vale para todas las pantallas de la casa.",
   "nav.reset": "Volver a paddock.yaml",
   "nav.yamlOnly": "Para elegir la barra desde aquí hace falta la integración Paddock 0.14.0. Si no: paddock.yaml › navigation.",
-  "nav.plus": "Más"
+  "nav.plus": "Más",
+  "quick.codeAsked": "Escribe el código"
 }

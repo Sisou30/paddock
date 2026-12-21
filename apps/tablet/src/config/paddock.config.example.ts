@@ -37,6 +37,8 @@ export const config: PaddockConfig = {
       amplifier: 'switch.amplifier',
       player: { name: 'Living room', media: 'media_player.apple_tv', remote: 'remote.apple_tv' },
     },
+    // Quick actions of the Home page: a plug the children must not turn on asks for a code, on the tablet only
+    actions: [{ entity: 'switch.tv_plug', name: 'TV', icon: 'tv', detail: 'Living room', code: '1234', codeOn: ['tablet'] }],
     alerts: {
       batteries: ['sensor.door_sensor_battery'],
       batteryLow: 10,

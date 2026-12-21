@@ -7,6 +7,7 @@ import { TABS } from './tabs'
 import { AlarmOverlays } from '../widgets/AlarmWidgets'
 import { NoticesOverlay } from '../widgets/NoticesWidgets'
 import { NavigationMenu } from '../widgets/NavigationMenu'
+import { CodeOverlay } from '../widgets/CodeOverlay'
 import { AutomationOverlays } from '../widgets/AutomationOverlays'
 import { CameraOverlays } from '../widgets/CameraOverlays'
 import { MovieOverlays } from '../widgets/MovieOverlays'
@@ -48,6 +49,7 @@ export function Shell() {
       {!saver && <AlarmOverlays />}
       {!saver && <NoticesOverlay />}
       {!saver && <NavigationMenu />}
+      {!saver && <CodeOverlay />}
       {saver && <SaverWidget />}
     </Stage>
   )

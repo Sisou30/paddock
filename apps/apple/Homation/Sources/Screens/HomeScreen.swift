@@ -35,7 +35,10 @@ struct HomeScreen: View {
             ForEach(store.automations.filter(\.isMode)) { mode in
                 quick(AutoIcon.symbol(mode.icon), mode.name, mode.whatText) { Task { await store.runAutomation(mode) } }
             }
-            // les boutons du chauffage marqués `home: true`
+            // les boutons de `home.actions` (une prise, une scène…), puis ceux du chauffage marqués `home: true`
+            ForEach(HomeConfig.homeActions, id: \.entity) { a in
+                HeatingActionRow(cfg: .init(entity: a.entity, name: a.name, icon: a.icon, detail: a.detail, home: true), code: a.phoneCode)
+            }
             ForEach(HomeConfig.heating?.actions.filter { $0.home == true } ?? [], id: \.entity) { HeatingActionRow(cfg: $0) }
             quick("power", "Tout éteindre", devicesOn > 0 ? Fmt.plural(devicesOn, "appareil allumé", "appareils allumés") : "Tout est éteint") { store.everythingOff() }
             if !HomeConfig.allCovers.isEmpty {

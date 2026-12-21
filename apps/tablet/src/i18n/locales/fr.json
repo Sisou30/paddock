@@ -868,5 +868,6 @@
   "nav.hint": "Touchez un écran pour l'ajouter à la barre (au plus {n}). Le changement vaut pour tous les écrans de la maison.",
   "nav.reset": "Revenir à paddock.yaml",
   "nav.yamlOnly": "Pour choisir la barre d'ici, il faut l'intégration Paddock 0.14.0. Sinon : paddock.yaml › navigation.",
-  "nav.plus": "Plus"
+  "nav.plus": "Plus",
+  "quick.codeAsked": "Tapez le code"
 }

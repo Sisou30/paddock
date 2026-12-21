@@ -10,6 +10,7 @@ import { PAGES } from '../shell/pages'
 import { TABS } from '../shell/tabs'
 import { AlarmOverlays } from '../widgets/AlarmWidgets'
 import { NavigationMenu } from '../widgets/NavigationMenu'
+import { CodeOverlay } from '../widgets/CodeOverlay'
 import { openMenu, useMenu } from '../stores/navigation.store'
 import { AutomationOverlays } from '../widgets/AutomationOverlays'
 import { CameraOverlays } from '../widgets/CameraOverlays'
@@ -91,6 +92,7 @@ export function PhoneShell() {
       <AutomationOverlays />
       <AlarmOverlays />
       <NavigationMenu bar="phone" />
+      <CodeOverlay />
     </Stage>
   )
 }

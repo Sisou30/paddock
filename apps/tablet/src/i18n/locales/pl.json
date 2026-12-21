@@ -929,5 +929,6 @@
   "nav.hint": "Dotknij ekranu, aby dodać go do paska (maksymalnie {n}). Zmiana dotyczy wszystkich ekranów w domu.",
   "nav.reset": "Wróć do paddock.yaml",
   "nav.yamlOnly": "Aby wybierać pasek stąd, potrzebna jest integracja Paddock 0.14.0. W przeciwnym razie: paddock.yaml › navigation.",
-  "nav.plus": "Więcej"
+  "nav.plus": "Więcej",
+  "quick.codeAsked": "Wpisz kod"
 }

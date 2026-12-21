@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Énergie › Chauffage : les pièces, le mode de la maison, les boutons et les relevés de `heating` dans paddock.yaml.
 /// La même page que sur la tablette (`apps/tablet/src/pages/HeatingPage.tsx`, règles dans `packages/core/src/domain/heating.ts`).
@@ -329,7 +330,11 @@ struct HeatingActionRow: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
     let cfg: PaddockConfig.Heating.Action
+    /// a quick action of `home.actions` with a code on the phone: asked before the press
+    var code: String? = nil
     @State private var started = false
+    @State private var asking = false
+    @State private var typed = ""
 
     private var runs: Bool { ["script", "scene", "button", "input_button"].contains(cfg.entity.split(separator: ".").first.map(String.init) ?? "") }
 
@@ -339,7 +344,7 @@ struct HeatingActionRow: View {
         let active = e?.state == "on"
         let detail = !available ? "Indisponible" : !runs ? (cfg.detail ?? (active ? "Activé" : "Désactivé"))
             : started ? "Lancé" : active ? "En cours" : (cfg.detail ?? "Appuyer pour lancer")
-        Button { press(active: active) } label: {
+        Button { if code != nil { typed = ""; asking = true } else { press(active: active) } } label: {
             HStack(spacing: 12) {
                 IconCircle(symbol: started ? "checkmark" : Symbols.sf(cfg.icon, "flame.fill"), size: 44,
                            bg: active || started ? pal.on : pal.control, fg: active || started ? pal.accentText : pal.text)
@@ -355,6 +360,11 @@ struct HeatingActionRow: View {
             .opacity(available ? 1 : 0.6)
         }
         .buttonStyle(PressStyle()).disabled(!available)
+        .alert(cfg.name, isPresented: $asking) {
+            SecureField("Code", text: $typed).keyboardType(.numberPad)
+            Button("Annuler", role: .cancel) {}
+            Button("OK") { if typed == code { press(active: active) } else { UINotificationFeedbackGenerator().notificationOccurred(.error) } }
+        } message: { Text("Tapez le code") }
     }
 
     private func press(active: Bool) {

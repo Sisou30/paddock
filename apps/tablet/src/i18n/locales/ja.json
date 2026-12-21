@@ -829,5 +829,6 @@
   "nav.hint": "画面をタップするとバーに追加されます（最大 {n} 個）。変更は家のすべての画面に反映されます。",
   "nav.reset": "paddock.yaml の設定に戻す",
   "nav.yamlOnly": "ここでバーを選ぶには Paddock 連携 0.14.0 が必要です。それ以外は paddock.yaml › navigation で設定します。",
-  "nav.plus": "その他"
+  "nav.plus": "その他",
+  "quick.codeAsked": "コードを入力"
 }

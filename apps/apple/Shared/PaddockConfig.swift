@@ -46,6 +46,22 @@ struct PaddockConfig: Decodable, Equatable {
         var gates: [GateEntry]?
         var cinema: Cinema?
         var alerts: Alerts?
+        @OrEmpty var actions: [Action]
+        /// A quick action of the Home page (`home.actions`): a plug, a scene… `code` (written as a number or a string)
+        /// is asked first on the screens `codeOn` names (`tablet`, `phone`; both without it).
+        struct Action: Decodable, Equatable {
+            var entity: String; var name: String; var icon: String; var detail: String?; var code: String?; var codeOn: [String]?
+            enum Keys: String, CodingKey { case entity, name, icon, detail, code, codeOn }
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: Keys.self)
+                entity = try c.decode(String.self, forKey: .entity); name = try c.decode(String.self, forKey: .name)
+                icon = try c.decode(String.self, forKey: .icon); detail = try c.decodeIfPresent(String.self, forKey: .detail)
+                code = (try? c.decodeIfPresent(String.self, forKey: .code)) ?? (try? c.decodeIfPresent(Int.self, forKey: .code)).flatMap { $0.map(String.init) }
+                codeOn = try c.decodeIfPresent([String].self, forKey: .codeOn)
+            }
+            /// the code asked on a phone, or nil
+            var phoneCode: String? { (codeOn ?? ["tablet", "phone"]).contains("phone") ? code : nil }
+        }
     }
     struct Climate: Decodable, Equatable { var entity: String; var name: String; var temperatureSensor: String? }
     struct Gate: Decodable, Equatable { var entity: String; var name: String; var alertAfterMinutes: Double? }

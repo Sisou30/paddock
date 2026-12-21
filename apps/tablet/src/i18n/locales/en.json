@@ -865,5 +865,6 @@
   "nav.hint": "Tap a screen to add it to the bar (at most {n}). The change applies to every screen of the home.",
   "nav.reset": "Back to paddock.yaml",
   "nav.yamlOnly": "Choosing the bar from here needs the Paddock integration 0.14.0. Otherwise: paddock.yaml › navigation.",
-  "nav.plus": "More"
+  "nav.plus": "More",
+  "quick.codeAsked": "Type the code"
 }

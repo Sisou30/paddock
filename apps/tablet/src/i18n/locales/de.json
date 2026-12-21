@@ -865,5 +865,6 @@
   "nav.hint": "Tippe auf einen Bildschirm, um ihn zur Leiste hinzuzufügen (höchstens {n}). Die Änderung gilt für alle Bildschirme des Hauses.",
   "nav.reset": "Zurück zu paddock.yaml",
   "nav.yamlOnly": "Um die Leiste hier zu wählen, braucht es die Paddock-Integration 0.14.0. Sonst: paddock.yaml › navigation.",
-  "nav.plus": "Mehr"
+  "nav.plus": "Mehr",
+  "quick.codeAsked": "Code eingeben"
 }

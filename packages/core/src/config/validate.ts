@@ -31,6 +31,8 @@ export interface ConfigEntity {
 
 type Rule =
   | { kind: 'string' | 'number' | 'boolean' }
+  /** 4 to 8 digits, written as a number or a string in YAML (2361 or "0042") */
+  | { kind: 'code' }
   | { kind: 'entity'; domains: string[] }
   | { kind: 'choice'; values: string[] }
   | { kind: 'list'; of: Rule }
@@ -42,6 +44,7 @@ type Shape = Record<string, Rule>
 const str: Rule = { kind: 'string' }
 const num: Rule = { kind: 'number' }
 const bool: Rule = { kind: 'boolean' }
+const code: Rule = { kind: 'code' }
 /** Entity id; with domains, the id must start with one of them. */
 const ent = (...domains: string[]): Rule => ({ kind: 'entity', domains })
 const choice = (...values: string[]): Rule => ({ kind: 'choice', values })
@@ -60,6 +63,7 @@ const SHAPE: Shape = {
   homeAfterMinutes: opt(num),
   navigation: opt(obj({ main: opt(list(str)), more: opt(list(str)), hidden: opt(list(str)), phone: opt(list(str)) })),
   home: obj({
+    actions: opt(list(obj({ entity: ent('switch', 'light', 'input_boolean', 'fan', 'script', 'scene', 'button', 'input_button'), name: str, icon: str, detail: opt(str), code: opt(code), codeOn: opt(list(choice('tablet', 'phone'))) }))),
     summary: opt(ent()),
     climate: opt(obj({ entity: ent('climate'), name: str, temperatureSensor: opt(ent('sensor')) })),
     gate: opt(obj({ entity: ent('cover'), name: str, alertAfterMinutes: num })),
@@ -271,6 +275,9 @@ function check(rule: Rule, value: unknown, path: string, out: Walk): void {
     case 'number':
     case 'boolean':
       if (typeof value !== rule.kind) wrong(rule.kind)
+      return
+    case 'code':
+      if (!/^\d{4,8}$/.test(typeof value === 'number' || typeof value === 'string' ? String(value) : '')) wrong('4 to 8 digits')
       return
     case 'choice':
       if (typeof value !== 'string' || !rule.values.includes(value)) wrong(rule.values.join(' | '), 'choice')

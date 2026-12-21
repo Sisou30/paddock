@@ -1,5 +1,5 @@
-import { QuickAction } from '@paddock/ui'
-import { bulkCovers, countLit, isOpen, pauseCall } from '@paddock/core'
+import { QuickAction, useStage } from '@paddock/ui'
+import { bulkCovers, codeAsked, countLit, isOpen, pauseCall, type HomeActionConfig } from '@paddock/core'
 import { config } from '../config'
 import { ha } from '../ha'
 import { t } from '../i18n'
@@ -9,10 +9,12 @@ import { useEntity } from '../stores/hass.store'
 import { createHold } from '../stores/hold'
 import { useLightList, useLights } from '../stores/lights.store'
 import { useMusicPlayer } from '../stores/music.store'
-import { useHeatingActions } from '../stores/heating.store'
+import { heating, useHeatingActions } from '../stores/heating.store'
 import { HeatingActionWidget } from './HeatingWidgets'
+import { askCode } from './CodeOverlay'
 
-/** Heating buttons flagged `home: true`: they fill the free places of the row (four actions at most). */
+/** The buttons of `home.actions` (a plug, a scene…), then the heating buttons flagged `home: true`: they fill the free places of the row (four actions at most). */
+const HOME: HomeActionConfig[] = config.home.actions ?? []
 const HEATING = (config.heating?.actions ?? []).filter((a) => a.home)
 
 /** Green "done" check for 1.8 s after a press. */
@@ -46,7 +48,13 @@ export function QuickActionsWidget() {
   // nothing it could turn off: no lights, no cinema, no music
   const canTurnOff = lights.length > 0 || !!config.home.cinema || !!config.music
   const heatingActions = useHeatingActions(HEATING)
+  const homeActions = useHeatingActions(HOME)
   const free = 4 - (canTurnOff ? 1 : 0) - 1 - (cine ? 1 : 0)
+  const homeShown = Math.max(0, Math.min(HOME.length, free))
+  // a button with a code: the keypad first (CodeOverlay, over the page), the press once the code is right
+  const { layout } = useStage()
+  const pressHome = (i: number) =>
+    codeAsked(HOME[i], layout) ? askCode(HOME[i], () => heating.press(HOME[i], homeActions[i])) : heating.press(HOME[i], homeActions[i])
 
   return (
     <>
@@ -78,7 +86,10 @@ export function QuickActionsWidget() {
           onPress={() => cinema.toggle(cine)}
         />
       )}
-      {HEATING.slice(0, Math.max(0, free)).map((a, i) => (
+      {HOME.slice(0, homeShown).map((a, i) => (
+        <HeatingActionWidget key={a.entity} cfg={a} action={homeActions[i]} quick onPress={() => pressHome(i)} />
+      ))}
+      {HEATING.slice(0, Math.max(0, free - homeShown)).map((a, i) => (
         <HeatingActionWidget key={a.entity} cfg={a} action={heatingActions[i]} quick />
       ))}
     </>

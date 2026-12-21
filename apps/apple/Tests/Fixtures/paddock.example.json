@@ -71,6 +71,18 @@
         "remote": "remote.apple_tv"
       }
     },
+    "actions": [
+      {
+        "entity": "switch.tv_plug",
+        "name": "TV",
+        "icon": "tv",
+        "detail": "Living room",
+        "code": "1234",
+        "codeOn": [
+          "tablet"
+        ]
+      }
+    ],
     "alerts": {
       "batteries": [
         "sensor.door_sensor_battery"

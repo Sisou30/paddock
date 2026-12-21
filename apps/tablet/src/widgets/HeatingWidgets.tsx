@@ -98,11 +98,13 @@ function actionDetail(cfg: HeatingActionConfig, action: HeatingAction, started: 
  * A heating button. On the Heating page a toggle is a switch tile; on the Home page (`quick`)
  * every button is a quick action, highlighted while on or running.
  */
-export function HeatingActionWidget({ cfg, action, quick = false }: { cfg: HeatingActionConfig; action: HeatingAction; quick?: boolean }) {
+export function HeatingActionWidget({ cfg, action, quick = false, onPress }: { cfg: HeatingActionConfig; action: HeatingAction; quick?: boolean; onPress?: () => void }) {
   const started = useStarted(cfg.entity)
   const detail = actionDetail(cfg, action, started)
+  // a button of home.actions with a code: the code is asked first (QuickActionsWidget)
+  const press = onPress ?? (() => heating.press(cfg, action))
   if (action.kind === 'toggle' && !quick) {
     return <SwitchTile name={cfg.name} icon={cfg.icon} on={action.active} status={detail} onToggle={() => heating.press(cfg, action)} />
   }
-  return <QuickAction icon={cfg.icon} label={cfg.name} detail={detail} state={started ? 'done' : action.active ? 'active' : 'idle'} onPress={() => heating.press(cfg, action)} />
+  return <QuickAction icon={cfg.icon} label={cfg.name} detail={detail} state={started ? 'done' : action.active ? 'active' : 'idle'} onPress={press} />
 }
