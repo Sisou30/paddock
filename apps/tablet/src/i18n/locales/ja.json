@@ -767,6 +767,8 @@
   "config.entity": "{path} はエンティティ ID ではありません（{expected}）",
   "config.unknown": "{path} は Paddock の設定ではありません",
   "config.reference": "{path} はどの {expected} にも一致しません",
+  "config.limit": "{path} は {expected} 件を超えています。最初の {expected} 件のみ使われます",
+  "config.duplicate": "{path} はすでに上に記載されています",
   "setup.noConfig": "サインインしましたが、Home Assistant に Paddock の設定がありません。Paddock 連携をインストールし、configuration.yaml の隣に paddock.yaml を置いてください（ドキュメント参照）。",
   "page.notMigrated": "この画面はまだ Paddock にありません",
   "setup.title": "Home Assistant に接続",

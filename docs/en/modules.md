@@ -13,7 +13,7 @@ the others are optional. This page says what each one expects from Home Assistan
 | Games | `gaming` | The **PlayStation Network** integration. Optional: a power switch (e.g. [ps5-mqtt](https://github.com/FunkeyFlo/ps5-mqtt)) and a free [RAWG](https://rawg.io/apidocs) key for game details. |
 | Music | `music` | **[Music Assistant](https://www.music-assistant.io)** and its Home Assistant integration. The players listed must be Music Assistant players. |
 | Heating | `heating` | `climate` entities, temperature sensors and, if you like, an `input_select` for the mode and `input_boolean` / `script` entities for the buttons. |
-| Energy | `energy` | Cumulative energy sensors in kWh (solar, grid, battery). |
+| Energy | `energy` | Cumulative energy sensors in kWh (solar, grid, battery). Optional `consumers` (a heat pump, a water heater…): each sensor needs a `state_class` so Home Assistant keeps its statistics: see below. |
 | Outdoor | `outdoor` | Switches (pool pump, garden lights…) and a pool temperature sensor. |
 | Cleaning | `cleaning` | `vacuum` entities. Room cleaning uses `vacuum.clean_area`, so the robot's rooms must be linked to Home Assistant areas. |
 | Cameras | `cameras` | `camera` entities. Optional: person sensors, a doorbell `event` entity, security mode selects, the folder of recorded events (without it the *Events* tab stays empty: see below). |
@@ -82,6 +82,23 @@ it does not decide what they do. An automation of yours does: in *Auto* the pump
 **Trailer sound.** `gaming.trailerSound` raises the tablet's volume while a game trailer plays and puts it
 back afterwards. It needs the **Fully Kiosk Browser** integration (the tablet's `media_player`). Some tablets
 stutter when a video plays with sound; in that case leave it out.
+
+## Energy consumers
+
+`energy.consumers` draws one more line per heat pump, water heater, car charger… on the Energy page's day chart.
+Each one needs a sensor Home Assistant keeps **long-term statistics** for, because the chart reads them (the same
+way the solar and grid lines do):
+
+- `device_class: energy`, unit `kWh` (or Wh, MWh);
+- `state_class: total` or `total_increasing` (a cumulative counter, not a power in W);
+- a `sensor` entity. Without a `state_class`, Home Assistant records no statistics and the line stays flat.
+
+Where to get one: the energy sensor of a smart plug or a heat pump's integration; or, from a power sensor in W,
+the **Integral** helper (*Settings → Devices & services → Helpers → Integral sensor*, unit kWh) which gives a cumulative one.
+To check: *Developer tools → Statistics* lists the sensors that have statistics; yours must appear there.
+
+Three consumers are drawn at most (one colour each); a fourth is ignored and `pnpm config:check` says so, as it does
+for a sensor listed twice. The lines are details of the total consumption, not additions to it.
 
 ## Films: plex-info and the play script
 

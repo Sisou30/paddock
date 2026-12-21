@@ -806,6 +806,8 @@
   "config.entity": "{path} non è un id di entità ({expected})",
   "config.unknown": "{path} non è un'impostazione di Paddock",
   "config.reference": "{path} non corrisponde a nessun {expected}",
+  "config.limit": "{path} ha più di {expected} voci: solo le prime {expected} vengono usate",
+  "config.duplicate": "{path} è già nell'elenco sopra",
   "setup.noConfig": "Connesso, ma Home Assistant non ha impostazioni per Paddock: installa l'integrazione Paddock e aggiungi paddock.yaml accanto a configuration.yaml (vedi la documentazione).",
   "page.notMigrated": "Questa schermata non esiste ancora in Paddock",
   "setup.title": "Connettiti a Home Assistant",

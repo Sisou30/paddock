@@ -803,6 +803,8 @@
   "config.entity": "{path} är inget entitets-id ({expected})",
   "config.unknown": "{path} är ingen Paddock-inställning",
   "config.reference": "{path} matchar ingen {expected}",
+  "config.limit": "{path} har fler än {expected} poster: bara de första {expected} används",
+  "config.duplicate": "{path} finns redan längre upp",
   "setup.noConfig": "Inloggad, men Home Assistant har inga inställningar för Paddock: installera Paddock-integrationen och lägg paddock.yaml bredvid configuration.yaml (se dokumentationen).",
   "page.notMigrated": "Den här skärmen finns inte i Paddock än",
   "setup.title": "Anslut till Home Assistant",

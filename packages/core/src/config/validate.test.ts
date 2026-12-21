@@ -72,6 +72,38 @@ describe('validateConfig', () => {
   })
 })
 
+describe('energy consumers', () => {
+  const withConsumers = (consumers: unknown) => ({ ...minimal(), energy: { consumers } })
+
+  it('accepts consumers with a sensor and a name', () => {
+    expect(validateConfig(withConsumers([{ entity: 'sensor.heat_pump_energy', name: 'Heat pump' }]))).toEqual([])
+  })
+
+  it('refuses a consumer without a name', () => {
+    expect(validateConfig(withConsumers([{ entity: 'sensor.heat_pump_energy' }]))).toEqual([
+      { path: 'energy.consumers[0].name', kind: 'missing', level: 'error' },
+    ])
+  })
+
+  it('warns about a consumer that is not a sensor', () => {
+    expect(validateConfig(withConsumers([{ entity: 'switch.heat_pump', name: 'Heat pump' }]))).toEqual([
+      { path: 'energy.consumers[0].entity', kind: 'entity', expected: 'sensor.…', level: 'warning' },
+    ])
+  })
+
+  it('warns that a fourth consumer is not drawn', () => {
+    const four = ['a', 'b', 'c', 'd'].map((n) => ({ entity: `sensor.${n}_energy`, name: n }))
+    const problems = validateConfig(withConsumers(four))
+    expect(problems).toEqual([{ path: 'energy.consumers', kind: 'limit', expected: '3', level: 'warning' }])
+    expect(describeProblem(problems[0])).toBe('energy.consumers has more than 3 entries: only the first 3 are used')
+  })
+
+  it('warns about the same sensor listed twice', () => {
+    const twice = [{ entity: 'sensor.a_energy', name: 'A' }, { entity: 'sensor.a_energy', name: 'B' }]
+    expect(validateConfig(withConsumers(twice))).toEqual([{ path: 'energy.consumers[1].entity', kind: 'duplicate', level: 'warning' }])
+  })
+})
+
 describe('configEntities', () => {
   it('lists every entity with where it is used', () => {
     expect(configEntities(minimal())).toEqual([
