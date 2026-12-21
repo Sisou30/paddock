@@ -12,6 +12,8 @@ export interface CameraViewerProps {
   /** The live video is attached here by the app (WebRTC / HLS) */
   hostRef?: Ref<HTMLDivElement>
   sound?: { on: boolean; label: string; onToggle: () => void }
+  /** Buttons under the picture (a gate, a light…). None: nothing is drawn. */
+  actions?: { id: string; label: string; icon: string; active: boolean; disabled?: boolean; onPress: () => void }[]
   onClose: () => void
   children?: ReactNode
   /** z-index layer: cameras 45, recorded events 46 */
@@ -19,7 +21,7 @@ export interface CameraViewerProps {
 }
 
 /** Full-screen camera / recording viewer. Tap outside the picture to close. */
-export function CameraViewer({ title, status, dot, snapshot, hostRef, sound, onClose, layer = 45 }: CameraViewerProps) {
+export function CameraViewer({ title, status, dot, snapshot, hostRef, sound, actions, onClose, layer = 45 }: CameraViewerProps) {
   useEscape(onClose)
   return (
     <div className={styles.overlay} style={{ zIndex: layer }} onClick={onClose}>
@@ -50,6 +52,17 @@ export function CameraViewer({ title, status, dot, snapshot, hostRef, sound, onC
       <div className={styles.frame} onClick={(e) => e.stopPropagation()}>
         {snapshot && <img src={snapshot} alt="" className={styles.media} />}
         <div ref={hostRef} className={styles.host} />
+        {actions && actions.length > 0 && (
+          <div className={styles.actions} onClick={(e) => e.stopPropagation()}>
+            {actions.map((a) => (
+              <button key={a.id} className={a.active ? `${styles.action} ${styles.actionOn}` : styles.action} disabled={a.disabled} onClick={a.onPress}>
+                <Icon name={a.icon} size={24} />
+                {a.label}
+              </button>
+            ))}
+          </div>
+        )}
+
       </div>
     </div>
   )

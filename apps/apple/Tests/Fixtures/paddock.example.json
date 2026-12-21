@@ -375,7 +375,19 @@
       },
       {
         "entity": "camera.garden",
-        "name": "Garden"
+        "name": "Garden",
+        "actions": [
+          {
+            "entity": "cover.garden_gate",
+            "name": "Gate",
+            "icon": "garage_door"
+          },
+          {
+            "entity": "light.garden",
+            "name": "Light",
+            "icon": "lightbulb"
+          }
+        ]
       }
     ],
     "doorbell": {

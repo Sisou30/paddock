@@ -206,7 +206,15 @@ const SHAPE: Shape = {
   ),
   cameras: opt(
     obj({
-      list: list(obj({ entity: ent('camera'), name: str, person: opt(ent('binary_sensor')), live: opt(bool) })),
+      list: list(
+        obj({
+          entity: ent('camera'),
+          name: str,
+          person: opt(ent('binary_sensor')),
+          live: opt(bool),
+          actions: opt(list(obj({ entity: ent('cover', 'light', 'switch', 'input_boolean', 'fan', 'script', 'scene', 'button', 'input_button'), name: str, icon: str }))),
+        }),
+      ),
       doorbell: opt(obj({ event: ent('event'), camera: ent('camera') })),
       security: opt(list(ent('select'))),
       eventsRoot: opt(str),

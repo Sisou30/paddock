@@ -164,7 +164,12 @@ struct PaddockConfig: Decodable, Equatable {
         var doorbell: Doorbell?
         @OrEmpty var security: [String]
         var eventsRoot: String?
-        struct Camera: Decodable, Equatable { var entity: String; var name: String; var person: String?; var live: Bool? }
+        struct Camera: Decodable, Equatable {
+            var entity: String; var name: String; var person: String?; var live: Bool?
+            /// Buttons under the live picture (a gate, a light…).
+            @OrEmpty var actions: [Action]
+        }
+        struct Action: Decodable, Equatable { var entity: String; var name: String; var icon: String }
         struct Doorbell: Decodable, Equatable { var event: String; var camera: String }
     }
 

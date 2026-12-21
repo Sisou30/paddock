@@ -12,6 +12,8 @@ struct CameraLiveDesk: View {
     @State private var failed = false
 
     private var name: String { HomeConfig.cameras.first { $0.id == camera }?.name ?? camera }
+    /// Boutons de cette caméra (portail, lumière…) ; aucun, pas de rangée.
+    private var actions: [PaddockConfig.Cameras.Action] { HomeConfig.cameras.first { $0.id == camera }?.actions ?? [] }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -36,6 +38,24 @@ struct CameraLiveDesk: View {
             }
             .padding(m.pad * 0.6)
             .background(LinearGradient(colors: [.black.opacity(0.6), .clear], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+            if !actions.isEmpty {
+                VStack {
+                    Spacer()
+                    HStack(spacing: m.gap * 0.5) {
+                        ForEach(actions, id: \.entity) { a in
+                            let state = store.e(a.entity)?.state
+                            let on = HomeConfig.CameraButton.active(a.entity, state: state)
+                            let off = !store.avail(a.entity) || HomeConfig.CameraButton.moving(a.entity, state: state)
+                            Pill(icon: Symbols.sf(a.icon, "bolt.fill"), title: a.name, accent: on) {
+                                if let p = HomeConfig.CameraButton.press(a.entity, state: state) { store.call(p.domain, p.service, ["entity_id": a.entity]) }
+                            }
+                            .disabled(off).opacity(off ? 0.5 : 1)
+                        }
+                    }
+                    .padding(m.pad * 0.6)
+                }
+                .frame(maxWidth: .infinity)
+            }
         }
         #if os(tvOS)
         .onExitCommand { close() }

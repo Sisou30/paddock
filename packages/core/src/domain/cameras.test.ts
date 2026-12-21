@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupEvents } from './cameras'
+import { cameraActionCall, groupEvents, toCameraAction } from './cameras'
 
 const f = (dir: string, name: string) => ({ dir, name, id: `${dir}/${name}` })
 
@@ -35,5 +35,25 @@ describe('camera events', () => {
     const busy = Array.from({ length: 150 }, (_, i) => f('Portail', `2026-11-21_${String(Math.floor(i / 30) + 6).padStart(2, '0')}-${String((i % 30) * 2).padStart(2, '0')}-00_Portail_motion.jpg`))
     const events = groupEvents([...busy, f('Sonnette', '2026-11-18_18-32-23_Sonnette_event.jpg')], now)
     expect(events.some((e) => e.dir === 'Sonnette')).toBe(true)
+  })
+})
+
+describe('camera buttons', () => {
+  const entity = (id: string, state: string) => ({ entity_id: id, state, attributes: {}, last_changed: '', last_updated: '' })
+  const gate = { entity: 'cover.gate', name: 'Gate', icon: 'garage_door' }
+  const lamp = { entity: 'light.yard', name: 'Yard', icon: 'lightbulb' }
+
+  it('opens a closed gate and closes an open one', () => {
+    expect(cameraActionCall(gate, toCameraAction(gate, entity(gate.entity, 'closed')))).toMatchObject({ domain: 'cover', service: 'open_cover' })
+    expect(cameraActionCall(gate, toCameraAction(gate, entity(gate.entity, 'open')))).toMatchObject({ service: 'close_cover' })
+  })
+
+  it('sends nothing while the gate moves', () => {
+    expect(cameraActionCall(gate, toCameraAction(gate, entity(gate.entity, 'opening')))).toBeNull()
+  })
+
+  it('switches a light on and off', () => {
+    expect(cameraActionCall(lamp, toCameraAction(lamp, entity(lamp.entity, 'off')))).toMatchObject({ service: 'turn_on' })
+    expect(cameraActionCall(lamp, toCameraAction(lamp, entity(lamp.entity, 'on')))).toMatchObject({ service: 'turn_off' })
   })
 })
