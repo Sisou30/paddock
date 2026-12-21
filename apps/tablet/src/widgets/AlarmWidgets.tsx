@@ -201,6 +201,7 @@ const LOG_ICONS: Record<AlarmLogLine['what'], string> = {
   wrong_code: 'dialpad',
   auto: 'logout',
   auto_blocked: 'person_search',
+  auto_disarm: 'login',
 }
 
 /** "Maison · 100 m": a zone of Home Assistant as chosen in the settings. */
@@ -385,7 +386,7 @@ function AlarmSettingsSheet({ alarm }: { alarm: Alarm }) {
             {config.people.length > 0 && (
               <>
                 <span className={styles.label}>{t('alarm.edit.arming')}</span>
-                <ChipChoice options={[{ id: 'auto', label: t('alarm.edit.autoArm') }]} selected={draft.auto_arm ? ['auto'] : []} onPress={() => change({ ...draft, auto_arm: !draft.auto_arm })} />
+                <ChipChoice options={[{ id: 'auto', label: t('alarm.edit.autoArm') }]} selected={draft.auto_arm ? ['auto'] : []} onPress={() => change({ ...draft, auto_arm: !draft.auto_arm, auto_disarm: draft.auto_arm ? false : draft.auto_disarm })} />
                 {draft.auto_arm && (
                   <>
                     <span className={styles.label}>{t('alarm.edit.zone')}</span>
@@ -397,6 +398,9 @@ function AlarmSettingsSheet({ alarm }: { alarm: Alarm }) {
                       onPress={() => change({ ...draft, ignore_untracked: !draft.ignore_untracked })}
                     />
                     <ZonePeople zone={draft.zone} ignoreUntracked={draft.ignore_untracked} />
+                    <span className={styles.label}>{t('alarm.edit.disarming')}</span>
+                    <ChipChoice options={[{ id: 'auto', label: t('alarm.edit.autoDisarm') }]} selected={draft.auto_disarm ? ['auto'] : []} onPress={() => change({ ...draft, auto_disarm: !draft.auto_disarm })} />
+                    <p className={styles.hint}>{t('alarm.edit.autoDisarmHint')}</p>
                   </>
                 )}
               </>

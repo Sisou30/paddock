@@ -19,7 +19,8 @@ Bouton **Réglages** de la section. Ils ne se changent que quand l'alarme est d�
 | **Délai de sortie** | Le temps de quitter la maison après « Armer » : pendant ce délai, rien ne la déclenche. De *Aucun* à 10 minutes. |
 | **Délai d'entrée** | Le temps de taper le code après une détection, avant que l'alarme se déclenche. De *Aucun* à 1 minute. |
 | **Durée de l'alarme** | Une fois déclenchée, elle le reste ce temps-là, puis se réarme toute seule. |
-| **Armement** | *Toute seule quand tout le monde a quitté la zone* : elle s'arme quand la dernière personne de `people` sort de la zone choisie. Elle ne se désarme jamais toute seule. Voir [La zone](#la-zone). |
+| **Armement** | *Toute seule quand tout le monde a quitté la zone* : elle s'arme quand la dernière personne de `people` sort de la zone choisie. Voir [La zone](#la-zone). |
+| **Désarmement** | Seulement avec l'armement automatique : *Toute seule quand la première personne entre dans la zone*. Désactivé par défaut. Voir [Se désarmer toute seule](#se-désarmer-toute-seule). |
 | **Code de désarmement** | 4 à 8 chiffres. Sans code, un appui suffit pour désarmer. |
 
 ## Prévenir les téléphones
@@ -30,7 +31,8 @@ maison et que les notifications sont autorisées) et les téléphones où l'**ap
 
 - à une **détection** (le capteur, et le temps avant l'alarme) ;
 - quand l'alarme se **déclenche** ;
-- quand elle s'**arme toute seule**, ou qu'elle n'a pas pu (quelqu'un n'est pas localisé).
+- quand elle s'**arme toute seule**, ou qu'elle n'a pas pu (quelqu'un n'est pas localisé) ;
+- quand elle se **désarme toute seule** : « Alarme désarmée : Sam est rentré·e ».
 
 Les deux premières sont urgentes : sur iPhone, elles passent même en mode Concentration. Une nouvelle alerte
 remplace la précédente, et désarmer la retire des téléphones. Pendant l'essai silencieux, le titre commence par
@@ -82,6 +84,30 @@ Comment Paddock sait qui est dans la zone :
   qu'on peut localiser.
 
 Les réglages montrent en direct qui est dans la zone, dehors ou non localisé, et ce qui se passerait au prochain départ.
+
+## Se désarmer toute seule
+
+Désactivé par défaut, et proposé seulement quand *Toute seule quand tout le monde a quitté la zone* est activé et que
+`paddock.yaml` a des `people` : il s'appuie sur la même surveillance des personnes. Quand la **première** personne de
+`people` entre dans la zone choisie, une alarme **qui s'est armée toute seule** se désarme, qu'elle soit en
+décompte, armée ou dans son délai d'entrée. L'historique note « Désarmée : quelqu'un est rentré » avec le nom de la
+personne, et les téléphones choisis sont prévenus (« Alarme désarmée : Sam est rentré·e »).
+
+Ce qu'il **ne fait pas** :
+
+- Une alarme armée à la main, au clavier ou depuis un écran, n'est pas désarmée : elle demande toujours le code.
+- Une alarme **déclenchée** n'est pas désarmée : elle demande toujours le code.
+- Une position incertaine ne compte pas. Pour armer, une position GPS douteuse compte comme *dedans* (mieux vaut
+  armer un peu tard). Pour **désarmer**, c'est l'inverse : une position ne compte comme dedans que si tout son cercle
+  de précision GPS tient dans la zone (`distance + précision ≤ rayon`), si bien qu'une seule position imprécise, loin de
+  la maison, ne désarme jamais la maison. Un suivi sans position (box, Wi-Fi) compte quand Home Assistant dit que la
+  personne est dans la zone.
+
+> **Choisissez une petite zone pour cela.** Une zone large, conseillée pour l'armement (le quartier, 300 à 500 m),
+> désarmerait l'alarme **depuis la rue**, avant que personne soit à la porte. Avec cette option, prenez une zone qui
+> est la maison et son jardin.
+
+Il faut la version 0.15.0 de l'intégration (redémarrez Home Assistant après la mise à jour).
 
 ## Au quotidien
 

@@ -19,7 +19,8 @@ The **Settings** button of the section. They can only be changed while the alarm
 | **Exit delay** | The time to leave home after "Arm": during it, nothing sets the alarm off. From *None* to 10 minutes. |
 | **Entry delay** | The time to type the code after a detection, before the alarm goes off. From *None* to 1 minute. |
 | **How long it lasts** | Once set off it stays so for that long, then arms itself again. |
-| **Arming** | *By itself when everyone has left the zone*: armed when the last person of `people` leaves the chosen zone. It never disarms by itself. See [The zone](#the-zone). |
+| **Arming** | *By itself when everyone has left the zone*: armed when the last person of `people` leaves the chosen zone. See [The zone](#the-zone). |
+| **Disarming** | Only under automatic arming: *By itself when the first person comes into the zone*. Off by default. See [Disarming by itself](#disarming-by-itself). |
 | **Code to disarm** | 4 to 8 digits. Without a code, a press is enough to disarm. |
 
 
@@ -31,7 +32,8 @@ services). Those ticked get a notification:
 
 - on a **detection** (the sensor, and the time left before the alarm);
 - when the alarm **goes off**;
-- when it **arms by itself**, or could not (someone cannot be located).
+- when it **arms by itself**, or could not (someone cannot be located);
+- when it **disarms by itself**: "Alarm disarmed: Sam came home".
 
 The first two are urgent: on an iPhone they get through a Focus. A new alert replaces the last one, and disarming
 takes it off the phones. During the silent trial the title starts with "Trial". **Send a test** checks that a phone
@@ -80,6 +82,29 @@ How Paddock knows who is in the zone:
   someone not located"). The option **Ignore people who cannot be located** counts only those who can be.
 
 The settings show live who is in the zone, out, or not located, and what would happen at the next departure.
+
+## Disarming by itself
+
+Off by default, and offered only when *By itself when everyone has left the zone* is on and `paddock.yaml` has `people`:
+it works through the same watch on the people. When the **first** person of `people` comes into the chosen zone,
+an alarm **that armed by itself** is disarmed, whether it was counting down, armed or in its entry delay. The history
+says "Disarmed: someone came home" with the name of the person, and the chosen phones are told ("Alarm disarmed:
+Sam came home").
+
+What it does **not** do:
+
+- An alarm armed by hand, at the keypad or from a screen, is not disarmed: it still asks for the code.
+- A **triggered** alarm is not disarmed: it still asks for the code.
+- A position that is not certain does not count. To arm, a doubtful GPS position counts as *inside* (better to arm a
+  little late). To **disarm** it is the other way round: a position counts as inside only when its whole GPS accuracy
+  circle fits in the zone (`distance + accuracy ≤ radius`), so one imprecise fix far from home never disarms the house.
+  A tracker without a position (router, Wi-Fi) counts when Home Assistant says the person is in the zone.
+
+> **Choose a small zone for this.** A wide zone, which is advised for arming (the street, 300 to 500 m), would
+> disarm the alarm **from the street**, before anyone is at the door. With this option on, pick a zone that is the
+> house and its garden.
+
+It needs version 0.15.0 of the integration (restart Home Assistant after updating it).
 
 ## Day to day
 

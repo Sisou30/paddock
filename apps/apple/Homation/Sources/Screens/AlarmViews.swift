@@ -345,8 +345,13 @@ struct AlarmSettingsSheet: View {
 
                     if !HomeConfig.people.isEmpty {
                         label("Armement")
-                        FlowLayout { chip("Toute seule quand tout le monde a quitté la zone", chosen: draft.autoArm) { draft.autoArm.toggle() } }
-                        if draft.autoArm { zone }
+                        FlowLayout { chip("Toute seule quand tout le monde a quitté la zone", chosen: draft.autoArm) { draft.autoArm.toggle(); if !draft.autoArm { draft.autoDisarm = false } } }
+                        if draft.autoArm {
+                            zone
+                            label("Désarmement")
+                            FlowLayout { chip("Toute seule quand la première personne entre dans la zone", chosen: draft.autoDisarm) { draft.autoDisarm.toggle() } }
+                            hint("Choisissez une petite zone : une zone large désarmerait depuis la rue. Une position ne compte que si toute sa précision GPS tient dans la zone.")
+                        }
                     }
 
                     if let notifiers = current.notifiers {

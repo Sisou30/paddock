@@ -18,6 +18,7 @@ struct PaddockAlarm: Equatable {
         var duration = 3
         /// Armée toute seule quand la dernière personne a quitté la zone
         var autoArm = false
+        var autoDisarm = false
         var zone = "zone.home"
         var ignoreUntracked = false
         /// Un essai : elle passe par ses états et tient son historique, rien d'autre
@@ -32,13 +33,14 @@ struct PaddockAlarm: Equatable {
             entry = (j["entry"] as? NSNumber)?.intValue ?? 30
             duration = (j["duration"] as? NSNumber)?.intValue ?? 3
             autoArm = j["auto_arm"] as? Bool ?? false
+            autoDisarm = j["auto_disarm"] as? Bool ?? false
             zone = j["zone"] as? String ?? "zone.home"
             ignoreUntracked = j["ignore_untracked"] as? Bool ?? false
             silent = j["silent"] as? Bool ?? true
             notify = j["notify"] as? [String] ?? []
         }
         var json: [String: Any] {
-            ["sensors": sensors, "exit": exit, "entry": entry, "duration": duration, "auto_arm": autoArm,
+            ["sensors": sensors, "exit": exit, "entry": entry, "duration": duration, "auto_arm": autoArm, "auto_disarm": autoDisarm,
              "zone": zone, "ignore_untracked": ignoreUntracked, "silent": silent, "notify": notify]
         }
     }
@@ -116,11 +118,11 @@ struct PaddockAlarm: Equatable {
     static func logText(_ what: String) -> String {
         ["arming": "Armement lancé", "armed": "Armée", "disarmed": "Désarmée", "pending": "Détection", "triggered": "Déclenchée",
          "ended": "Fin de l'alarme, réarmée", "wrong_code": "Code incorrect", "auto": "Tout le monde est parti",
-         "auto_blocked": "Pas armée : personne non localisée"][what] ?? what
+         "auto_blocked": "Pas armée : personne non localisée", "auto_disarm": "Désarmée : quelqu'un est rentré"][what] ?? what
     }
     static func logSymbol(_ what: String) -> String {
         ["arming": "timer", "armed": "lock.shield.fill", "disarmed": "shield", "pending": "sensor.fill", "triggered": "bell.badge.fill",
-         "ended": "arrow.counterclockwise", "wrong_code": "circle.grid.3x3.fill", "auto": "figure.walk.departure", "auto_blocked": "person.fill.questionmark"][what] ?? "circle"
+         "ended": "arrow.counterclockwise", "wrong_code": "circle.grid.3x3.fill", "auto": "figure.walk.departure", "auto_blocked": "person.fill.questionmark", "auto_disarm": "figure.walk.arrival"][what] ?? "circle"
     }
 }
 

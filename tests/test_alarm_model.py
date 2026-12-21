@@ -6,6 +6,7 @@ import pytest
 
 from custom_components.paddock.alarm_model import (
     DEFAULTS,
+    arrival_disarms,
     LOCK_SECONDS,
     LOG_KEPT,
     MAX_TRIES,
@@ -38,6 +39,7 @@ def test_settings_keep_known_fields_and_start_as_a_trial():
         "entry": 30,
         "duration": 3,
         "auto_arm": False,
+        "auto_disarm": False,
         "zone": "zone.home",
         "ignore_untracked": False,
         "silent": True,
@@ -49,6 +51,7 @@ def test_settings_keep_known_fields_and_start_as_a_trial():
         "entry": 0,
         "duration": 10,
         "auto_arm": True,
+        "auto_disarm": False,
         "zone": "zone.home",
         "ignore_untracked": False,
         "silent": False,
@@ -167,6 +170,36 @@ def test_a_phone_is_placed_by_its_distance_its_accuracy_counting_towards_inside(
     assert whereabouts(at(700), STREET, ZONES) == "outside"
 
 
+def test_to_disarm_a_position_is_inside_only_when_its_whole_accuracy_is():
+    def at(metres, accuracy):
+        return _entity("person.alex", "not_home", latitude=_north(metres), longitude=5.0, gps_accuracy=accuracy)
+
+    # 150 m from a 100 m zone with a 80 m accuracy: it may be inside, so it counts for arming but not for disarming
+    assert whereabouts(at(150, 80), HOME, ZONES) == "inside"
+    assert whereabouts(at(150, 80), HOME, ZONES, strict=True) == "outside"
+    # a poor fix far away is not made inside by an accuracy wider than the zone
+    assert whereabouts(at(300, 500), HOME, ZONES) == "outside"
+    assert whereabouts(at(300, 500), HOME, ZONES, strict=True) == "outside"
+    # a precise fix inside: inside either way
+    assert whereabouts(at(30, 10), HOME, ZONES, strict=True) == "inside"
+    assert whereabouts(at(95, 10), HOME, ZONES, strict=True) == "outside"
+    # without a position, the zone Home Assistant names decides, as ever
+    assert whereabouts(_entity("person.alex", "home"), HOME, ZONES, strict=True) == "inside"
+    assert whereabouts(_entity("person.alex", "unknown"), HOME, ZONES, strict=True) == "unknown"
+
+
+def test_disarming_by_itself_needs_arming_by_itself():
+    assert clean({"auto_arm": True, "auto_disarm": True}, SENSORS)["auto_disarm"] is True
+    assert clean({"auto_arm": False, "auto_disarm": True}, SENSORS)["auto_disarm"] is False
+    assert clean({"auto_disarm": True}, SENSORS)["auto_disarm"] is False
+
+
+def test_phones_are_told_who_came_home():
+    told = notification("auto_disarm", "en", "Sam")
+    assert told["title"] == "Alarm disarmed" and told["message"] == "Sam came home: it disarmed by itself."
+    assert notification("auto_disarm", "fr", "Sam")["title"] == "Alarme désarmée"
+
+
 def test_a_tracker_without_position_is_placed_by_the_zone_it_names():
     assert whereabouts(_entity("person.alex", "home"), HOME, ZONES) == "inside"
     # Home Assistant names the smallest zone: home lies within the wider one
@@ -209,3 +242,16 @@ def test_only_phones_of_the_home_assistant_app_can_be_told():
     for wrong in (["send_message"], ["mobile_app_"], "mobile_app_x", [1], ["mobile_app_x"] * 9):
         with pytest.raises(Invalid):
             clean({"notify": wrong}, SENSORS)
+
+
+def test_the_first_arrival_disarms_only_an_alarm_that_armed_by_itself():
+    armed = {"state": "armed", "since": "2026-12-11T08:00:00+00:00"}
+    assert arrival_disarms(armed, by_itself=True, was_inside=False, is_inside=True)
+    assert arrival_disarms({"state": "pending", "since": armed["since"]}, by_itself=True, was_inside=False, is_inside=True)
+    # armed at the keypad: the code still decides
+    assert not arrival_disarms(armed, by_itself=False, was_inside=False, is_inside=True)
+    # someone was already inside, or nobody came in
+    assert not arrival_disarms(armed, by_itself=True, was_inside=True, is_inside=True)
+    assert not arrival_disarms(armed, by_itself=True, was_inside=False, is_inside=False)
+    # a triggered alarm still asks for the code
+    assert not arrival_disarms({"state": "triggered", "since": armed["since"]}, by_itself=True, was_inside=False, is_inside=True)

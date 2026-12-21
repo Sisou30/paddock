@@ -14,6 +14,12 @@ Settings
   entry     seconds between a detection and the alarm: the time to type the code
   duration  minutes it stays set off; then it is armed again, ready for the next detection
   auto_arm  armed by itself when the last person of paddock.yaml has left `zone`
+  auto_disarm
+            only with auto_arm, and only for an alarm that armed by itself: disarmed when the first person of
+            paddock.yaml comes into `zone`. Stricter than arming: a position counts as inside only when the
+            whole circle of its GPS accuracy is inside (`whereabouts(strict=True)`), so that one imprecise fix
+            far from home cannot disarm the house. A wide zone, advised for arming, would disarm from the street:
+            choose a small one (the house and its garden) when this is on. Told in the history and on the phones.
   zone      a zone of Home Assistant, drawn on its map (zone.home by default): inside it nobody arms the alarm
   ignore_untracked
             false (the default): a person Home Assistant cannot place (no tracker, "unknown") may be inside, so
@@ -53,6 +59,7 @@ DEFAULTS: dict[str, Any] = {
     "entry": 30,
     "duration": 3,
     "auto_arm": False,
+    "auto_disarm": False,
     "zone": "zone.home",
     "ignore_untracked": False,
     "silent": True,
@@ -103,6 +110,8 @@ def clean(value: Any, sensors: set[str]) -> dict[str, Any]:
         "entry": _whole(value.get("entry", DEFAULTS["entry"]), 0, MAX_ENTRY, "entry"),
         "duration": _whole(value.get("duration", DEFAULTS["duration"]), 1, MAX_DURATION, "duration"),
         "auto_arm": value.get("auto_arm") is True,
+        # it only works through the presence listener that auto_arm sets up
+        "auto_disarm": value.get("auto_arm") is True and value.get("auto_disarm") is True,
         "zone": _zone(value.get("zone", DEFAULTS["zone"])),
         "ignore_untracked": value.get("ignore_untracked") is True,
         # anything but an explicit false keeps the trial on: noise is asked for, never assumed
@@ -135,6 +144,7 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
         "pending": ("Alarme : détection", "{sensor}. Elle se déclenche dans {n} s si personne ne la désarme."),
         "triggered": ("Alarme déclenchée", "{sensor}."),
         "auto": ("Alarme armée", "Tout le monde est parti : elle s'est armée toute seule."),
+        "auto_disarm": ("Alarme désarmée", "{sensor} est rentré·e : elle s'est désarmée toute seule."),
         "auto_blocked": ("Alarme pas armée", "Tout le monde semble parti, mais quelqu'un n'est pas localisé."),
         "test": ("Paddock", "Les alertes de l'alarme arriveront sur ce téléphone."),
         "trial": ("Essai", "Essai silencieux : rien ne sonne."),
@@ -143,6 +153,7 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
         "pending": ("Alarm: detection", "{sensor}. It goes off in {n} s unless someone disarms it."),
         "triggered": ("Alarm went off", "{sensor}."),
         "auto": ("Alarm armed", "Everyone has left: it armed by itself."),
+        "auto_disarm": ("Alarm disarmed", "{sensor} came home: it disarmed by itself."),
         "auto_blocked": ("Alarm not armed", "Everyone seems to have left, but someone cannot be located."),
         "test": ("Paddock", "The alarm's alerts will arrive on this phone."),
         "trial": ("Trial", "Silent trial: nothing rings."),
@@ -151,6 +162,7 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
         "pending": ("Alarma: detección", "{sensor}. Se dispara en {n} s si nadie la desarma."),
         "triggered": ("Alarma disparada", "{sensor}."),
         "auto": ("Alarma armada", "Todos se han ido: se ha armado sola."),
+        "auto_disarm": ("Alarma desarmada", "{sensor} ha llegado a casa: se ha desarmado sola."),
         "auto_blocked": ("Alarma no armada", "Todos parecen haberse ido, pero alguien no está localizado."),
         "test": ("Paddock", "Las alertas de la alarma llegarán a este teléfono."),
         "trial": ("Prueba", "Prueba silenciosa: nada suena."),
@@ -159,6 +171,7 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
         "pending": ("Alarm: Erkennung", "{sensor}. Er löst in {n} s aus, wenn niemand ihn entschärft."),
         "triggered": ("Alarm ausgelöst", "{sensor}."),
         "auto": ("Alarm scharf", "Alle sind weg: Er hat sich selbst scharf geschaltet."),
+        "auto_disarm": ("Alarm unscharf", "{sensor} ist nach Hause gekommen: Er hat sich selbst unscharf geschaltet."),
         "auto_blocked": ("Alarm nicht scharf", "Alle scheinen weg zu sein, aber jemand ist nicht geortet."),
         "test": ("Paddock", "Die Meldungen des Alarms kommen auf dieses Telefon."),
         "trial": ("Probe", "Stille Probe: Nichts klingelt."),
@@ -167,6 +180,7 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
         "pending": ("Allarme: rilevamento", "{sensor}. Scatta tra {n} s se nessuno lo disinserisce."),
         "triggered": ("Allarme scattato", "{sensor}."),
         "auto": ("Allarme inserito", "Sono usciti tutti: si è inserito da solo."),
+        "auto_disarm": ("Allarme disinserito", "{sensor} è tornato a casa: si è disinserito da solo."),
         "auto_blocked": ("Allarme non inserito", "Sembrano usciti tutti, ma qualcuno non è localizzato."),
         "test": ("Paddock", "Gli avvisi dell'allarme arriveranno su questo telefono."),
         "trial": ("Prova", "Prova silenziosa: non suona nulla."),
@@ -175,6 +189,7 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
         "pending": ("Alarm: wykrycie", "{sensor}. Włączy się za {n} s, jeśli nikt go nie rozbroi."),
         "triggered": ("Alarm włączony", "{sensor}."),
         "auto": ("Alarm uzbrojony", "Wszyscy wyszli: uzbroił się sam."),
+        "auto_disarm": ("Alarm rozbrojony", "{sensor} wrócił do domu: rozbroił się sam."),
         "auto_blocked": ("Alarm nieuzbrojony", "Wszyscy chyba wyszli, ale ktoś nie jest zlokalizowany."),
         "test": ("Paddock", "Powiadomienia alarmu będą przychodzić na ten telefon."),
         "trial": ("Próba", "Cicha próba: nic nie dzwoni."),
@@ -183,6 +198,7 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
         "pending": ("Сигнализация: обнаружение", "{sensor}. Сработает через {n} с, если её не снять с охраны."),
         "triggered": ("Сигнализация сработала", "{sensor}."),
         "auto": ("Сигнализация на охране", "Все ушли: она встала на охрану сама."),
+        "auto_disarm": ("Сигнализация снята", "{sensor} вернулся домой: она снялась с охраны сама."),
         "auto_blocked": ("Сигнализация не на охране", "Похоже, все ушли, но кто-то не определён."),
         "test": ("Paddock", "Оповещения сигнализации будут приходить на этот телефон."),
         "trial": ("Проба", "Тихая проба: ничего не звенит."),
@@ -191,6 +207,7 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
         "pending": ("警报：检测到动静", "{sensor}。如无人解除，{n} 秒后触发。"),
         "triggered": ("警报已触发", "{sensor}。"),
         "auto": ("警报已布防", "所有人都已离开：已自动布防。"),
+        "auto_disarm": ("警报已撤防", "{sensor} 已回家：已自动撤防。"),
         "auto_blocked": ("警报未布防", "所有人似乎都已离开，但有人无法定位。"),
         "test": ("Paddock", "警报通知将发送到这部手机。"),
         "trial": ("试运行", "静默试运行：不会响铃。"),
@@ -199,6 +216,7 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
         "pending": ("Larm: upptäckt", "{sensor}. Det går igång om {n} s om ingen avlarmar det."),
         "triggered": ("Larmet har gått", "{sensor}."),
         "auto": ("Larmet är på", "Alla har gått: det larmade på sig självt."),
+        "auto_disarm": ("Larmet är av", "{sensor} har kommit hem: det larmade av sig självt."),
         "auto_blocked": ("Larmet inte på", "Alla verkar ha gått, men någon kan inte lokaliseras."),
         "test": ("Paddock", "Larmets aviseringar kommer till den här telefonen."),
         "trial": ("Test", "Tyst test: inget ringer."),
@@ -207,6 +225,7 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
         "pending": ("アラーム：検知", "{sensor}。解除されなければ {n} 秒後に作動します。"),
         "triggered": ("アラーム作動", "{sensor}。"),
         "auto": ("アラーム警戒中", "全員が外出しました。自動で警戒を開始しました。"),
+        "auto_disarm": ("アラーム解除", "{sensor} が帰宅しました。自動で解除しました。"),
         "auto_blocked": ("アラーム未警戒", "全員外出したようですが、位置が不明な人がいます。"),
         "test": ("Paddock", "アラームの通知はこの電話に届きます。"),
         "trial": ("試運転", "サイレント試運転：音は鳴りません。"),
@@ -217,7 +236,7 @@ TAG = "paddock-alarm"
 
 
 def notification(what: str, locale: Any, sensor: str = "", seconds: int = 0, silent: bool = False) -> dict[str, Any]:
-    """The `notify.mobile_app_…` call for an event: pending, triggered, auto, auto_blocked, test.
+    """The `notify.mobile_app_…` call for an event: pending, triggered, auto, auto_disarm, auto_blocked, test.
 
     One tag for all: a new alert replaces the last one on the phone, and disarming clears it (`clear`).
     What asks for someone now (a detection, the alarm) is time-sensitive: it gets through a Focus on an iPhone.
@@ -271,7 +290,7 @@ def _circle(zone: dict[str, Any] | None) -> tuple[float, float, float] | None:
     return (lat, lon, radius) if lat is not None and lon is not None and radius is not None else None
 
 
-def whereabouts(person: dict[str, Any] | None, zone: dict[str, Any] | None, zones: list[dict[str, Any]]) -> str:
+def whereabouts(person: dict[str, Any] | None, zone: dict[str, Any] | None, zones: list[dict[str, Any]], strict: bool = False) -> str:
     """Where a person is with respect to the chosen zone: "inside", "outside" or "unknown".
 
     `person` and the zones are states as plain data: {"entity_id", "state", "attributes"}.
@@ -280,6 +299,9 @@ def whereabouts(person: dict[str, Any] | None, zone: dict[str, Any] | None, zone
     Without one, its state does: a zone it is in counts as inside when that zone is the chosen one or lies
     within it (Home Assistant names the smallest zone a person is in, so "home" inside a wider zone is inside).
     "not_home" is outside. No tracker, "unknown", "unavailable": unknown.
+
+    `strict` is for disarming, where doubt must count the other way: a position is inside only when its whole
+    circle of accuracy is (`distance + accuracy <= radius`), so a poor fix far from home never disarms the house.
     """
     if person is None or person.get("state") in UNPLACED:
         return "unknown"
@@ -291,7 +313,10 @@ def whereabouts(person: dict[str, Any] | None, zone: dict[str, Any] | None, zone
     attrs = person.get("attributes") or {}
     plat, plon = _number(attrs.get("latitude")), _number(attrs.get("longitude"))
     if plat is not None and plon is not None:
-        accuracy = min(_number(attrs.get("gps_accuracy")) or 0.0, radius)
+        accuracy = _number(attrs.get("gps_accuracy")) or 0.0
+        if strict:
+            return "inside" if _distance_m(lat, lon, plat, plon) + accuracy <= radius else "outside"
+        accuracy = min(accuracy, radius)
         return "inside" if _distance_m(lat, lon, plat, plon) - accuracy <= radius else "outside"
     state = person["state"]
     if state == "not_home":
@@ -371,6 +396,14 @@ def disarmed(now: datetime) -> dict[str, Any]:
     return _state("disarmed", now)
 
 
+def arrival_disarms(state: dict[str, Any], by_itself: bool, was_inside: bool, is_inside: bool) -> bool:
+    """The first person of paddock.yaml comes into the zone while the alarm armed itself: it disarms.
+
+    Only an alarm that armed by itself: one armed by hand still asks for the code. A triggered one too.
+    """
+    return by_itself and not was_inside and is_inside and state["state"] in ("arming", "armed", "pending")
+
+
 def arm(settings: dict[str, Any], now: datetime) -> dict[str, Any]:
     """Armed at once without an exit delay, else after it."""
     if settings["exit"] <= 0:
@@ -418,7 +451,8 @@ def advance(state: dict[str, Any], settings: dict[str, Any], now: datetime) -> l
 def logged(log: list[dict[str, Any]], what: str, at: datetime, sensor: str | None = None) -> list[dict[str, Any]]:
     """The history with one more line, the oldest dropped.
 
-    `what`: a state, or ended, wrong_code, auto (armed by itself), auto_blocked (everyone placed has left the zone,
+    `what`: a state, or ended, wrong_code, auto (armed by itself), auto_disarm (disarmed by itself: `sensor` is the
+    person who came home), auto_blocked (everyone placed has left the zone,
     but someone could not be placed, so it did not arm).
     """
     entry: dict[str, Any] = {"at": at.isoformat(), "what": what}
