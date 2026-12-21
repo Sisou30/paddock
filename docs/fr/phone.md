@@ -22,6 +22,9 @@ Sur un écran étroit tenu à la verticale, Paddock affiche une mise en page fai
 Tournez le téléphone à l'horizontale et vous retrouvez la mise en page tablette, en plus petit. Pour forcer une mise
 en page, ajoutez `?layout=phone` ou `?layout=tablet` à l'adresse.
 
+Dans l'**application iPhone**, les écrans restent à la verticale ; seul le direct d'une caméra tourne avec le téléphone :
+à l'horizontale, l'image occupe tout l'écran, avec par-dessus le nom, les boutons son et fermer, et vos boutons de caméra.
+
 ## Se connecter
 
 La première fois, Paddock demande le nom d'utilisateur et le mot de passe d'un compte Home Assistant, puis le code

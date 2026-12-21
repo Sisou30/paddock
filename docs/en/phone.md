@@ -20,6 +20,9 @@ On a narrow screen held upright, Paddock shows a layout made for one hand; nothi
 Turn the phone sideways and you get the tablet layout, scaled down. To force one layout, add `?layout=phone` or
 `?layout=tablet` to the address.
 
+In the **iPhone app**, the screens stay upright; only a camera's live view turns with the phone: sideways, the picture
+fills the screen with the name, the sound and close buttons and your camera buttons over it.
+
 ## Signing in
 
 The first time, Paddock asks for the username and password of a Home Assistant account, then for the two-factor

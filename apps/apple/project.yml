@@ -51,7 +51,8 @@ targets:
         AppIdentifierPrefix: $(AppIdentifierPrefix)
         UILaunchScreen:
           UIColorName: LaunchBackground
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # the app stays upright; only the live camera turns (AppDelegate.orientations, CameraLiveView)
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIAppFonts: &fonts
           - Manrope-Light.ttf
           - Manrope-Regular.ttf

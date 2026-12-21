@@ -16,72 +16,109 @@ struct CameraLiveView: View {
     private var name: String { HomeConfig.cameras.first { $0.id == camera }?.name ?? store.e(camera)?.name ?? "Caméra" }
 
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-            VStack(spacing: 14) {
-                HStack(spacing: 10) {
-                    Circle().fill(playing ? pal.coral : pal.text3).frame(width: 9, height: 9)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(name).font(.m(22, .bold)).foregroundStyle(.white)
-                        Text(status).font(.m(13, .semibold)).foregroundStyle(store.ringing && camera == HomeConfig.doorbellCamera ? pal.accent : Color(hex: 0x8C8379))
-                    }
-                    Spacer()
-                    if mode != .snapshot {
-                        Button { muted.toggle() } label: {
-                            HStack(spacing: 6) { Image(systemName: muted ? "speaker.slash.fill" : "speaker.wave.2.fill"); Text(muted ? "Son coupé" : "Son").font(.m(14, .bold)) }
-                                .foregroundStyle(muted ? .white : pal.onAccent).padding(.horizontal, 14).frame(height: 44)
-                                .background(muted ? Color(hex: 0x332E29) : pal.accent, in: Capsule())
-                        }.buttonStyle(PressStyle())
-                    }
-                    Button { store.liveCamera = nil } label: {
-                        Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
-                            .frame(width: 44, height: 44).background(Color(hex: 0x332E29), in: Circle())
-                    }.buttonStyle(PressStyle())
-                }
-                .padding(.horizontal, 18)
-                ZStack {
-                    // dernière image en attendant le flux
-                    RemoteImage(url: store.imageURL(store.e(camera)?.string("entity_picture")), contentMode: .fit)
-                    switch mode {
-                    case .rtc:
-                        if let p = store.webRTCParams {
-                            WebRTCPlayer(entity: camera, ws: p.ws, base: p.base, token: p.token, muted: muted) { ev in
-                                switch ev {
-                                case "playing": playing = true; fallbackTask?.cancel()
-                                case "muted": muted = true
-                                default: fallBack()
-                                }
-                            }
-                        }
-                    case .hls(let url):
-                        HLSPlayer(url: url, muted: muted) { ok in if ok { playing = true; fallbackTask?.cancel() } else { mode = .snapshot } }
-                    case .snapshot:
-                        SnapshotLoop(camera: camera)
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .overlay(alignment: .bottom) {
-                    if !actions.isEmpty {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 10) {
-                                ForEach(actions, id: \.entity) { a in actionButton(a) }
-                            }
-                            .padding(.horizontal, 12).padding(.bottom, 12)
-                        }
-                        .frame(height: 60)
-                    }
-                }
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .padding(.horizontal, 10)
+        GeometryReader { geo in
+            let wide = geo.size.width > geo.size.height
+            ZStack {
+                Color.black.ignoresSafeArea()
+                content(wide: wide)
             }
-            .padding(.vertical, 8)
         }
         .preferredColorScheme(.dark)
         .onAppear {
+            AppDelegate.allowRotation(true)
             if store.webRTCParams == nil { fallBack() }
             fallbackTask = Task { try? await Task.sleep(for: .seconds(9)); if !Task.isCancelled && !playing { fallBack() } }
         }
-        .onDisappear { fallbackTask?.cancel() }
+        .onDisappear { fallbackTask?.cancel(); AppDelegate.allowRotation(false) }
+    }
+
+    /// Upright: the name and the buttons above the picture. On its side the picture takes the whole screen
+    /// and the buttons sit on it, so that the height is not spent on a header.
+    @ViewBuilder private func content(wide: Bool) -> some View {
+        if wide {
+            picture(wide: true)
+                .overlay(alignment: .topLeading) {
+                    HStack(spacing: 8) {
+                        Circle().fill(playing ? pal.coral : pal.text3).frame(width: 9, height: 9)
+                        Text(name).font(.m(16, .bold)).foregroundStyle(.white)
+                    }
+                    .padding(.horizontal, 14).frame(height: 36).background(.black.opacity(0.45), in: Capsule()).padding(12)
+                }
+                .overlay(alignment: .topTrailing) { controls.padding(12) }
+                .ignoresSafeArea(edges: .horizontal)
+        } else {
+            VStack(spacing: 14) {
+                header
+                picture(wide: false)
+            }
+            .padding(.vertical, 8)
+        }
+    }
+
+    private var controls: some View {
+        HStack(spacing: 10) {
+            if mode != .snapshot {
+                Button { muted.toggle() } label: {
+                    HStack(spacing: 6) { Image(systemName: muted ? "speaker.slash.fill" : "speaker.wave.2.fill"); Text(muted ? "Son coupé" : "Son").font(.m(14, .bold)) }
+                        .foregroundStyle(muted ? .white : pal.onAccent).padding(.horizontal, 14).frame(height: 44)
+                        .background(muted ? Color(hex: 0x332E29) : pal.accent, in: Capsule())
+                }.buttonStyle(PressStyle())
+            }
+            Button { store.liveCamera = nil } label: {
+                Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
+                    .frame(width: 44, height: 44).background(Color(hex: 0x332E29), in: Circle())
+            }.buttonStyle(PressStyle())
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            Circle().fill(playing ? pal.coral : pal.text3).frame(width: 9, height: 9)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(name).font(.m(22, .bold)).foregroundStyle(.white)
+                Text(status).font(.m(13, .semibold)).foregroundStyle(store.ringing && camera == HomeConfig.doorbellCamera ? pal.accent : Color(hex: 0x8C8379))
+            }
+            Spacer()
+            controls
+        }
+        .padding(.horizontal, 18)
+    }
+
+    private func picture(wide: Bool) -> some View {
+        ZStack {
+            // dernière image en attendant le flux
+            RemoteImage(url: store.imageURL(store.e(camera)?.string("entity_picture")), contentMode: .fit)
+            switch mode {
+            case .rtc:
+                if let p = store.webRTCParams {
+                    WebRTCPlayer(entity: camera, ws: p.ws, base: p.base, token: p.token, muted: muted) { ev in
+                        switch ev {
+                        case "playing": playing = true; fallbackTask?.cancel()
+                        case "muted": muted = true
+                        default: fallBack()
+                        }
+                    }
+                }
+            case .hls(let url):
+                HLSPlayer(url: url, muted: muted) { ok in if ok { playing = true; fallbackTask?.cancel() } else { mode = .snapshot } }
+            case .snapshot:
+                SnapshotLoop(camera: camera)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .bottom) {
+            if !actions.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(actions, id: \.entity) { a in actionButton(a) }
+                    }
+                    .padding(.horizontal, 12).padding(.bottom, 12)
+                }
+                .frame(height: 60)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: wide ? 0 : 24, style: .continuous))
+        .padding(.horizontal, wide ? 0 : 10)
     }
 
     private var actions: [PaddockConfig.Cameras.Action] { HomeConfig.cameras.first { $0.id == camera }?.actions ?? [] }

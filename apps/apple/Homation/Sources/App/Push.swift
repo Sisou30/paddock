@@ -6,6 +6,19 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     /// caméra à ouvrir quand on touche une notification (lue par RootView)
     static var openCamera: ((String) -> Void)?
     private static var pendingCamera: String?
+    /// Orientations allowed right now: upright everywhere, except in the live camera (CameraLiveView widens it).
+    static var orientations: UIInterfaceOrientationMask = .portrait
+
+    func application(_ app: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask { Self.orientations }
+
+    /// Allows (or forbids) turning the phone, and turns the screen to a fitting orientation now.
+    @MainActor static func allowRotation(_ on: Bool) {
+        orientations = on ? .allButUpsideDown : .portrait
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+        scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        // leaving the live view while the phone lies on its side: back to upright at once
+        if !on { scene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait)) { _ in } }
+    }
 
     func application(_ app: UIApplication, didFinishLaunchingWithOptions opts: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         let c = UNUserNotificationCenter.current()
