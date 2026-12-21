@@ -229,6 +229,19 @@ export interface EnergyConfig {
   gas?: string
   /** Rate of the day: today's and tomorrow's colour on the Energy page, alerts on the Home page. */
   rate?: RateConfig
+  /**
+   * Things that use energy (a heat pump, a water heater…): one extra line each on the day chart, from a cumulative
+   * kWh sensor. Already part of the total consumption, so the lines are details of it, not additions. Three at most are drawn.
+   */
+  consumers?: EnergyConsumerConfig[]
+}
+
+/** A line of the Energy page's day chart. */
+export interface EnergyConsumerConfig {
+  /** Cumulative energy sensor (kWh) */
+  entity: string
+  /** Name in the legend of the chart */
+  name: string
 }
 
 export interface DeviceConfig {

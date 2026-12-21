@@ -36,6 +36,31 @@
   color: var(--pd-text-2);
 }
 
+button.key {
+  padding: 6px 10px;
+  margin: -6px -10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+button.key:active {
+  transform: scale(0.95);
+}
+
+/* a line turned off: the entry stays, dimmed and struck */
+.keyOff {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.swatchExtra {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
 .swatchProd {
   width: 12px;
   height: 12px;
@@ -109,6 +134,16 @@
   stroke: var(--pd-blue);
   stroke-width: 2.5px;
   animation: draw 1.1s 0.15s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.extra {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 1.5;
+  animation: draw 1.1s 0.3s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
 .now {
@@ -226,6 +261,10 @@
 
 .dotCons {
   background: var(--pd-blue);
+}
+
+.dotExtra {
+  background: var(--line);
 }
 
 .bubble {

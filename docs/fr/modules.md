@@ -13,7 +13,7 @@ les autres sont facultatifs. Cette page dit ce que chacun attend de Home Assista
 | Jeux | `gaming` | L'intégration **PlayStation Network**. Facultatif : un interrupteur d'alimentation (par exemple [ps5-mqtt](https://github.com/FunkeyFlo/ps5-mqtt)) et une clé [RAWG](https://rawg.io/apidocs) gratuite pour les fiches de jeux. |
 | Musique | `music` | **[Music Assistant](https://www.music-assistant.io)** et son intégration Home Assistant. Les lecteurs listés doivent être des lecteurs Music Assistant. |
 | Chauffage | `heating` | Des entités `climate`, des capteurs de température, et si vous voulez un `input_select` de mode et des `input_boolean` / `script` pour les boutons. |
-| Énergie | `energy` | Des capteurs d'énergie cumulée en kWh (solaire, réseau, batterie). |
+| Énergie | `energy` | Des capteurs d'énergie cumulée en kWh (solaire, réseau, batterie). `consumers` facultatif (pompe à chaleur, ballon…) : chaque capteur doit avoir une `state_class` pour que Home Assistant garde ses statistiques : voir plus bas. |
 | Extérieur | `outdoor` | Des interrupteurs (pompe de piscine, lumières du jardin…) et un capteur de température de piscine. |
 | Ménage | `cleaning` | Des entités `vacuum`. Le nettoyage par pièce utilise `vacuum.clean_area` : les pièces du robot doivent être reliées aux pièces de Home Assistant. |
 | Caméras | `cameras` | Des entités `camera`. Facultatif : capteurs de personne, entité `event` de sonnette, sélecteurs de mode de sécurité, dossier des événements enregistrés (sans lui l'onglet *Événements* reste vide : voir plus bas). |
@@ -83,6 +83,24 @@ la pompe suit son horaire, *Marche* et *Arrêt* la forcent. La tuile continue d'
 **Son des bandes-annonces.** `gaming.trailerSound` monte le volume de la tablette pendant une bande-annonce de jeu
 et le remet ensuite. Il faut l'intégration **Fully Kiosk Browser** (le `media_player` de la tablette). Certaines
 tablettes saccadent quand une vidéo joue avec le son ; dans ce cas, laissez ce réglage de côté.
+
+## Consommateurs d'énergie
+
+`energy.consumers` trace une ligne de plus par pompe à chaleur, ballon d'eau chaude, borne de recharge… sur le graphique
+du jour de la page Énergie. Chacun demande un capteur dont Home Assistant garde les **statistiques à long terme**, car le
+graphique les lit (comme pour les lignes solaire et réseau) :
+
+- `device_class: energy`, unité `kWh` (ou Wh, MWh) ;
+- `state_class: total` ou `total_increasing` (un compteur cumulé, pas une puissance en W) ;
+- une entité `sensor`. Sans `state_class`, Home Assistant n'enregistre aucune statistique et la ligne reste à plat.
+
+Où en trouver un : le capteur d'énergie d'une prise connectée ou de l'intégration d'une pompe à chaleur ; ou, à partir d'un
+capteur de puissance en W, l'assistant **Intégrale** (*Paramètres → Appareils et services → Entrées → Capteur intégral*,
+unité kWh) qui donne un capteur cumulé.
+Pour vérifier : *Outils de développement → Statistiques* liste les capteurs qui ont des statistiques ; le vôtre doit y figurer.
+
+Trois consommateurs au plus sont tracés (une couleur chacun) ; le quatrième est ignoré et `pnpm config:check` le signale,
+comme pour un capteur listé deux fois. Les lignes sont des détails de la consommation totale, pas des ajouts.
 
 ## Films : plex-info et le script de lecture
 

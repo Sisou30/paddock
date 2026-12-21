@@ -15,6 +15,8 @@ export interface EnergyDay {
   autonomy: number | null
   /** Share of production used at home today (%) */
   selfConsumption: number | null
+  /** kWh per half hour of each consumer of `energy.consumers`, by entity */
+  consumers?: Record<string, number[]>
 }
 
 /** A battery without capacity (a virtual one) still shows a level: against this many kWh, unless paddock.yaml says otherwise. */
@@ -80,6 +82,7 @@ export function energyDay(stats: Record<string, StatPoint[]>, cfg: EnergyConfig,
     consumption: grid.map((g, i) => g + green[i] + discharge[i]),
     autonomy: used > 0.05 ? ((total(green) + total(discharge)) / used) * 100 : null,
     selfConsumption: total(solar) > 0.05 ? Math.min(100, ((total(green) + total(charge)) / total(solar)) * 100) : null,
+    consumers: Object.fromEntries((cfg.consumers ?? []).map((c) => [c.entity, slots(c.entity)])),
   }
 }
 
@@ -103,11 +106,24 @@ export interface ChartPoint {
 }
 
 /** SVG paths of the day chart (kW = kWh per half hour × 2), and its points one by one, to read a value under a finger. */
-export function chartPaths(day: EnergyDay | null, now: Date, width: number, height: number) {
+export const CHART_PRODUCTION = 'production'
+export const CHART_CONSUMPTION = 'consumption'
+
+/**
+ * `hidden`: the lines the person turned off, by id (`production`, `consumption`, or the entity of a consumer).
+ * The scale follows the lines that are drawn, so a small consumer is readable once the big ones are off.
+ */
+export function chartPaths(day: EnergyDay | null, now: Date, width: number, height: number, hidden: ReadonlySet<string> = new Set()) {
   const production = (day?.solar ?? new Array(SLOTS).fill(0)).map((v) => v * 2)
   const consumption = (day?.consumption ?? new Array(SLOTS).fill(0)).map((v) => v * 2)
+  const details = Object.entries(day?.consumers ?? {}).map(([entity, kwh]) => ({ entity, kw: kwh.map((v) => v * 2) }))
   const n = currentSlot(now)
-  const maxKw = Math.max(1, Math.ceil(Math.max(...production.slice(0, n + 1), ...consumption.slice(0, n + 1))))
+  const drawn = [
+    ...(hidden.has(CHART_PRODUCTION) ? [] : production.slice(0, n + 1)),
+    ...(hidden.has(CHART_CONSUMPTION) ? [] : consumption.slice(0, n + 1)),
+    ...details.filter((d) => !hidden.has(d.entity)).flatMap((d) => d.kw.slice(0, n + 1)),
+  ]
+  const maxKw = Math.max(1, Math.ceil(Math.max(0, ...drawn)))
   const x = (i: number) => ((i / (SLOTS - 1)) * width).toFixed(1)
   const y = (v: number) => (height - (v / maxKw) * height).toFixed(1)
   let prod = ''
@@ -118,8 +134,14 @@ export function chartPaths(day: EnergyDay | null, now: Date, width: number, heig
     cons += `${i ? ' L' : 'M'}${x(i)} ${y(consumption[i])}`
     points.push({ x: +x(i), minutes: i * 30, production: production[i], consumption: consumption[i], yProduction: +y(production[i]), yConsumption: +y(consumption[i]) })
   }
+  const consumers = details.map((d) => {
+    let path = ''
+    for (let i = 0; i <= n; i++) path += `${i ? ' L' : 'M'}${x(i)} ${y(d.kw[i])}`
+    return { entity: d.entity, path, kw: d.kw.slice(0, n + 1), y: d.kw.slice(0, n + 1).map((v) => +y(v)) }
+  })
   return {
     points,
+    consumers,
     production: prod,
     area: `${prod} L${x(n)} ${height} L0 ${height} Z`,
     consumption: cons,

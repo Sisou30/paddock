@@ -772,6 +772,8 @@
   "config.entity": "{path} 不是实体 ID（{expected}）",
   "config.unknown": "{path} 不是 Paddock 的设置",
   "config.reference": "{path} 不对应任何 {expected}",
+  "config.limit": "{path} 超过 {expected} 项：只使用前 {expected} 项",
+  "config.duplicate": "{path} 已在上面列出",
   "setup.noConfig": "已登录，但 Home Assistant 中没有 Paddock 的设置：请安装 Paddock 集成，并把 paddock.yaml 放在 configuration.yaml 旁边（见文档）。",
   "page.notMigrated": "Paddock 中还没有这个页面",
   "setup.title": "连接到 Home Assistant",

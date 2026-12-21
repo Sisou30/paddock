@@ -867,6 +867,8 @@
   "config.entity": "{path} — не идентификатор сущности ({expected})",
   "config.unknown": "{path} — не настройка Paddock",
   "config.reference": "{path} не соответствует ни одному {expected}",
+  "config.limit": "{path}: записей больше {expected}, используются только первые {expected}",
+  "config.duplicate": "{path} уже указан выше",
   "setup.noConfig": "Вход выполнен, но в Home Assistant нет настроек для Paddock: установи интеграцию Paddock и положи paddock.yaml рядом с configuration.yaml (см. документацию).",
   "page.notMigrated": "Этого экрана в Paddock пока нет",
   "setup.title": "Подключение к Home Assistant",

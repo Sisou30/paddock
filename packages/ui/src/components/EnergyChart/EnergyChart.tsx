@@ -11,6 +11,18 @@ export interface EnergyChartPoint {
   time: string
   production: string
   consumption: string
+  /** One per line of `extras`, in the same order */
+  extras?: { y: number; text: string }[]
+}
+
+/** An extra line of the chart (a heat pump, a water heater…). */
+export interface EnergyChartExtra {
+  id: string
+  label: string
+  /** SVG path in the same box */
+  path: string
+  /** Colour of its line, a design token: `var(--pd-coral)` */
+  color: string
 }
 
 export interface EnergyChartProps {
@@ -25,6 +37,12 @@ export interface EnergyChartProps {
   consumption: string
   now: string
   hours: string[]
+  /** Details of the consumption, one line each */
+  extras?: EnergyChartExtra[]
+  /** Ids of the lines turned off: `production`, `consumption`, or the id of an extra */
+  hidden?: string[]
+  /** Given: the legend entries are buttons that turn their line on or off */
+  onToggle?: (id: string) => void
   /** The half hours drawn, in order: a finger on the chart reads the nearest one. Without them the chart is only looked at. */
   points?: EnergyChartPoint[]
 }
@@ -74,6 +92,28 @@ export function EnergyChart(p: EnergyChartProps) {
     }
   }
 
+  const extras = p.extras ?? []
+  const off = new Set(p.hidden ?? [])
+  const lit = (id: string) => !off.has(id)
+  /** A legend entry: a button when the lines can be turned off. */
+  const key = (id: string, label: string, swatch: string, color?: string) => {
+    const mark = <span className={swatch} style={color ? ({ '--line': color } as CSSProperties) : undefined} />
+    if (!p.onToggle) {
+      return (
+        <span key={id} className={styles.key}>
+          {mark}
+          {label}
+        </span>
+      )
+    }
+    return (
+      <button key={id} type="button" className={lit(id) ? styles.key : `${styles.key} ${styles.keyOff}`} aria-pressed={lit(id)} onClick={() => p.onToggle?.(id)}>
+        {mark}
+        {label}
+      </button>
+    )
+  }
+
   const point = points[Math.min(at, points.length - 1)]
   const place = (x: number, y: number): CSSProperties => ({ transform: `translate3d(${((x / width) * 100).toFixed(2)}%, ${((y / height) * 100).toFixed(2)}%, 0)` })
 
@@ -81,16 +121,9 @@ export function EnergyChart(p: EnergyChartProps) {
     <div className={styles.card}>
       <div className={styles.legend}>
         <span className={styles.title}>{p.title}</span>
-        {p.productionLabel && (
-          <span className={styles.key}>
-            <span className={styles.swatchProd} />
-            {p.productionLabel}
-          </span>
-        )}
-        <span className={styles.key}>
-          <span className={styles.swatchCons} />
-          {p.consumptionLabel}
-        </span>
+        {p.productionLabel && key('production', p.productionLabel, styles.swatchProd)}
+        {key('consumption', p.consumptionLabel, styles.swatchCons)}
+        {extras.map((x) => key(x.id, x.label, styles.swatchExtra, x.color))}
         <span className={styles.scale}>{p.scaleLabel}</span>
       </div>
       <div
@@ -111,9 +144,10 @@ export function EnergyChart(p: EnergyChartProps) {
       >
         <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className={styles.svg}>
           <path d={`M0 0 H${width} M0 ${(height / 3).toFixed(1)} H${width} M0 ${((height * 2) / 3).toFixed(1)} H${width} M0 ${height} H${width}`} className={styles.grid} />
-          {p.productionLabel && <path d={p.area} className={styles.area} />}
-          {p.productionLabel && <path d={p.production} pathLength={1} className={styles.prod} />}
-          <path d={p.consumption} pathLength={1} className={styles.cons} />
+          {p.productionLabel && lit('production') && <path d={p.area} className={styles.area} />}
+          {p.productionLabel && lit('production') && <path d={p.production} pathLength={1} className={styles.prod} />}
+          {lit('consumption') && <path d={p.consumption} pathLength={1} className={styles.cons} />}
+          {extras.map((x) => lit(x.id) && <path key={x.id} d={x.path} pathLength={1} className={styles.extra} style={{ '--line': x.color } as CSSProperties} />)}
           <path d={p.now} className={styles.now} />
         </svg>
         {point && (
@@ -125,30 +159,53 @@ export function EnergyChart(p: EnergyChartProps) {
                 <span className={styles.cursor} />
                 <div className={point.x > width * 0.5 ? `${styles.bubble} ${styles.before}` : styles.bubble} aria-live="polite">
                   <span className={styles.time}>{point.time}</span>
-                  {p.productionLabel && (
+                  {p.productionLabel && lit('production') && (
                     <span className={styles.value}>
                       <span className={styles.swatchProd} />
                       <span className={styles.what}>{p.productionLabel}</span>
                       <b>{point.production}</b>
                     </span>
                   )}
-                  <span className={styles.value}>
-                    <span className={styles.swatchCons} />
-                    <span className={styles.what}>{p.consumptionLabel}</span>
-                    <b>{point.consumption}</b>
-                  </span>
+                  {lit('consumption') && (
+                    <span className={styles.value}>
+                      <span className={styles.swatchCons} />
+                      <span className={styles.what}>{p.consumptionLabel}</span>
+                      <b>{point.consumption}</b>
+                    </span>
+                  )}
+                  {extras.map(
+                    (x, i) =>
+                      lit(x.id) && (
+                        <span key={x.id} className={styles.value}>
+                          <span className={styles.swatchExtra} style={{ '--line': x.color } as CSSProperties} />
+                          <span className={styles.what}>{x.label}</span>
+                          <b>{point.extras?.[i]?.text}</b>
+                        </span>
+                      ),
+                  )}
                 </div>
               </div>
               {/* the box of the drawing: a dot on each line */}
               <div className={styles.drawing}>
-                {p.productionLabel && (
+                {p.productionLabel && lit('production') && (
                   <div className={styles.mover} style={place(point.x, point.yProduction)}>
                     <span className={`${styles.dot} ${styles.dotProd}`} />
                   </div>
                 )}
-                <div className={styles.mover} style={place(point.x, point.yConsumption)}>
-                  <span className={`${styles.dot} ${styles.dotCons}`} />
-                </div>
+                {lit('consumption') && (
+                  <div className={styles.mover} style={place(point.x, point.yConsumption)}>
+                    <span className={`${styles.dot} ${styles.dotCons}`} />
+                  </div>
+                )}
+                {extras.map(
+                  (x, i) =>
+                    lit(x.id) &&
+                    point.extras?.[i] && (
+                      <div key={x.id} className={styles.mover} style={place(point.x, point.extras[i].y)}>
+                        <span className={`${styles.dot} ${styles.dotExtra}`} style={{ '--line': x.color } as CSSProperties} />
+                      </div>
+                    ),
+                )}
               </div>
             </div>
           </div>

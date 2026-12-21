@@ -70,6 +70,11 @@ export const config: PaddockConfig = {
     power: 'sensor.grid_power',
     // Gas meter, cumulative kWh (it often reports a day or two late)
     gas: 'sensor.gas_energy',
+    // Details of the consumption, one line each on the day chart (cumulative kWh sensors)
+    consumers: [
+      { entity: 'sensor.heat_pump_energy', name: 'Heat pump' },
+      { entity: 'sensor.water_heater_energy', name: 'Water heater' },
+    ],
     // A rate with coloured days: the colours are the states of the sensors, named as you like
     rate: {
       name: 'Day rate',

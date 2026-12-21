@@ -16,7 +16,7 @@ export interface ConfigProblem {
    * entity: not a Home Assistant entity id (or not the expected domain) · unknown: field Paddock does not know (typo?)
    * reference: points to an id that does not exist in the configuration
    */
-  kind: 'missing' | 'type' | 'choice' | 'entity' | 'unknown' | 'reference'
+  kind: 'missing' | 'type' | 'choice' | 'entity' | 'unknown' | 'reference' | 'limit' | 'duplicate'
   /** What was expected, e.g. `number`, `light.…`, `fr | en` */
   expected?: string
   /** error: the screens cannot work with it · warning: Paddock starts, something will not work */
@@ -152,6 +152,7 @@ const SHAPE: Shape = {
       charge: opt(ent('sensor')),
       power: opt(ent('sensor')),
       gas: opt(ent('sensor')),
+      consumers: opt(list(obj({ entity: ent('sensor'), name: str }))),
       rate: opt(
         obj({
           name: str,
@@ -327,10 +328,30 @@ function references(config: Record<string, unknown>, problems: ConfigProblem[]) 
   }
 }
 
+/** How many consumers the Energy page's day chart draws (one colour each). */
+export const MAX_ENERGY_CONSUMERS = 3
+
+/** Consumers beyond the limit are not drawn, and the same sensor twice would draw the same line twice. */
+function energyConsumers(config: Record<string, unknown>, problems: ConfigProblem[]) {
+  const energy = isRecord(config.energy) ? config.energy : null
+  if (!energy || !Array.isArray(energy.consumers)) return
+  const seen = new Set<unknown>()
+  energy.consumers.forEach((c, i) => {
+    if (!isRecord(c)) return
+    if (seen.has(c.entity)) problems.push({ path: `energy.consumers[${i}].entity`, kind: 'duplicate', level: 'warning' })
+    seen.add(c.entity)
+  })
+  if (energy.consumers.length > MAX_ENERGY_CONSUMERS)
+    problems.push({ path: 'energy.consumers', kind: 'limit', expected: String(MAX_ENERGY_CONSUMERS), level: 'warning' })
+}
+
 function walk(config: unknown): Walk {
   const out: Walk = { problems: [], entities: [] }
   check(obj(SHAPE), config, '', out)
-  if (isRecord(config)) references(config, out.problems)
+  if (isRecord(config)) {
+    references(config, out.problems)
+    energyConsumers(config, out.problems)
+  }
   return out
 }
 
@@ -353,6 +374,8 @@ export function describeProblem(p: ConfigProblem): string {
     entity: `is not an entity id like ${p.expected}`,
     unknown: 'is not a Paddock setting (typo?)',
     reference: `does not match any ${p.expected}`,
+    limit: `has more than ${p.expected} entries: only the first ${p.expected} are used`,
+    duplicate: 'is already listed above',
   }
   return `${p.path} ${what[p.kind]}`
 }

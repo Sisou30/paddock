@@ -110,7 +110,10 @@ struct PaddockConfig: Decodable, Equatable {
         var batteryState: String?
         var solar: String?; var grid: String?; var green: String?; var discharge: String?; var charge: String?
         var power: String?; var gas: String?
+        /// Details of the consumption on the tablet's day chart (the Apple apps have no chart: read, not drawn).
+        @OrEmpty var consumers: [Consumer]
         var rate: Rate?
+        struct Consumer: Decodable, Equatable { var entity: String; var name: String }
         struct Rate: Decodable, Equatable {
             var name: String
             var today: String

@@ -34,7 +34,7 @@ async function load() {
   const cfg = config.energy
   if (!cfg) return
   if (cfg.gas) loadGas(cfg.gas)
-  const ids = [cfg.solar, cfg.grid, cfg.green, cfg.discharge, cfg.charge].filter((x): x is string => !!x)
+  const ids = [cfg.solar, cfg.grid, cfg.green, cfg.discharge, cfg.charge, ...(cfg.consumers ?? []).map((c) => c.entity)].filter((x): x is string => !!x)
   if (!ids.length) return
   const dayStart = new Date()
   dayStart.setHours(0, 0, 0, 0)

@@ -44,6 +44,37 @@ describe('energy', () => {
   })
 })
 
+describe('consumers on the chart', () => {
+  const slots = (values: Record<number, number>) => Array.from({ length: 48 }, (_, i) => values[i] ?? 0)
+  const day: EnergyDay = {
+    solar: slots({}),
+    grid: slots({}),
+    consumption: slots({ 24: 2 }),
+    autonomy: null,
+    selfConsumption: null,
+    consumers: { 'sensor.heat_pump': slots({ 24: 1 }), 'sensor.boiler': slots({ 24: 0.25 }) },
+  }
+  const noon = new Date(2026, 4, 16, 12, 40)
+
+  it('draws one line per consumer, with its kW at each half hour', () => {
+    const chart = chartPaths(day, noon, 470, 200)
+    expect(chart.consumers.map((c) => c.entity)).toEqual(['sensor.heat_pump', 'sensor.boiler'])
+    expect(chart.consumers[0].kw[24]).toBe(2)
+    expect(chart.consumers[1].kw[24]).toBe(0.5)
+    expect(chart.consumers[0].path.startsWith('M0.0 200.0')).toBe(true)
+  })
+
+  it('has no consumer line without consumers in the settings', () => {
+    expect(chartPaths({ ...day, consumers: undefined }, noon, 470, 200).consumers).toEqual([])
+  })
+
+  it('takes the scale from the lines that are drawn', () => {
+    expect(chartPaths(day, noon, 470, 200).maxKw).toBe(4)
+    expect(chartPaths(day, noon, 470, 200, new Set(['consumption'])).maxKw).toBe(2)
+    expect(chartPaths(day, noon, 470, 200, new Set(['consumption', 'sensor.heat_pump'])).maxKw).toBe(1)
+  })
+})
+
 describe('live grid power', () => {
   it('shows watts as kW and volt-amperes as kVA', () => {
     expect(livePower(1840, 'W')).toEqual({ value: 1.84, unit: 'kW' })
