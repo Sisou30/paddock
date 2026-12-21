@@ -82,7 +82,9 @@ Changing an automation resets the delays that are running.
 | Gate or garage door | Close only |
 
 Only devices already in `paddock.yaml` are offered. An automation can close the gate but never open it:
-nothing opens the house on its own.
+nothing opens the house on its own. That holds for `home.gate` and for every entry of `home.gates`, and only a gate
+whose `command` is a **cover** can be closed: a switch, a script or a button sends one pulse, which would open a
+closed gate, so such a gate is not offered (even if the same switch is also listed elsewhere in `paddock.yaml`).
 
 *Office, Wednesdays at 06:30*: Heat, Comfort. With an end time, the heating that was started stops at the end of
 the range (and a heating stopped for the range heats again afterwards, with the setting it has). As a condition,

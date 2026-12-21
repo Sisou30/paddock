@@ -147,11 +147,12 @@
   "gate.since": "i {n} min",
   "gate.justNow": "nyss",
   "gate.moving": "Rör sig",
-  "gate.closedDetail": "Stängd",
+  "gate.closedDetail": "{name} stängd",
   "gate.sent": "Kommando skickat",
   "gate.wait": "Vänta…",
   "gate.doOpen": "Öppna",
   "gate.doClose": "Stäng",
+  "gate.stop": "Stoppa",
   "quick.allOff": "Stäng av allt",
   "quick.devicesOn": {
     "one": "{n} enhet på",

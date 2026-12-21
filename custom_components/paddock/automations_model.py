@@ -60,7 +60,10 @@ class Invalid(ValueError):
 def allowed_entities(config: dict[str, Any] | None) -> dict[str, set[str]]:
     """Entity id → what an automation may do with it. Only devices already listed in paddock.yaml.
 
-    The gate can be closed by an automation, never opened: nothing opens the house on its own.
+    A gate or a garage door (`home.gate`, or each command of `home.gates`) can be closed by an automation, never
+    opened: nothing opens the house on its own. Only a cover can be closed. A switch, a script or a button sends one
+    pulse, which opens a closed gate, so such a command is not offered at all, even when paddock.yaml lists the same
+    entity as a switch or a shutter too.
     """
     config = config or {}
     out: dict[str, set[str]] = {}
@@ -94,10 +97,12 @@ def allowed_entities(config: dict[str, Any] | None) -> dict[str, set[str]]:
     climate = block(home.get("climate")).get("entity")
     if isinstance(climate, str) and climate.startswith("climate."):
         add(climate, "heat", "auto", "off")
-    gate = block(home.get("gate")).get("entity")
-    if isinstance(gate, str):
-        out.pop(gate, None)
-        add(gate, "close")
+    gates = [block(home.get("gate")).get("entity"), *(block(entry).get("command") for entry in items(home.get("gates")))]
+    for gate in gates:
+        if isinstance(gate, str):
+            out.pop(gate, None)
+            if gate.startswith("cover."):
+                add(gate, "close")
     return out
 
 

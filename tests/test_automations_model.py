@@ -51,6 +51,33 @@ def test_the_gate_can_be_closed_but_never_opened():
         clean(automation(actions=[{"entity": "cover.garage_door", "do": "open"}]), ALLOWED)
 
 
+GATES = {
+    "home": {
+        "gates": [
+            {"name": "Garage", "type": "garage", "command": "cover.garage_door"},
+            {"name": "Gate", "type": "portail", "command": "switch.gate_pulse"},
+            {"name": "Side gate", "type": "portail", "command": "script.open_side_gate"},
+        ]
+    },
+    # the same switch is also listed as a plain device, and the garage door as a shutter: the gate rule wins
+    "outdoor": {"devices": [{"entity": "switch.gate_pulse"}, {"entity": "switch.garden_lights"}]},
+    "covers": [{"entity": "cover.garage_door"}, {"entity": "cover.bedroom"}],
+}
+
+
+def test_every_gate_of_home_gates_can_be_closed_never_opened():
+    allowed = allowed_entities(GATES)
+    assert allowed["cover.garage_door"] == {"close"}
+    # one pulse of a switch, a script or a button opens a closed gate: never offered, whatever else lists it
+    assert "switch.gate_pulse" not in allowed and "script.open_side_gate" not in allowed
+    assert allowed["switch.garden_lights"] == {"on", "off"} and allowed["cover.bedroom"] == {"open", "close", "position"}
+    with pytest.raises(Invalid, match="device"):
+        clean(automation(actions=[{"entity": "switch.gate_pulse", "do": "on"}]), allowed)
+    with pytest.raises(Invalid, match="device"):
+        clean(automation(actions=[{"entity": "cover.garage_door", "do": "open"}]), allowed)
+    assert clean(automation(actions=[{"entity": "cover.garage_door", "do": "close"}]), allowed)["actions"] == [{"entity": "cover.garage_door", "do": "close"}]
+
+
 def test_clean_keeps_known_fields_and_gives_an_id():
     kept = clean(automation(extra="x", icon="valve"), ALLOWED)
     assert set(kept) == {"id", "name", "icon", "enabled", "trigger", "actions"}

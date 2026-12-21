@@ -443,10 +443,13 @@ struct AutoDevice: Identifiable, Equatable {
         }
         if !HomeConfig.amp.isEmpty { out.append(.init(entity: HomeConfig.amp, name: "Ampli", long: "Ampli", group: "Cinéma", symbol: "hifispeaker.fill", kind: .device)) }
         var seen = Set<String>()
-        out = out.filter { $0.entity != HomeConfig.gate && seen.insert($0.entity).inserted }
-        if !HomeConfig.gate.isEmpty {
-            let name = HomeConfig.gateName.isEmpty ? "Portail" : HomeConfig.gateName
-            out.append(.init(entity: HomeConfig.gate, name: name, long: name, group: "Entrée", symbol: "door.garage.closed", kind: .gate))
+        // each gate command leaves the other families; only a cover can be closed by an automation (as in the integration)
+        let gates = HomeConfig.gates.filter(\.isCover)
+        let gateCommands = Set(HomeConfig.gates.map(\.command))
+        out = out.filter { !gateCommands.contains($0.entity) && seen.insert($0.entity).inserted }
+        for gate in gates where seen.insert(gate.command).inserted {
+            let name = gate.name.isEmpty ? "Portail" : gate.name
+            out.append(.init(entity: gate.command, name: name, long: name, group: "Entrée", symbol: "door.garage.closed", kind: .gate))
         }
         return out
     }

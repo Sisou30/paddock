@@ -1,3 +1,4 @@
+import type { GateConfig, GateEntryConfig } from '../config/schema'
 import { isAvailable, type HassEntity, type ServiceCall } from '../ha/types'
 
 export type GateState = 'open' | 'closed' | 'opening' | 'closing'
@@ -17,11 +18,102 @@ export function toGate(entity: string, e?: HassEntity): Gate {
 
 export const isMoving = (g: Gate) => g.state === 'opening' || g.state === 'closing'
 
-export function minutesOpen(g: Gate, now: number): number {
+export function minutesOpen(g: { openSince: number | null }, now: number): number {
   return g.openSince === null ? 0 : Math.max(0, Math.floor((now - g.openSince) / 60000))
 }
 
 /** Single-button gate: open and close send the same pulse, we pick the right service anyway. */
 export function gateCall(g: Gate): ServiceCall {
   return { domain: 'cover', service: g.state === 'closed' ? 'open_cover' : 'close_cover', target: g.entity }
+}
+
+/** The gates of a home: `gates` when set, else the older `gate` as one garage door. */
+export function gateEntries(home: { gate?: GateConfig; gates?: GateEntryConfig[] }): GateEntryConfig[] {
+  if (home.gates?.length) return home.gates
+  if (home.gate) {
+    return [{ name: home.gate.name, type: 'garage', command: home.gate.entity, alertAfterMinutes: home.gate.alertAfterMinutes }]
+  }
+  return []
+}
+
+/** Seconds the tile says "open" after a press, when nothing else tells (no cover, no sensor). */
+export const DEFAULT_OPEN_SECONDS = 60
+
+export interface GateView {
+  name: string
+  type: GateEntryConfig['type']
+  alertAfterMinutes: number
+  available: boolean
+  state: GateState
+  /** When it became open (ms), null when it is not open. */
+  openSince: number | null
+  /** Only a press tells it: the tile says "open" for a while, and has no state to close. */
+  timed: boolean
+  /** Moving after a press (one-button door): a press now stops it, and the tile offers "stop". */
+  stoppable: boolean
+  /** The service a press sends: it opens the gate, or closes it when it is open. */
+  press: ServiceCall
+}
+
+export interface GateInputs {
+  /** The entity of `command` (a cover, switch, script or button). */
+  command?: HassEntity
+  /** The entity of `sensor`, when the gate has one. */
+  sensor?: HassEntity
+  /** When the last press was sent (ms), null when none since the page opened. */
+  pressedAt: number | null
+  now: number
+}
+
+/**
+ * What the tile shows, from what Home Assistant knows about it, in this order:
+ * 1. a cover gives its own state (open, closing…); 2. else the open/closed sensor (on = open);
+ * 3. else the time since the last press: open for `openSeconds`, then closed.
+ */
+export function toGateView(cfg: GateEntryConfig, input: GateInputs): GateView {
+  const base = { name: cfg.name, type: cfg.type, alertAfterMinutes: cfg.alertAfterMinutes, timed: false, stoppable: false }
+  const press = (state: GateState) => gatePress(cfg, state)
+
+  if (cfg.command.startsWith('cover.')) {
+    const gate = toGate(cfg.command, input.command)
+    return { ...base, available: gate.available, state: gate.state, openSince: gate.openSince, press: press(gate.state) }
+  }
+
+  if (cfg.sensor) {
+    const open = input.sensor?.state === 'on'
+    // one button, and a travel time: for that long after a press the door is moving, and a press stops it
+    const moving = cfg.travelSeconds !== undefined && input.pressedAt !== null && input.now - input.pressedAt < cfg.travelSeconds * 1000
+    const state: GateState = moving ? (open ? 'closing' : 'opening') : open ? 'open' : 'closed'
+    return {
+      ...base,
+      available: isAvailable(input.sensor),
+      state,
+      openSince: !moving && open && input.sensor ? Date.parse(input.sensor.last_changed) : null,
+      stoppable: moving,
+      press: press(open ? 'open' : 'closed'),
+    }
+  }
+
+  const windowMs = (cfg.openSeconds ?? DEFAULT_OPEN_SECONDS) * 1000
+  const open = input.pressedAt !== null && input.now - input.pressedAt < windowMs
+  const state: GateState = open ? 'open' : 'closed'
+  return {
+    ...base,
+    available: isAvailable(input.command),
+    state,
+    openSince: open ? input.pressedAt : null,
+    timed: true,
+    press: press(state),
+  }
+}
+
+/** The service a press sends, by the kind of entity `command` is. */
+export function gatePress(cfg: GateEntryConfig, state: GateState): ServiceCall {
+  const target = cfg.command
+  const domain = target.split('.')[0]
+  if (domain === 'cover') return { domain: 'cover', service: state === 'closed' ? 'open_cover' : 'close_cover', target }
+  if (domain === 'script') return { domain: 'script', service: 'turn_on', target }
+  if (domain === 'button') return { domain: 'button', service: 'press', target }
+  // a switch: one press. A monostable switch (a remote button) sends one pulse on turn_on.
+  return { domain: 'switch', service: 'turn_on', target }
 }

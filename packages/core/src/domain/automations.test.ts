@@ -60,6 +60,29 @@ describe('automatableDevices', () => {
     expect(devices.find((d) => d.kind === 'gate')?.choices).toEqual(['close'])
   })
 
+  it('offers every gate of home.gates that is a cover, to close only; a switch, a script or a button never', () => {
+    const gates = {
+      ...config,
+      home: {
+        ...config.home,
+        gate: undefined,
+        gates: [
+          { name: 'Garage', type: 'garage', command: 'cover.garage_door' },
+          { name: 'Gate', type: 'portail', command: 'switch.gate_pulse' },
+          { name: 'Side gate', type: 'portail', command: 'cover.side_gate' },
+        ],
+      },
+      // listed as a plain device too: the gate rule wins
+      outdoor: { devices: [{ entity: 'switch.gate_pulse', name: 'Gate pulse', icon: 'valve' }] },
+    } as unknown as PaddockConfig
+    const offered = automatableDevices(gates, groups)
+    expect(offered.filter((d) => d.kind === 'gate').map((d) => [d.entity, d.choices])).toEqual([
+      ['cover.garage_door', ['close']],
+      ['cover.side_gate', ['close']],
+    ])
+    expect(offered.some((d) => d.entity === 'switch.gate_pulse')).toBe(false)
+  })
+
   it('offers the heating of the home first, to heat, leave to its own programme or switch off', () => {
     const heated = { ...config, home: { ...config.home, climate: { entity: 'climate.office', name: 'Office heating' } } } as PaddockConfig
     const [first, second] = automatableDevices(heated, groups)

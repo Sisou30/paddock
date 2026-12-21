@@ -3,7 +3,7 @@ import { buildAlerts, minutesOpen, rateAlerts, rateDays, type Alert } from '@pad
 import { config } from '../config'
 import { t } from '../i18n'
 import { useCoverList } from '../stores/covers.store'
-import { useGate } from '../stores/gate.store'
+import { useGates } from '../stores/gate.store'
 import { useShallow } from 'zustand/react/shallow'
 import { useHass } from '../stores/hass.store'
 import { useLightList } from '../stores/lights.store'
@@ -27,7 +27,7 @@ function chip(a: Alert): AlertChip {
   const icon = ICONS[a.kind]
   switch (a.kind) {
     case 'gate-open':
-      return { icon, title: t('alert.gateOpen', { name: config.home.gate?.name ?? '' }), detail: t('gate.since', { n: a.minutes }) }
+      return { icon, title: t('alert.gateOpen', { name: a.name }), detail: t('gate.since', { n: a.minutes }) }
     case 'offline':
       return { icon, title: t('alert.offline'), detail: a.name }
     case 'battery':
@@ -57,13 +57,13 @@ export function AlertsWidget() {
   const entities = Object.fromEntries(WATCHED.map((id, i) => [id, watched[i]]).filter(([, e]) => e))
   const lights = useLightList(config.lighting.lights)
   const covers = useCoverList()
-  const gate = useGate()
   const now = useMinute() * 60000
+  const gates = useGates(now)
   const ringAt = useCameras((s) => s.ringAt)
   const ringing = useClock((s) => s.now - ringAt < 120e3)
 
   const offline = [
-    ...(gate && !gate.available ? [config.home.gate!.name] : []),
+    ...gates.filter((g) => !g.available).map((g) => g.name),
     ...lights.filter((l) => !l.available).map((l) => l.name),
     ...covers.filter((c) => !c.available).map((c) => c.name),
   ]
@@ -72,8 +72,11 @@ export function AlertsWidget() {
     config: { ...config.home.alerts, people: PEOPLE },
     ringing,
     offline,
-    gateOpenMinutes: gate?.state === 'open' ? minutesOpen(gate, now) : null,
-    gateAlertAfter: config.home.gate?.alertAfterMinutes ?? 10,
+    gates: gates.map((g) => ({
+      name: g.name,
+      openMinutes: g.state === 'open' && g.openSince !== null ? minutesOpen(g, now) : null,
+      alertAfter: g.alertAfterMinutes,
+    })),
     rate: RATE ? rateAlerts(rateDays(entities, RATE)) : undefined,
   }).map(chip)
   // an older integration than this interface was made for: what is new is missing on every screen
