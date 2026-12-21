@@ -212,6 +212,51 @@ async def test_with_auto_disarm_the_first_one_back_disarms_an_alarm_armed_by_its
     assert state(hass) == "disarmed"
 
 
+async def test_one_imprecise_position_far_from_home_does_not_disarm_it(hass, hass_ws_client, home):
+    client = await hass_ws_client(hass)
+    await ask(client, "save", settings={"sensors": [ROOM], "exit": 0, "auto_arm": True, "auto_disarm": True})
+    hass.states.async_set("person.alex", "not_home")
+    await hass.async_block_till_done()
+    assert state(hass) == "armed"
+
+    def alex(metres, accuracy):
+        return {"latitude": hass.config.latitude + metres / 111_195, "longitude": hass.config.longitude, "gps_accuracy": accuracy}
+
+    # 150 m from the 100 m zone with an accuracy of 120 m: it could be inside, but it is not certain
+    hass.states.async_set("person.alex", "not_home", alex(150, 120))
+    await hass.async_block_till_done()
+    assert state(hass) == "armed"
+    # a precise fix inside the zone: now it is certain
+    hass.states.async_set("person.alex", "home", alex(20, 10))
+    await hass.async_block_till_done()
+    assert state(hass) == "disarmed"
+
+
+async def test_the_arrival_is_in_the_history_and_told_to_the_phones(hass, hass_ws_client, home):
+    phone = async_mock_service(hass, "notify", "mobile_app_pixel_de_sam")
+    hass.states.async_set("person.alex", "home", {"friendly_name": "Alex"})
+    client = await hass_ws_client(hass)
+    await ask(client, "save", settings={"sensors": [ROOM], "exit": 0, "auto_arm": True, "auto_disarm": True, "notify": ["mobile_app_pixel_de_sam"]})
+    hass.states.async_set("person.alex", "not_home", {"friendly_name": "Alex"})
+    await hass.async_block_till_done()
+    assert state(hass) == "armed"
+    hass.states.async_set("person.alex", "home", {"friendly_name": "Alex"})
+    await hass.async_block_till_done()
+    assert state(hass) == "disarmed"
+    log = hass.data["paddock"]["alarm"].log
+    assert [line["what"] for line in log][-2:] == ["auto_disarm", "disarmed"]
+    assert log[-2]["sensor"] == "person.alex"
+    # the alert leaves the phones, then the news arrives: Alex came home
+    assert phone[-1].data["title"] == "Alarm disarmed"
+    assert phone[-1].data["message"] == "Alex came home: it disarmed by itself."
+
+
+async def test_the_option_does_nothing_without_arming_by_itself(hass, hass_ws_client, home):
+    client = await hass_ws_client(hass)
+    view = (await ask(client, "save", settings={"sensors": [ROOM], "exit": 0, "auto_disarm": True}))["result"]
+    assert view["settings"]["auto_disarm"] is False
+
+
 async def test_one_armed_at_the_keypad_stays_armed_when_someone_comes_back(hass, hass_ws_client, home):
     client = await hass_ws_client(hass)
     await ask(client, "save", settings={"sensors": [ROOM], "exit": 0, "auto_arm": True})

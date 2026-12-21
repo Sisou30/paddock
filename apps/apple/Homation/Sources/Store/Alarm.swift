@@ -118,11 +118,11 @@ struct PaddockAlarm: Equatable {
     static func logText(_ what: String) -> String {
         ["arming": "Armement lancé", "armed": "Armée", "disarmed": "Désarmée", "pending": "Détection", "triggered": "Déclenchée",
          "ended": "Fin de l'alarme, réarmée", "wrong_code": "Code incorrect", "auto": "Tout le monde est parti",
-         "auto_blocked": "Pas armée : personne non localisée"][what] ?? what
+         "auto_blocked": "Pas armée : personne non localisée", "auto_disarm": "Désarmée : quelqu'un est rentré"][what] ?? what
     }
     static func logSymbol(_ what: String) -> String {
         ["arming": "timer", "armed": "lock.shield.fill", "disarmed": "shield", "pending": "sensor.fill", "triggered": "bell.badge.fill",
-         "ended": "arrow.counterclockwise", "wrong_code": "circle.grid.3x3.fill", "auto": "figure.walk.departure", "auto_blocked": "person.fill.questionmark"][what] ?? "circle"
+         "ended": "arrow.counterclockwise", "wrong_code": "circle.grid.3x3.fill", "auto": "figure.walk.departure", "auto_blocked": "person.fill.questionmark", "auto_disarm": "figure.walk.arrival"][what] ?? "circle"
     }
 }
 

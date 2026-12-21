@@ -72,6 +72,8 @@ class Alarm:
         self._people: list[str] = []
         # someone was inside the zone at the last look: leaving it is what arms the alarm
         self._someone_inside = False
+        # the people placed inside with certainty (accuracy included): the first to arrive disarms
+        self._here: set[str] = set()
         # armed by itself (everyone had left): the first arrival disarms it; one armed at the keypad keeps asking
         self._armed_by_itself = False
 
@@ -240,25 +242,38 @@ class Alarm:
             self._unlisten.append(async_track_state_change_event(self.hass, listened, self._sensor_changed))
         self._people = people(config) if enabled(config) and self.settings["auto_arm"] else []
         self._someone_inside = "inside" in self.places()
+        self._here = self._certainly_inside()
         if self._people:
             # the people, and the zone itself (moved or resized on the map)
             self._unlisten.append(async_track_state_change_event(self.hass, [*self._people, self.settings["zone"]], self._presence_changed))
 
-    def places(self) -> list[str]:
-        """Where each person of paddock.yaml is with respect to the zone (inside, outside, unknown)."""
+    def places(self, strict: bool = False) -> list[str]:
+        """Where each person of paddock.yaml is with respect to the zone (inside, outside, unknown).
+
+        `strict`: inside only when certain (the GPS accuracy included), for disarming; see `whereabouts`."""
         def plain(state: Any) -> dict[str, Any] | None:
             return None if state is None else {"entity_id": state.entity_id, "state": state.state, "attributes": dict(state.attributes)}
 
         zones = [plain(z) for z in self.hass.states.async_all("zone")]
         zone = plain(self.hass.states.get(self.settings["zone"]))
-        return [whereabouts(plain(self.hass.states.get(entity)), zone, zones) for entity in self._people]
+        return [whereabouts(plain(self.hass.states.get(entity)), zone, zones, strict) for entity in self._people]
+
+    def _certainly_inside(self) -> set[str]:
+        return {entity for entity, where in zip(self._people, self.places(strict=True)) if where == "inside"}
 
     @callback
     def _presence_changed(self, _event: Event) -> None:
         before, places = self._someone_inside, self.places()
         self._someone_inside = "inside" in places
-        if self.settings["auto_disarm"] and arrival_disarms(self.state, self._armed_by_itself, before, self._someone_inside):
-            self._enter(disarmed(dt_util.utcnow()))
+        was_here, self._here = self._here, self._certainly_inside()
+        if self.settings["auto_disarm"] and arrival_disarms(self.state, self._armed_by_itself, bool(was_here), bool(self._here)):
+            # the one who came in: the first of paddock.yaml's people placed inside
+            who = next(entity for entity in self._people if entity in self._here)
+            now = dt_util.utcnow()
+            self.log = logged(self.log, "auto_disarm", now, who)
+            self._enter(disarmed(now))
+            # after the state change: it clears the phones' alert, and this is the news that replaces it
+            self._notify("auto_disarm", who)
             return
         # only a departure counts: the last one placed inside has just left
         if not before or self._someone_inside or self.state["state"] != "disarmed":

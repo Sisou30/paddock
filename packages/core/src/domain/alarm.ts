@@ -19,7 +19,7 @@ export interface AlarmSettings {
   duration: number
   /** Armed by itself when the last person of paddock.yaml has left `zone` */
   auto_arm: boolean
-  /** Disarmed by itself when the first person of paddock.yaml comes into `zone` (only an alarm armed by itself) */
+  /** Disarmed by itself when the first person of paddock.yaml comes into `zone` (only with auto_arm, and only an alarm armed by itself) */
   auto_disarm: boolean
   /** A zone of Home Assistant, drawn on its map (zone.home by default): inside it nobody arms the alarm */
   zone: string
@@ -53,7 +53,7 @@ export interface AlarmLogLine {
    * A state it entered, or: ended (the alarm stopped by itself), wrong_code, auto (armed by itself),
    * auto_blocked (everyone placed had left the zone, but someone could not be placed: it did not arm)
    */
-  what: AlarmStatus | 'ended' | 'wrong_code' | 'auto' | 'auto_blocked'
+  what: AlarmStatus | 'ended' | 'wrong_code' | 'auto' | 'auto_disarm' | 'auto_blocked'
   sensor?: string
 }
 

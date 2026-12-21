@@ -170,6 +170,36 @@ def test_a_phone_is_placed_by_its_distance_its_accuracy_counting_towards_inside(
     assert whereabouts(at(700), STREET, ZONES) == "outside"
 
 
+def test_to_disarm_a_position_is_inside_only_when_its_whole_accuracy_is():
+    def at(metres, accuracy):
+        return _entity("person.alex", "not_home", latitude=_north(metres), longitude=5.0, gps_accuracy=accuracy)
+
+    # 150 m from a 100 m zone with a 80 m accuracy: it may be inside, so it counts for arming but not for disarming
+    assert whereabouts(at(150, 80), HOME, ZONES) == "inside"
+    assert whereabouts(at(150, 80), HOME, ZONES, strict=True) == "outside"
+    # a poor fix far away is not made inside by an accuracy wider than the zone
+    assert whereabouts(at(300, 500), HOME, ZONES) == "outside"
+    assert whereabouts(at(300, 500), HOME, ZONES, strict=True) == "outside"
+    # a precise fix inside: inside either way
+    assert whereabouts(at(30, 10), HOME, ZONES, strict=True) == "inside"
+    assert whereabouts(at(95, 10), HOME, ZONES, strict=True) == "outside"
+    # without a position, the zone Home Assistant names decides, as ever
+    assert whereabouts(_entity("person.alex", "home"), HOME, ZONES, strict=True) == "inside"
+    assert whereabouts(_entity("person.alex", "unknown"), HOME, ZONES, strict=True) == "unknown"
+
+
+def test_disarming_by_itself_needs_arming_by_itself():
+    assert clean({"auto_arm": True, "auto_disarm": True}, SENSORS)["auto_disarm"] is True
+    assert clean({"auto_arm": False, "auto_disarm": True}, SENSORS)["auto_disarm"] is False
+    assert clean({"auto_disarm": True}, SENSORS)["auto_disarm"] is False
+
+
+def test_phones_are_told_who_came_home():
+    told = notification("auto_disarm", "en", "Sam")
+    assert told["title"] == "Alarm disarmed" and told["message"] == "Sam came home: it disarmed by itself."
+    assert notification("auto_disarm", "fr", "Sam")["title"] == "Alarme désarmée"
+
+
 def test_a_tracker_without_position_is_placed_by_the_zone_it_names():
     assert whereabouts(_entity("person.alex", "home"), HOME, ZONES) == "inside"
     # Home Assistant names the smallest zone: home lies within the wider one
