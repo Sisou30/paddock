@@ -436,6 +436,21 @@ final class HomeStore {
             if rooms.isEmpty { vacuum("start", HomeConfig.vacuumHouse) } else { cleanRooms(rooms) }
         }
     }
+    /// A robot without a grid: the prepared kind and fan speed first, when they differ, then the start.
+    func startGenericVacuum(kind: String?, level: String?, rooms: [String]) {
+        let id = HomeConfig.vacuumHouse, kinds = HomeConfig.vacuumHouseRobot?.kinds
+        Task {
+            do {
+                if let kinds, let kind, kind != e(kinds)?.state {
+                    _ = try await client.callService("select", "select_option", ["entity_id": kinds, "option": kind])
+                }
+                if let level, level != e(id)?.string("fan_speed") {
+                    _ = try await client.callService("vacuum", "set_fan_speed", ["entity_id": id, "fan_speed": level])
+                }
+            } catch { lastError = error.localizedDescription; return }
+            if rooms.isEmpty { vacuum("start", id) } else { cleanRooms(rooms) }
+        }
+    }
     /// nettoyage pièce par pièce (zones HA reliées aux pièces du robot)
     func cleanRooms(_ areas: [String], _ id: String = HomeConfig.vacuumHouse) {
         guard !areas.isEmpty else { return }

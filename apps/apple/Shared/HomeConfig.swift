@@ -120,6 +120,10 @@ enum HomeConfig {
     private(set) static var vacuumBattery = ""
     /// The robot of the house: the first of `cleaning.robots` with rooms or modes, otherwise the first.
     private(set) static var vacuumHouse = ""
+    private(set) static var vacuumName = ""
+    private(set) static var vacuumHouseName = ""
+    /// The house's robot as `paddock.yaml` describes it (its kinds, readings and alerts).
+    private(set) static var vacuumHouseRobot: PaddockConfig.Cleaning.Robot?
     private(set) static var vacuumHouseMode = ""
     private(set) static var vacuumHouseError = ""
     private(set) static var vacuumRooms: [(area: String, name: String)] = []
@@ -269,6 +273,7 @@ enum HomeConfig {
         let house = robots.first { !$0.rooms.isEmpty || $0.modes != nil } ?? robots.first
         let other = robots.first { $0.entity != house?.entity }
         vacuum = other?.entity ?? ""; vacuumBattery = other?.battery ?? ""
+        vacuumName = other?.name ?? ""; vacuumHouseName = house?.name ?? ""; vacuumHouseRobot = house
         vacuumHouse = house?.entity ?? ""; vacuumHouseMode = house?.mode ?? ""; vacuumHouseError = house?.error ?? ""
         vacuumRooms = (house?.rooms ?? []).map { ($0.area, $0.name) }
         vacuumKinds = (house?.modes?.kinds ?? []).map { ($0.id, $0.label, Symbols.sf($0.icon, "sparkles")) }
