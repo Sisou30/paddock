@@ -187,3 +187,14 @@
   padding: 0 12px;
   font-size: 14px;
 }
+
+/* a phone is too narrow for four in a row: equal columns, so that none is left alone on a line of its own */
+:global([data-pd-layout='phone']) .choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: 32px;
+}
+
+:global([data-pd-layout='phone']) .choices:has(> :nth-child(3):last-child) {
+  grid-template-columns: repeat(3, minmax(0, auto));
+}
