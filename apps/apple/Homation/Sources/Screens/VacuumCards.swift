@@ -287,7 +287,8 @@ struct ZoneButton: View {
                     VStack(alignment: .leading, spacing: 8) {
                         IconCircle(symbol: zone.symbol, size: 36, bg: all ? pal.onAccent : some ? pal.accent : pal.surface, fg: all ? pal.accent : some ? pal.onAccent : pal.text2)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(zone.name).font(.m(14, .bold)).lineLimit(2).minimumScaleFactor(0.85).fixedSize(horizontal: false, vertical: true)
+                            // one word shrinks rather than being cut in two
+                            Text(zone.name).font(.m(14, .bold)).lineLimit(zone.name.contains(" ") ? 2 : 1).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
                             Text(count).font(.m(12, .semibold)).foregroundStyle(all ? pal.onAccent.opacity(0.75) : some ? pal.accentText : pal.text3)
                         }
                         Spacer(minLength: 0)
