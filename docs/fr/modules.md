@@ -19,6 +19,53 @@ les autres sont facultatifs. Cette page dit ce que chacun attend de Home Assista
 | Caméras | `cameras` | Des entités `camera`. Facultatif : capteurs de personne, entité `event` de sonnette, sélecteurs de mode de sécurité, dossier des événements enregistrés (sans lui l'onglet *Événements* reste vide : voir plus bas). |
 | Automatisations | — | L'intégration Paddock 0.4.0 ou plus. Utilise les appareils déjà dans `paddock.yaml` : voir [automations.md](automations.md). |
 
+## Portails et portes de garage
+
+`home.gates` affiche une tuile par porte ou portail sur l'accueil (les deux premières). Seuls `name`, `type`,
+`command` et `alertAfterMinutes` sont obligatoires ; chaque autre réglage est facultatif et ajoute une chose.
+
+```yaml
+home:
+  gates:
+    # une porte de garage qu'on ferme soi-même, avec un capteur de contact
+    - name: Garage
+      type: garage
+      command: switch.garage_door            # une impulsion ouvre, arrête ou ferme
+      sensor: binary_sensor.garage_contact   # allumé = ouvert
+      travelSeconds: 20                      # pendant qu'elle bouge, un appui l'arrête
+      alertAfterMinutes: 10
+    # un portail qui se referme seul, avec ouverture piétonne et maintien ouvert
+    - name: Portail
+      type: portail
+      command: cover.gate
+      closesByItself: true
+      openSeconds: 80                        # combien de temps il reste ouvert
+      pedestrian: script.open_gate_on_foot
+      hold: switch.gate_hold                 # ouvert tant qu'il est allumé
+      pedestrianHold: switch.gate_foot_hold
+      alertAfterMinutes: 2
+```
+
+| Vous voulez | Réglage |
+|---|---|
+| Un bouton pour passer à pied | `pedestrian` (un interrupteur, un script ou un bouton) |
+| L'ouverture piétonne dure un autre temps que l'ouverture complète | `pedestrianSeconds` |
+| L'état réel de l'ouverture piétonne | `pedestrianSensor` (allumé = ouvert) ; sans lui, Paddock l'estime d'après la dernière fois que Home Assistant a vu la commande : une télécommande n'est pas vue |
+| Un cadenas qui le garde ouvert | `hold`, `pedestrianHold` : un `switch` ou `input_boolean` qui maintient le portail tant qu'il est allumé |
+| Pas d'appui pendant qu'il se referme seul | `closesByItself: true` |
+
+Ce que font les boutons :
+
+- **Ouvert à pied :** les deux patientent. Le bouton piéton est aussi grisé tant que le portail n'est pas fermé.
+- **Se referme seul** (`closesByItself`) : les deux patientent jusqu'à la fermeture. Une porte qu'on ferme soi-même
+  garde « Fermer ».
+- **Maintenu :** la tuile devient corail et les deux boutons sont grisés ; le cadenas lève le maintien. Sur une tuile
+  à cadenas, le corail veut dire « maintenu » et rien d'autre.
+
+Le cadenas demande confirmation. Un interrupteur qu'un appui ne fait qu'impulser n'est pas pris pour un maintien : il
+doit rester allumé deux secondes. **Essayez le maintien une fois devant le portail**, pour vérifier que votre moteur
+reste ouvert et ce qu'il fait quand on le lève.
+
 ## Les cas particuliers
 
 **Modes de sécurité des caméras.** `cameras.security` liste des entités `select` dont les options sont exactement

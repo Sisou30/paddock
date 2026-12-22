@@ -19,6 +19,51 @@ the others are optional. This page says what each one expects from Home Assistan
 | Cameras | `cameras` | `camera` entities. Optional: person sensors, a doorbell `event` entity, security mode selects, the folder of recorded events (without it the *Events* tab stays empty: see below). |
 | Automations | — | The Paddock integration 0.4.0 or later. Uses the devices already in `paddock.yaml`: see [automations.md](automations.md). |
 
+## Garage doors and gates
+
+`home.gates` puts one tile per door or gate on the Home page (the first two). Only `name`, `type`, `command` and
+`alertAfterMinutes` are required; every other setting is optional and adds one thing.
+
+```yaml
+home:
+  gates:
+    # a garage door you close yourself, with a contact sensor
+    - name: Garage
+      type: garage
+      command: switch.garage_door            # one pulse opens, stops or closes
+      sensor: binary_sensor.garage_contact   # on = open
+      travelSeconds: 20                      # while it moves, a press stops it
+      alertAfterMinutes: 10
+    # a gate that closes by itself, with an opening on foot and a way to keep it open
+    - name: Gate
+      type: portail
+      command: cover.gate
+      closesByItself: true
+      openSeconds: 80                        # how long it stays open
+      pedestrian: script.open_gate_on_foot
+      hold: switch.gate_hold                 # open for as long as it is on
+      pedestrianHold: switch.gate_foot_hold
+      alertAfterMinutes: 2
+```
+
+| You want | Setting |
+|---|---|
+| A button for someone on foot | `pedestrian` (a switch, script or button) |
+| It stays open on foot for another time than the whole gate | `pedestrianSeconds` |
+| The real state of the opening on foot | `pedestrianSensor` (on = open); without it Paddock estimates it from the last time Home Assistant saw the command, so a remote control is not seen |
+| A padlock that keeps it open | `hold`, `pedestrianHold`: a `switch` or `input_boolean` that holds the gate while on |
+| No press while it closes by itself | `closesByItself: true` |
+
+What the buttons do:
+
+- **Open on foot:** both buttons wait. The pedestrian button is also off whenever the gate is not closed.
+- **Closing by itself** (`closesByItself`): both wait until the gate is closed. A door you close yourself keeps "Close".
+- **Held:** the tile turns coral and both buttons are off; the padlock lifts the hold. On a tile with a padlock, coral
+  means held and nothing else.
+
+The padlock asks before holding. A switch that a press only pulses is not taken for a hold: it must stay on for two
+seconds. **Try the hold once in front of the gate**, to check that your motor stays open and what it does when released.
+
 ## Things that are specific
 
 **Camera security modes.** `cameras.security` lists `select` entities whose options are exactly
