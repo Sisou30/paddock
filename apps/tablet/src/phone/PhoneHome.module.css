@@ -17,9 +17,11 @@
   display: grid;
 }
 
+/* one tile per gate, each as tall as it needs: two of them do not share the height of one */
 .gate {
-  height: 190px;
   display: grid;
+  grid-auto-rows: minmax(210px, auto);
+  gap: 12px;
 }
 
 .quick {
