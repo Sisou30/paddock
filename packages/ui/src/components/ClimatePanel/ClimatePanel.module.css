@@ -135,7 +135,8 @@
   gap: 6px;
   padding: 6px;
   border-radius: 48px;
-  background: var(--pd-surface);
+  /* the dark track of the app's other selectors (Segmented) */
+  background: var(--pd-seg);
 }
 
 .choice {
