@@ -153,7 +153,7 @@ struct EnergyScreen: View {
                         let at = d0.addingTimeInterval(Double(i) * 1800 + 900)
                         RuleMark(x: .value("sel", at))
                             .foregroundStyle(pal.text3.opacity(0.7)).lineStyle(StrokeStyle(lineWidth: 1))
-                            .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) { bubble(en, i, d0) }
+                            .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) { bubble(en, i, d0) }
                         if !HomeConfig.solar.isEmpty { PointMark(x: .value("h", at), y: .value("kWh", en.solar[i] * 2)).foregroundStyle(pal.accent).symbolSize(50) }
                         PointMark(x: .value("h", at), y: .value("kWh", en.cons[i] * 2)).foregroundStyle(pal.blue).symbolSize(50)
                     }
