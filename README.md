@@ -3,7 +3,9 @@
 **A wall-tablet interface for Home Assistant** — lights, shutters, heating, cameras, music, cinema, energy,
 schedules and modes — that also runs on a phone, and as a desktop app on Mac, Windows and Linux.
 
-[Lire en français](README.fr.md) · [Join the Discord](https://discord.gg/ydygF4gdGg)
+[![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/ydygF4gdGg) [![Pull requests](https://img.shields.io/github/issues-pr/paduction/paddock?label=Pull%20requests&logo=github)](https://github.com/paduction/paddock/pulls) [![Issues](https://img.shields.io/github/issues/paduction/paddock?label=Issues&logo=github)](https://github.com/paduction/paddock/issues)
+
+[Lire en français](README.fr.md)
 
 ![The home page](docs/images/home-dark.png)
 
@@ -124,6 +126,13 @@ and a rule in `core/domain` never knows React exists.
 
 More in [AGENTS.md](AGENTS.md), which is as useful to people as to assistants.
 To propose a change: [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem: [SECURITY.md](SECURITY.md).
+
+## Community
+
+- **[Discord](https://discord.gg/ydygF4gdGg)**: the official Paddock server, in English. Help in #help, ideas in #ideas, photos of your wall in #show-your-wall, and every new release in #announcements.
+- **[Pull requests](https://github.com/paduction/paddock/pulls)**: open ones and past ones. Read [CONTRIBUTING.md](CONTRIBUTING.md) first; every merged pull request is thanked, and earns the Contributor role on Discord.
+- **[Issues](https://github.com/paduction/paddock/issues)**: bugs that are sure, so they are not lost. Questions go to Discord.
+- Security problems: [SECURITY.md](SECURITY.md), never in public.
 
 ## Credits
 

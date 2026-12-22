@@ -3,7 +3,9 @@
 **Une interface de tablette murale pour Home Assistant** — lumières, volets, chauffage, caméras, musique, cinéma,
 énergie, horaires et modes — qui tourne aussi sur un téléphone, et en application de bureau sur Mac, Windows et Linux.
 
-[Read in English](README.md) · [Rejoindre le Discord](https://discord.gg/ydygF4gdGg) (en anglais)
+[![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/ydygF4gdGg) [![Pull requests](https://img.shields.io/github/issues-pr/paduction/paddock?label=Pull%20requests&logo=github)](https://github.com/paduction/paddock/pulls) [![Issues](https://img.shields.io/github/issues/paduction/paddock?label=Issues&logo=github)](https://github.com/paduction/paddock/issues)
+
+[Read in English](README.md)
 
 ![La page d'accueil](docs/images/fr/home-dark.png)
 
@@ -97,6 +99,13 @@ la fenêtre retient sa taille, et il n'y a pas d'écran de veille.
 Le code, ses commentaires et le guide des contributeurs sont en anglais : voir la section
 [Working on the code](README.md#working-on-the-code) du README anglais et [AGENTS.md](AGENTS.md).
 Pour proposer un changement : [CONTRIBUTING.md](CONTRIBUTING.md). Pour signaler un problème de sécurité : [SECURITY.md](SECURITY.md).
+
+## Communauté
+
+- **[Discord](https://discord.gg/ydygF4gdGg)** : le serveur officiel de Paddock, en anglais. L'aide dans #help, les idées dans #ideas, les photos de vos murs dans #show-your-wall, et chaque nouvelle version dans #announcements.
+- **[Pull requests](https://github.com/paduction/paddock/pulls)** : celles en cours et les précédentes. Lisez d'abord [CONTRIBUTING.md](CONTRIBUTING.md) ; chaque pull request fusionnée est remerciée et donne le rôle Contributor sur Discord.
+- **[Issues](https://github.com/paduction/paddock/issues)** : les bugs avérés, pour qu'ils ne se perdent pas. Les questions vont sur Discord.
+- Problème de sécurité : [SECURITY.md](SECURITY.md), jamais en public.
 
 ## Crédits
 
