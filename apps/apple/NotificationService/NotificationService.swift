@@ -18,7 +18,11 @@ final class NotificationService: UNNotificationServiceExtension {
             if let m = PushPhone.open(blob) {
                 if let t = m["t"] as? String { c.title = t }
                 c.body = (m["b"] as? String) ?? ""
-                if let tag = m["tag"] as? String { c.threadIdentifier = tag }
+                if let tag = m["tag"] as? String {
+                    c.threadIdentifier = tag
+                    // someone at the door: the app's own ding-dong (Homation/Resources/Sounds), not the phone's alert sound
+                    if tag == "paddock-doorbell" { c.sound = UNNotificationSound(named: UNNotificationSoundName("doorbell.caf")) }
+                }
                 if let cam = m["camera"] as? String { info["camera"] = cam }
             }
             c.userInfo = info
