@@ -38,7 +38,7 @@ function Choices({ items, onPick }: { items: ClimateChoice[]; onPick: (id: strin
     <div className={styles.choices}>
       {items.map((c) => (
         <button key={c.id} aria-pressed={c.active} className={c.active ? `${styles.choice} ${styles.on}` : styles.choice} onClick={() => onPick(c.id)}>
-          {c.icon && <Icon name={c.icon} size={28} filled={c.active} />}
+          {c.icon && <Icon name={c.icon} size={20} filled />}
           {c.label}
         </button>
       ))}
