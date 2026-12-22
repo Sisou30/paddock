@@ -126,6 +126,7 @@ struct CameraLiveView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .zoomable()
         .overlay(alignment: .bottom) { bottomBar(wide: wide) }
         .clipShape(RoundedRectangle(cornerRadius: wide ? 0 : 24, style: .continuous))
         .padding(.horizontal, wide ? 0 : 10)
@@ -217,6 +218,7 @@ struct WebRTCPlayer: UIViewRepresentable {
         cfg.userContentController.add(context.coordinator, name: "hm")
         let v = WKWebView(frame: .zero, configuration: cfg)
         v.isOpaque = false; v.backgroundColor = .clear; v.scrollView.isScrollEnabled = false
+        v.isUserInteractionEnabled = false
         let args = try? JSONSerialization.data(withJSONObject: [ws.absoluteString, token, entity])
         let html = Self.page.replacingOccurrences(of: "__ARGS__", with: String(decoding: args ?? Data("[]".utf8), as: UTF8.self))
         v.loadHTMLString(html, baseURL: base)
@@ -309,6 +311,7 @@ struct HLSPlayer: UIViewRepresentable {
 
     func makeUIView(context: Context) -> PlayerView {
         let v = PlayerView()
+        v.isUserInteractionEnabled = false
         let p = AVPlayer(url: url)
         p.automaticallyWaitsToMinimizeStalling = false
         p.isMuted = muted
@@ -365,6 +368,7 @@ struct EventPlayer: View {
                     else if let image { RemoteImage(url: image, contentMode: .fit) }
                     else { ProgressView().tint(pal.text2) }
                 }
+                .zoomable()
                 // a height of its own: with no ratio asked, SwiftUI takes the picture's, and the view sat on the left
                 .frame(height: wide ? geo.size.height : (geo.size.width - 32) * 10 / 16)
                 .clipShape(RoundedRectangle(cornerRadius: wide ? 0 : 24, style: .continuous))
