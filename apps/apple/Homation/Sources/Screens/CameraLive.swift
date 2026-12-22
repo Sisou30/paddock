@@ -365,7 +365,8 @@ struct EventPlayer: View {
                     else if let image { RemoteImage(url: image, contentMode: .fit) }
                     else { ProgressView().tint(pal.text2) }
                 }
-                .aspectRatio(wide ? nil : 16 / 10, contentMode: .fit)
+                // a height of its own: with no ratio asked, SwiftUI takes the picture's, and the view sat on the left
+                .frame(height: wide ? geo.size.height : (geo.size.width - 32) * 10 / 16)
                 .clipShape(RoundedRectangle(cornerRadius: wide ? 0 : 24, style: .continuous))
                 .padding(wide ? 0 : 16)
                 if !wide {
@@ -375,7 +376,8 @@ struct EventPlayer: View {
                     Spacer()
                 }
             }
-            .background { if wide { Color.black.ignoresSafeArea() } }
+            // the whole screen, so that the picture is centred and the button sits in the real corner
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
             .overlay(alignment: .topTrailing) {
                 if wide {
                     Button { dismiss() } label: {
@@ -388,6 +390,7 @@ struct EventPlayer: View {
                 }
             }
         }
+        .background { GeometryReader { g in if g.size.width > g.size.height { Color.black.ignoresSafeArea() } } .ignoresSafeArea() }
         .task {
             if let i = event.image { image = await store.resolveMedia(i) }
             if let v = event.video, let u = await store.resolveMedia(v) {
