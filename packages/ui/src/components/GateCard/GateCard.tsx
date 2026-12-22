@@ -29,13 +29,13 @@ export interface GateCardProps {
   }
 }
 
-const card = cva(styles.card, { variants: { tone: { open: styles.open, moving: styles.moving, closed: styles.closed, passing: `${styles.closed} ${styles.passing}` } } })
+const card = cva(styles.card, { variants: { tone: { open: styles.open, moving: styles.moving, closed: styles.closed } } })
 
 /** Garage door / gate: big status and one button. Turns coral while open. */
 export function GateCard({ name, status, since, tone, icon, buttonLabel, busy, onPress, second, locked, lock }: GateCardProps) {
   const [asking, setAsking] = useState(false)
-  // on a gate with a padlock, the coral card means "held": open for a passage only colours the word
-  const look = lock && !lock.held && tone !== 'closed' ? 'passing' : tone
+  // on a gate with a padlock, the coral card means "held": open for a passage looks as usual
+  const look = lock && !lock.held ? 'closed' : tone
   if (asking && lock && !lock.held) {
     return (
       <div className={card({ tone: look })}>

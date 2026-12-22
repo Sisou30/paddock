@@ -141,7 +141,3 @@
   background: var(--pd-accent);
   color: #2a2008;
 }
-
-.passing .status {
-  color: var(--pd-coral-text);
-}
