@@ -65,7 +65,7 @@ targets:
           # (100.x), a .ts.net name, a domain over http. NSAllowsLocalNetworking would switch this key off.
           NSAllowsArbitraryLoads: true
         NSLocalNetworkUsageDescription: Paddock se connecte à ton Home Assistant sur le réseau de la maison, et le trouve tout seul.
-        NSMicrophoneUsageDescription: Paddock utilise le micro pour parler par une caméra ou une sonnette, seulement pendant que tu le demandes.
+        NSMicrophoneUsageDescription: Paddock utilise le micro pour parler par une caméra ou une sonnette, seulement pendant que vous le demandez.
         # Home Assistant announces itself on the home network: found before the sign-in (HA/LocalNetwork.swift)
         NSBonjourServices: [_home-assistant._tcp]
         CFBundleURLTypes:
