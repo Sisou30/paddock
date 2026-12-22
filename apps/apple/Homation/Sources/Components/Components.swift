@@ -86,7 +86,9 @@ struct FlowBar: View {
     var body: some View {
         let tone = flow == .discharging ? pal.coral : pal.green
         GeometryReader { g in
-            let w = max(0, min(1, value)) * g.size.width
+            // a nearly empty battery that moves keeps room for its colour and its band of light
+            let real = max(0, min(1, value)) * g.size.width
+            let w = flow != .idle && real > 0 ? max(real, 24) : real
             ZStack(alignment: .leading) {
                 Capsule().fill(pal.bar)
                 Capsule().fill(tone).frame(width: w)

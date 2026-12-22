@@ -30,4 +30,13 @@ final class BatteryFlowTests: XCTestCase {
         HomeConfig.apply(try PaddockConfig.decode(try Data(contentsOf: url)))
         XCTAssertEqual(HomeConfig.batteryState, "sensor.battery_state")
     }
+
+    /// The same as `batteryLevel` in energy.test.ts.
+    func testAVirtualBatteryIsDrawnAgainstItsScale() {
+        XCTAssertEqual(BatteryFlow.level(kwh: 5, capacity: 10, scale: nil), 50)
+        XCTAssertEqual(BatteryFlow.level(kwh: 14, capacity: 10, scale: nil), 100)
+        XCTAssertEqual(BatteryFlow.level(kwh: 5, capacity: nil, scale: 20), 25)
+        XCTAssertEqual(BatteryFlow.level(kwh: 5, capacity: nil, scale: nil), 5)
+        XCTAssertEqual(BatteryFlow.level(kwh: -1, capacity: nil, scale: 0), 0)
+    }
 }

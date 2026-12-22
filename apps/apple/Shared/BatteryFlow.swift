@@ -5,6 +5,12 @@ import Foundation
 enum BatteryFlow: Equatable {
     case charging, discharging, idle
 
+    /// How full the battery is drawn, 0–100: against its capacity, else (a virtual one) against `batteryScaleKwh`, 100 kWh by default.
+    static func level(kwh: Double, capacity: Double?, scale: Double?) -> Double {
+        let full = [capacity, scale].compactMap { $0 }.first { $0 > 0 } ?? 100
+        return max(0, min(100, kwh / full * 100))
+    }
+
     /// Without a new reading for this long, a direction worked out from the level is dropped (the battery is no longer shown as moving).
     static let holdSeconds = 600.0
 
