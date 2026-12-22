@@ -53,6 +53,11 @@ describe('holding a gate open', () => {
     expect(view).toMatchObject({ held: 'pedestrian', state: 'open', openSince: Date.parse('2026-12-11T10:01:00Z'), timed: false })
   })
 
+  it('does not take the pulse that opens the gate for a hold', () => {
+    const view = toGateView(held, { command, hold: e('switch.open_gate_relay', 'off'), pedestrianHold: e('switch.walk_relay', 'on', '2026-12-11T10:04:59.800Z'), pressedAt: null, now })
+    expect(view).toMatchObject({ held: null, state: 'closed' })
+  })
+
   it('offers no hold for a switch Home Assistant does not answer for', () => {
     const view = toGateView(held, { command, hold: e('switch.open_gate_relay', 'unavailable'), pressedAt: null, now })
     expect(view.holds).toEqual({})

@@ -6,6 +6,9 @@ export type GateState = 'open' | 'closed' | 'opening' | 'closing'
 /** Which opening a switch keeps open. */
 export type GateHold = 'full' | 'pedestrian'
 
+/** A hold switch is often the relay a press pulses (a fraction of a second): on for this long, it is a hold. */
+export const HOLD_AFTER_MS = 2000
+
 export interface Gate {
   entity: string
   state: GateState
@@ -91,7 +94,7 @@ export function toGateView(cfg: GateEntryConfig, input: GateInputs): GateView {
     if (!id || !isAvailable(entity)) continue
     const domain = id.split('.')[0]
     holds[kind] = { on: { domain, service: 'turn_on', target: id }, off: { domain, service: 'turn_off', target: id } }
-    if (!held && entity!.state === 'on') {
+    if (!held && entity!.state === 'on' && input.now - Date.parse(entity!.last_changed) >= HOLD_AFTER_MS) {
       held = kind
       since = Date.parse(entity!.last_changed)
     }

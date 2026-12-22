@@ -387,7 +387,8 @@ final class HomeStore {
     func gateState(_ g: HomeConfig.GateSpec, now: Date = .now) -> GateState {
         // a switch that holds it open says more than anything else
         for id in [g.hold, g.pedestrianHold].compactMap({ $0 }) {
-            if let s = e(id), s.state == "on" { return GateState(state: "open", since: s.lastChanged, available: true, held: id) }
+            // a press pulses the same relay: on for two seconds, it is a hold
+            if let s = e(id), s.state == "on", let since = s.lastChanged, now.timeIntervalSince(since) >= 2 { return GateState(state: "open", since: s.lastChanged, available: true, held: id) }
         }
         if g.isCover {
             let c = e(g.command)
