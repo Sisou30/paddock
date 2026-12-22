@@ -131,7 +131,9 @@ struct EnergyScreen: View {
 
     private func chart(_ en: EnergyDay?) -> some View {
         let d0 = Calendar.current.startOfDay(for: .now)
-        let pts = (0..<48).map { i in (d0.addingTimeInterval(Double(i) * 1800 + 900), en?.solar[i] ?? 0, en?.cons[i] ?? 0) }
+        // finished half hours only: a half hour to come, or the running one, would draw a drop to zero
+        let done = min(max(Int(Date().timeIntervalSince(d0) / 1800), 0), 48)
+        let pts = (0..<done).map { i in (d0.addingTimeInterval(Double(i) * 1800 + 900), en?.solar[i] ?? 0, en?.cons[i] ?? 0) }
         return Card(padding: 16) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 14) {
@@ -173,11 +175,11 @@ struct EnergyScreen: View {
         }
     }
 
-    /// La demi-heure sous le doigt (0…47), jamais une demi-heure à venir : il n'y a rien à lire.
+    /// La demi-heure sous le doigt, parmi celles qui sont terminées ; nil s'il n'y en a pas encore.
     private func slot(_ date: Date?, from d0: Date) -> Int? {
-        guard let date else { return nil }
-        let now = Int(Date().timeIntervalSince(d0) / 1800)
-        return min(max(Int(date.timeIntervalSince(d0) / 1800), 0), min(now, 47))
+        let done = min(Int(Date().timeIntervalSince(d0) / 1800), 48)
+        guard let date, done > 0 else { return nil }
+        return min(max(Int(date.timeIntervalSince(d0) / 1800), 0), done - 1)
     }
 
     /// La bulle : la demi-heure et ses valeurs, comme sur la tablette (la production seulement si la maison en a).
