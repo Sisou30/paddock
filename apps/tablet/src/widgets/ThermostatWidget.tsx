@@ -2,19 +2,10 @@ import { ThermostatCard } from '@paddock/ui'
 import { availablePresets, HVAC_MODES, isHeating, RULER } from '@paddock/core'
 import { config } from '../config'
 import { decimal, t } from '../i18n'
-import type { MessageKey } from '../i18n'
 import { climate, useThermostat } from '../stores/climate.store'
+import { PRESET_ICONS, presetName } from './presets'
 
 const MODE_ICONS: Record<string, string> = { heat: 'local_fire_department', off: 'power_settings_new', auto: 'schedule' }
-const PRESET_ICONS: Record<string, string> = { away: 'ac_unit', eco: 'eco', comfort: 'sunny', boost: 'bolt' }
-
-function presetName(preset: string | null): string {
-  if (!preset) return '—'
-  const key = `preset.${preset}` as MessageKey
-  const label = t(key)
-  return label === key ? preset.charAt(0).toUpperCase() + preset.slice(1) : label
-}
-
 export function ThermostatWidget() {
   const th = useThermostat()
   if (!th) return null

@@ -93,6 +93,8 @@ struct Heating {
     let modes: [String]
     let fanMode: String?
     let fanModes: [String]
+    let preset: String?
+    let presets: [String]
 
     init(_ cfg: PaddockConfig.Heating.Zone, store: HomeStore) {
         let climate = cfg.entity.flatMap(store.e)
@@ -115,6 +117,8 @@ struct Heating {
         mode = up ? climate!.state : ""
         modes = cfg.modes.map { m in ownModes.filter(m.contains) } ?? ownModes
         fanMode = climate?.string("fan_mode")
+        preset = climate?.string("preset_mode")
+        presets = climate?.strings("preset_modes") ?? []
         let ownFans = climate?.strings("fan_modes") ?? []
         fanModes = cfg.fanModes.map { f in f.keys.filter(ownFans.contains).sorted { (ownFans.firstIndex(of: $0) ?? 0) < (ownFans.firstIndex(of: $1) ?? 0) } } ?? ownFans
         let action = climate?.string("hvac_action")
@@ -124,7 +128,7 @@ struct Heating {
     }
 
     /// Le panneau vaut la peine : autre chose à choisir que marche / arrêt et la consigne.
-    var hasPanel: Bool { controllable && (modes.filter { $0 != "off" }.count > 1 || fanModes.count > 1) }
+    var hasPanel: Bool { controllable && (modes.filter { $0 != "off" }.count > 1 || fanModes.count > 1 || presets.count > 1) }
 
     func stepped(_ dir: Double, from: Double? = nil) -> Double? {
         guard adjustable, let t = from ?? target else { return nil }
@@ -135,6 +139,10 @@ struct Heating {
 
     static func decimal(_ v: Double) -> String {
         v.rounded() == v ? String(Int(v)) : String(format: "%.1f", v).replacingOccurrences(of: ".", with: ",")
+    }
+    static func presetSymbol(_ p: String) -> String {
+        ["away": "snowflake", "eco": "leaf.fill", "comfort": "sun.max.fill", "boost": "bolt.fill", "home": "house.fill",
+         "sleep": "moon.fill", "activity": "figure.walk", "prog": "calendar", "none": "nosign"][p] ?? "thermometer.medium"
     }
     static func modeName(_ m: String) -> String {
         ["off": "Arrêt", "heat": "Chauffage", "cool": "Froid", "auto": "Auto", "heat_cool": "Chaud / froid", "dry": "Déshum.", "fan_only": "Ventilation"][m] ?? m
@@ -290,6 +298,23 @@ private struct ZonePanel: View {
                                 store.call("climate", "set_hvac_mode", ["entity_id": entity, "hvac_mode": m])
                             } label: {
                                 HStack(spacing: 6) { Image(systemName: Heating.modeSymbol(m)).font(.system(size: 12, weight: .bold)); Text(Heating.modeName(m)).font(.m(14, .bold)) }
+                                    .foregroundStyle(on ? pal.onAccent : pal.text).padding(.horizontal, 14).frame(height: 40)
+                                    .background(on ? pal.accent : pal.control, in: Capsule())
+                            }.buttonStyle(PressStyle())
+                        }
+                    }
+                }
+                if !z.presets.isEmpty, z.controllable, let entity = cfg.entity {
+                    Text("Préréglage").font(.m(13, .bold)).foregroundStyle(pal.text3)
+                    FlowLayout {
+                        ForEach(z.presets, id: \.self) { p in
+                            let on = z.preset == p
+                            Button {
+                                guard !on else { return }
+                                store.optimistic(entity, state: store.e(entity)?.state ?? "", attrs: ["preset_mode": p])
+                                store.call("climate", "set_preset_mode", ["entity_id": entity, "preset_mode": p])
+                            } label: {
+                                HStack(spacing: 6) { Image(systemName: Heating.presetSymbol(p)).font(.system(size: 12, weight: .bold)); Text(AutoDevice.presetLabel(p)).font(.m(14, .bold)) }
                                     .foregroundStyle(on ? pal.onAccent : pal.text).padding(.horizontal, 14).frame(height: 40)
                                     .background(on ? pal.accent : pal.control, in: Capsule())
                             }.buttonStyle(PressStyle())

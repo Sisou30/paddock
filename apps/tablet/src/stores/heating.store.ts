@@ -2,7 +2,7 @@ import { useShallow } from 'zustand/react/shallow'
 import {
   actionCall,
   fanModeCall,
-  hvacModeCall,
+  hvacModeCall, presetCall,
   modeCall,
   steppedSetpoint,
   temperatureCall,
@@ -36,6 +36,7 @@ export function useHeatingZones(zones: HeatingZoneConfig[]): HeatingZone[] {
     const target = cfg.entity ? (holds[`target:${cfg.entity}`] as number | undefined) : undefined
     const mode = cfg.entity ? (holds[`hvac:${cfg.entity}`] as string | undefined) : undefined
     const fan = cfg.entity ? (holds[`fan:${cfg.entity}`] as string | undefined) : undefined
+    const preset = cfg.entity ? (holds[`preset:${cfg.entity}`] as string | undefined) : undefined
     // a mode chosen in the panel also says whether it is on
     const off = cfg.entity ? ((holds[`off:${cfg.entity}`] as boolean | undefined) ?? (mode !== undefined ? mode === 'off' : undefined)) : undefined
     return {
@@ -45,6 +46,7 @@ export function useHeatingZones(zones: HeatingZoneConfig[]): HeatingZone[] {
       heating: (off ?? zone.off) ? false : zone.heating,
       mode: mode ?? zone.mode,
       fanMode: fan ?? zone.fanMode,
+      preset: preset ?? zone.preset,
     }
   })
 }
@@ -91,6 +93,11 @@ export const heating = {
     ha.call(hvacModeCall(cfg.entity, mode))
   },
   /** Fan speed (a pellet stove's power). */
+  setPreset(cfg: HeatingZoneConfig, zone: HeatingZone, preset: string) {
+    if (!cfg.entity || !zone.controllable || preset === zone.preset) return
+    held.hold(`preset:${cfg.entity}`, preset, 5000)
+    ha.call(presetCall(cfg.entity, preset))
+  },
   setFan(cfg: HeatingZoneConfig, zone: HeatingZone, fan: string) {
     if (!cfg.entity || !zone.controllable || fan === zone.fanMode) return
     held.hold(`fan:${cfg.entity}`, fan, 4000)

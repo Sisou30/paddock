@@ -6,6 +6,10 @@
   min-height: 0;
 }
 
+.alone {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* Rooms: two per row, the rows share the height */
 .zones {
   display: grid;

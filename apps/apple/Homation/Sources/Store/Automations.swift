@@ -396,7 +396,8 @@ struct AutoDevice: Identifiable, Equatable {
         ["on": "Allumé", "off": "Éteint", "open": "Ouvert", "closed": "Fermé"][state] ?? state
     }
 
-    static let presets = ["away": "Hors-gel", "eco": "Éco", "comfort": "Confort", "boost": "Boost"]
+    static let presets = ["away": "Hors-gel", "eco": "Éco", "comfort": "Confort", "boost": "Boost",
+                          "home": "Maison", "prog": "Programme", "sleep": "Nuit", "activity": "Activité", "none": "Aucun"]
     static let presetOrder = ["away", "eco", "comfort", "boost"]
     static func presetLabel(_ p: String) -> String { presets[p] ?? (p.prefix(1).uppercased() + p.dropFirst()) }
 
