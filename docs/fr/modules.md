@@ -28,6 +28,13 @@ les autres sont facultatifs. Cette page dit ce que chacun attend de Home Assista
 **Sonnette.** `cameras.doorbell.event` est une entité `event` qui émet `ring`. Quand on sonne, la tablette
 affiche la caméra de la sonnette en plein écran.
 
+**Parler par une caméra ou une sonnette** (app iPhone uniquement, pas encore la tablette). La vue en direct
+affiche un micro quand la caméra accepte la parole. Il faut l'intégration Anker eufy Home Security, une caméra
+qu'elle prend en charge pour parler, une image en direct et l'autorisation du micro sur l'iPhone. Il n'y a rien à
+ajouter à `paddock.yaml`. L'appareil décide du fonctionnement, comme dans l'application eufy : *maintenir pour
+parler* (le son de la caméra est coupé pendant ce temps, 60 secondes au maximum) ou une *conversation* commencée
+et arrêtée d'un appui. Le mode conversation n'a pas encore été essayé sur un appareil.
+
 **Événements des caméras.** L'onglet *Événements* de l'écran Caméras montre les détections des sept derniers jours,
 caméra par caméra : l'image, et la vidéo quand il y en a une. Paddock n'enregistre rien lui-même : il lit un dossier
 de médias de Home Assistant, celui que désigne `cameras.eventsRoot`. **Sans ce réglage, l'onglet reste vide**

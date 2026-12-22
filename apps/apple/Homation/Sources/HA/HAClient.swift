@@ -98,11 +98,19 @@ final class HAClient {
         }
     }
 
-    func subscribe(_ msg: [String: Any], handler: @escaping ([String: Any]) -> Void) async throws {
+    /// Returns the subscription's number, for `unsubscribe`.
+    @discardableResult
+    func subscribe(_ msg: [String: Any], handler: @escaping ([String: Any]) -> Void) async throws -> Int {
         guard task != nil || demo != nil else { throw HAError.notConnected }
         let id = nextId
         subscriptions[id] = handler
         do { try await send(msg) } catch { subscriptions.removeValue(forKey: id); throw error }
+        return id
+    }
+
+    func unsubscribe(_ id: Int) async {
+        guard subscriptions.removeValue(forKey: id) != nil else { return }
+        _ = try? await send(["type": "unsubscribe_events", "subscription": id])
     }
 
     func callService(_ domain: String, _ service: String, _ data: [String: Any] = [:], returnResponse: Bool = false) async throws -> Any? {
