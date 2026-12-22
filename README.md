@@ -3,7 +3,7 @@
 **A wall-tablet interface for Home Assistant** — lights, shutters, heating, cameras, music, cinema, energy,
 schedules and modes — that also runs on a phone, and as a desktop app on Mac, Windows and Linux.
 
-[Lire en français](README.fr.md)
+[Lire en français](README.fr.md) · [Join the Discord](https://discord.gg/ydygF4gdGg)
 
 ![The home page](docs/images/home-dark.png)
 

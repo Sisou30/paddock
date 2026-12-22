@@ -5,6 +5,8 @@ requests are welcome, and answered when time allows.
 
 ## Before you start
 
+Questions, ideas or help: the [Paddock Discord](https://discord.gg/ydygF4gdGg) (in English). Bugs that are sure still go to GitHub Issues.
+
 - **A question about your own install** (an entity that does not show, a screen that stays hidden): read
   [docs/en/install.md](docs/en/install.md) and [docs/en/modules.md](docs/en/modules.md), run `pnpm config:check`,
   then open an issue with what the check printed.

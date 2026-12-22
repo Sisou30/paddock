@@ -3,7 +3,7 @@
 **Une interface de tablette murale pour Home Assistant** — lumières, volets, chauffage, caméras, musique, cinéma,
 énergie, horaires et modes — qui tourne aussi sur un téléphone, et en application de bureau sur Mac, Windows et Linux.
 
-[Read in English](README.md)
+[Read in English](README.md) · [Rejoindre le Discord](https://discord.gg/ydygF4gdGg) (en anglais)
 
 ![La page d'accueil](docs/images/fr/home-dark.png)
 
