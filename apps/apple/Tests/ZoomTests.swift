@@ -1,3 +1,4 @@
+import CoreGraphics
 import XCTest
 
 /// Pinching a camera's picture: how far, and how far it can be moved.

@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// The limits of a pinched picture.
