@@ -171,7 +171,8 @@ struct GateCard: View {
             let busy = (moving && !g.stoppable) || (!gate.isCover && gate.sensor == nil && open)
             let label = !g.available ? "Hors ligne" : ["open": "Ouvert", "closed": "Fermé", "opening": "Ouverture…", "closing": "Fermeture…"][g.state] ?? g.state
             let symbol = gate.type == "portail" ? (open ? "door.sliding.right.hand.open" : "door.sliding.right.hand.closed") : (open ? "door.garage.open" : "door.garage.closed")
-            Card(bg: moving ? pal.gateMoving : nil, padding: 14) {
+            // on a gate with a padlock, the coloured card means "held": moving or open only colours the word
+            Card(bg: g.held != nil ? pal.coral.opacity(0.3) : moving && holds.isEmpty ? pal.gateMoving : nil, padding: 14) {
                 VStack(spacing: 14) {
                     HStack(spacing: 12) {
                         IconCircle(symbol: symbol, size: 46)
@@ -180,7 +181,7 @@ struct GateCard: View {
                             Text(detail(g, label)).font(.m(13, .medium)).foregroundStyle(pal.text2)
                         }
                         Spacer()
-                        Text(label).font(.m(28, .regular)).foregroundStyle(moving ? pal.coralText : pal.text)
+                        Text(label).font(.m(28, .regular)).foregroundStyle(moving || (open && !holds.isEmpty) ? pal.coralText : pal.text)
                         if !holds.isEmpty {
                             Button {
                                 if let id = g.held { store.gateHold(id, on: false) } else { asking = true }
