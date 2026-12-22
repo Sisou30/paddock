@@ -108,11 +108,10 @@ struct CameraLiveView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .bottom) {
             if !actions.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        ForEach(actions, id: \.entity) { a in actionButton(a) }
-                    }
-                    .padding(.horizontal, 12).padding(.bottom, 12)
+                // centred when they all fit, scrolled when they do not
+                ViewThatFits(in: .horizontal) {
+                    actionRow
+                    ScrollView(.horizontal, showsIndicators: false) { actionRow }
                 }
                 .frame(height: 60)
             }
@@ -122,6 +121,13 @@ struct CameraLiveView: View {
     }
 
     private var actions: [PaddockConfig.Cameras.Action] { HomeConfig.cameras.first { $0.id == camera }?.actions ?? [] }
+
+    private var actionRow: some View {
+        HStack(spacing: 10) {
+            ForEach(actions, id: \.entity) { a in actionButton(a) }
+        }
+        .padding(.horizontal, 12).padding(.bottom, 12)
+    }
 
     /// Bouton d'une action de la caméra (portail, lumière…) : allumé quand c'est ouvert ou allumé, grisé tant que ça bouge.
     private func actionButton(_ a: PaddockConfig.Cameras.Action) -> some View {
@@ -133,7 +139,7 @@ struct CameraLiveView: View {
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: Symbols.sf(a.icon, "bolt.fill"))
-                Text(a.name).font(.m(15, .bold))
+                Text(a.name).font(.m(15, .bold)).lineLimit(1).fixedSize()
             }
             .foregroundStyle(on ? pal.onAccent : .white).padding(.horizontal, 18).frame(height: 48)
             .background(on ? pal.accent : Color(hex: 0x332E29), in: Capsule())
