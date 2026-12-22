@@ -178,7 +178,11 @@ Paddock's automations (schedules and modes) cannot act on the devices of this sc
 | `entity`, `name`, `model` | required | The `vacuum`, the panel title, the model shown under it. |
 | `battery`, `error` | optional | Sensors. |
 | `mode` | optional | `select` entity with the cleaning modes. |
-| `modeLabels` | optional | Display name of each option of `mode`. |
+| `modeLabels` | optional | Display name of each option of `mode`, of `kinds`, and of the fan speeds the robot reports (`quiet`, `Max+`…): without a name, Paddock shows the option as the robot gives it, translated when it is a common one. |
 | `modes` | optional | Modes as a grid "what × how hard": `kinds[]` and `levels[]` (`id`, `label`, optional `icon`), `options` (`options.<kind>.<level>` = option of the select), optional `default`. |
+| `kinds` | optional | `select` entity whose options are the kinds of cleaning (vacuum, mop, both), named with `modeLabels`. Without `modes`, the panel shows a row of kinds and a row of levels; the levels are the fan speeds the robot reports. |
+| `currentRoom` | optional | Sensor naming the room the robot is in, shown as text. |
+| `progress`, `cleanedArea` | optional | Sensors read while the robot cleans: the progress (%) and the surface cleaned (m²). |
+| `alerts` | optional | Attention sensors (`binary_sensor`: dust bin full, tank missing…). Their names show on the status line while they are on. |
 | `rooms[]` | optional | `{ area, name }`: Home Assistant areas the robot can clean. |
 | `zones[]` | optional | `{ id, name, icon, rooms }`: areas grouped in zones. |

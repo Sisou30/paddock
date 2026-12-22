@@ -166,6 +166,8 @@ struct PaddockConfig: Decodable, Equatable {
         struct Robot: Decodable, Equatable {
             var entity: String; var name: String; var model: String?
             var battery: String?; var mode: String?; var modes: Modes?; var modeLabels: [String: String]?; var error: String?
+            var kinds: String?; var currentRoom: String?
+            var progress: String?; var cleanedArea: String?; var alerts: [String]?
             @OrEmpty var rooms: [Room]
             @OrEmpty var zones: [Zone]
             struct Room: Decodable, Equatable { var area: String; var name: String }

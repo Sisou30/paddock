@@ -4,7 +4,7 @@ import { isCharging, modeOptionOf, selectedZone, zoneState, type ModeChoice, typ
 import { config } from '../config'
 import { t } from '../i18n'
 import type { MessageKey } from '../i18n'
-import { robots, useModeChoice, useRobot, useRoomSelection } from '../stores/robots.store'
+import { robots, useGenericPicker, useModeChoice, useRobot, useRobotReadings, useRoomSelection, type GenericPicker, type RobotReadings } from '../stores/robots.store'
 import styles from './CleaningPage.module.css'
 
 const NONE: string[] = []
@@ -18,6 +18,26 @@ function label(key: string, fallback: string) {
 
 const tone = (r: Robot): RobotTone => (r.state === 'cleaning' ? 'cleaning' : r.state === 'error' ? 'error' : 'idle')
 const stateLabel = (r: Robot) => (isCharging(r) ? t('robot.charging') : label(`robot.${r.state}`, r.state))
+
+/** What the robot tells besides its state: why it is in error, else the room it is in, the battery (when no bar shows it), the progress, what needs attention. */
+function detailLine(r: Robot, generic: GenericPicker, readings: RobotReadings, withBattery: boolean): string | undefined {
+  const parts = [
+    r.error ? label(`robot.err.${r.error}`, r.error) : generic.room ? `${t('robot.room')} : ${generic.room}` : null,
+    withBattery && r.battery !== null ? `${t('robot.battery')} ${r.battery} %` : null,
+    r.state === 'cleaning' ? readings.progress : null,
+    r.state === 'cleaning' ? readings.area : null,
+    ...readings.alerts.map((name) => `⚠ ${name}`),
+  ]
+  return parts.filter(Boolean).join(' · ') || undefined
+}
+
+/** The rows of a robot without a `modes` grid: its cleaning kinds (when declared) and its levels (its fan speeds). */
+function genericRows(cfg: RobotConfig, r: Robot, generic: GenericPicker) {
+  return [
+    ...(generic.kinds.length ? [{ title: t('robot.kind'), options: generic.kinds, value: generic.kind ?? '', scroll: true, onChange: (kind: string) => robots.setGeneric(cfg, r, { kind }) }] : []),
+    ...(generic.levels.length ? [{ title: t('robot.level'), options: generic.levels, value: generic.level ?? '', scroll: true, onChange: (level: string) => robots.setGeneric(cfg, r, { level }) }] : []),
+  ]
+}
 
 function actions(cfg: RobotConfig, r: Robot, selection: string[], whole: boolean, choice: ModeChoice | null = null): RobotAction[] {
   const rooms = selection.length
@@ -53,6 +73,8 @@ function RoomsPanel({ cfg }: { cfg: RobotConfig }) {
   const selected = useRoomSelection((s) => s[cfg.entity] ?? NONE)
   const mode = r.mode ? (cfg.modeLabels?.[r.mode] ?? r.mode) : t('robot.noMode')
   const choice = useModeChoice(cfg, r)
+  const generic = useGenericPicker(cfg, r)
+  const readings = useRobotReadings(cfg)
   const [detail, setDetail] = useState(false)
   const names = new Map((cfg.rooms ?? []).map((room) => [room.area, room.name]))
   const grid = cfg.modes
@@ -60,15 +82,15 @@ function RoomsPanel({ cfg }: { cfg: RobotConfig }) {
     <div className={styles.panel}>
       {grid ? (
         <Heading cfg={cfg}>
-          <RobotStatusPill tone={tone(r)} state={label(`robot.${r.state}`, r.state)} detail={r.error ? label(`robot.err.${r.error}`, r.error) : undefined} />
+          <RobotStatusPill tone={tone(r)} state={stateLabel(r)} detail={r.error ? label(`robot.err.${r.error}`, r.error) : undefined} />
         </Heading>
       ) : (
         <>
           <Heading cfg={cfg} />
           <RobotStatus
             tone={tone(r)}
-            state={label(`robot.${r.state}`, r.state)}
-            detail={r.error ? label(`robot.err.${r.error}`, r.error) : undefined}
+            state={stateLabel(r)}
+            detail={detailLine(r, generic, readings, true)}
             mode={cfg.mode ? { label: mode, onPress: () => robots.nextMode(cfg, r) } : undefined}
           />
         </>
@@ -92,6 +114,7 @@ function RoomsPanel({ cfg }: { cfg: RobotConfig }) {
           ]}
         />
       )}
+      {!grid && (generic.kinds.length > 0 || generic.levels.length > 0) && <ModePicker disabled={r.state === 'unavailable'} rows={genericRows(cfg, r, generic)} />}
       {cfg.zones ? (
         <ZonePicker
           hint={selected.length ? t('robot.roomsChosen', { n: selected.length }) : t('robot.pickZones')}
@@ -133,11 +156,15 @@ function RoomsPanel({ cfg }: { cfg: RobotConfig }) {
 /** Simple robot: state, battery, buttons (narrow panel). */
 function SimplePanel({ cfg }: { cfg: RobotConfig }) {
   const r = useRobot(cfg)
+  const choice = useModeChoice(cfg, r)
+  const generic = useGenericPicker(cfg, r)
+  const readings = useRobotReadings(cfg)
   return (
     <div className={styles.panel}>
       <Heading cfg={cfg} />
-      <RobotBattery tone={tone(r)} state={stateLabel(r)} label={t('robot.battery')} battery={r.battery} />
-      <RobotActions layout="column" actions={actions(cfg, r, NONE, false, useModeChoice(cfg, r))} />
+      {!cfg.modes && (generic.kinds.length > 0 || generic.levels.length > 0) && <ModePicker disabled={r.state === 'unavailable'} rows={genericRows(cfg, r, generic)} />}
+      <RobotBattery tone={tone(r)} state={stateLabel(r)} label={t('robot.battery')} battery={r.battery} detail={detailLine(r, generic, readings, false)} />
+      <RobotActions layout="column" actions={actions(cfg, r, NONE, false, choice)} />
     </div>
   )
 }

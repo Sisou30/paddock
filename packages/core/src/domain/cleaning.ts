@@ -95,3 +95,43 @@ export function toggleZone(rooms: string[], selected: string[]): string[] {
 export function selectedZone<Z extends { rooms: string[] }>(zones: Z[], selected: string[]): Z | null {
   return zones.find((z) => z.rooms.length === selected.length && z.rooms.every((r) => selected.includes(r))) ?? null
 }
+
+/* ---------- Generic: any robot the vacuum platform describes ---------- */
+
+/** The levels of suction the robot offers: its `fan_speed_list`, [] when it reports none. */
+export function robotLevels(e?: HassEntity): string[] {
+  const list = e?.attributes.fan_speed_list
+  // "off" is no suction at all, not a cleaning level.
+  return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string' && x !== 'off') : []
+}
+
+/** Sets the suction level (the vacuum platform's own service). */
+export const robotLevelCall = (cfg: RobotConfig, level: string): ServiceCall => ({ domain: 'vacuum', service: 'set_fan_speed', target: cfg.entity, data: { fan_speed: level } })
+
+/** The kinds of cleaning the robot's selector offers, labelled from `modeLabels` (the id when unlabelled). */
+export function robotKinds(cfg: RobotConfig, kinds?: HassEntity): { id: string; label: string }[] {
+  if (!cfg.kinds || !kinds || kinds.state === 'unavailable') return []
+  const options: unknown[] = Array.isArray(kinds.attributes.options) ? kinds.attributes.options : []
+  return options.filter((o): o is string => typeof o === 'string').map((id) => ({ id, label: cfg.modeLabels?.[id] ?? id }))
+}
+
+/** Chooses a kind on the robot's selector. */
+export const robotKindCall = (kindsEntity: string, option: string): ServiceCall => ({ domain: 'select', service: 'select_option', target: kindsEntity, data: { option } })
+
+/** The names of the attention sensors that are on (dust bin full, tank missing…). */
+export function robotAlerts(sensors: (HassEntity | undefined)[]): string[] {
+  return sensors.filter((e): e is HassEntity => !!e && e.state === 'on').map((e) => String(e.attributes.friendly_name ?? e.entity_id))
+}
+
+/** A reading with its unit, as the sensor gives it (e.g. "42 %", "76.4 m²"); null when there is none. */
+export function readingText(e?: HassEntity): string | null {
+  if (!e || ['unknown', 'unavailable', ''].includes(e.state)) return null
+  const unit = e.attributes.unit_of_measurement
+  return unit ? `${e.state} ${unit}` : e.state
+}
+
+/** The room the robot is in, as text; null when the sensor says nothing useful. */
+export function currentRoomText(e?: HassEntity): string | null {
+  if (!e || ['unknown', 'unavailable', '', 'none'].includes(e.state)) return null
+  return e.state
+}

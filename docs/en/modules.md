@@ -15,7 +15,7 @@ the others are optional. This page says what each one expects from Home Assistan
 | Heating | `heating` | `climate` entities, temperature sensors and, if you like, an `input_select` for the mode and `input_boolean` / `script` entities for the buttons. |
 | Energy | `energy` | Cumulative energy sensors in kWh (solar, grid, battery). Optional `consumers` (a heat pump, a water heater…): each sensor needs a `state_class` so Home Assistant keeps its statistics: see below. |
 | Outdoor | `outdoor` | Switches (pool pump, garden lights…) and a pool temperature sensor. |
-| Cleaning | `cleaning` | `vacuum` entities. Room cleaning uses `vacuum.clean_area`, so the robot's rooms must be linked to Home Assistant areas. |
+| Cleaning | `cleaning` | `vacuum` entities. Room cleaning uses `vacuum.clean_area`, so the robot's rooms must be linked to Home Assistant areas. Any robot works without a `modes` grid: its intensities are the fan speeds it reports, and `kinds` (its cleaning-kind select) is optional: see [Robots without a mode grid](#robots-without-a-mode-grid). |
 | Cameras | `cameras` | `camera` entities. Optional: person sensors, a doorbell `event` entity, security mode selects, the folder of recorded events (without it the *Events* tab stays empty: see below). |
 | Automations | — | The Paddock integration 0.4.0 or later. Uses the devices already in `paddock.yaml`: see [automations.md](automations.md). |
 
@@ -99,6 +99,23 @@ To check: *Developer tools → Statistics* lists the sensors that have statistic
 
 Three consumers are drawn at most (one colour each); a fourth is ignored and `pnpm config:check` says so, as it does
 for a sensor listed twice. The lines are details of the total consumption, not additions to it.
+
+## Robots without a mode grid
+
+Most robot vacuums in Home Assistant work with only `entity` and `name`. What Paddock shows comes from the robot itself:
+
+- **Intensity**: the fan speeds the robot reports. Check them in *Developer tools → States*: open your `vacuum.…`
+  and read its `fan_speed_list` attribute. Without that attribute there is no intensity row (the robot still starts,
+  pauses and docks). The speeds are sent with Home Assistant's own `vacuum.set_fan_speed`, so any integration that
+  supports it works. `off` is never offered.
+- **Cleaning kind** (vacuum, mop, both…): not standard, each brand names it differently. If the robot has a `select`
+  entity for it, put it in `kinds`, and name its options with `modeLabels` (otherwise the options show as they are).
+  Without `kinds`, there is no row of kinds.
+- **Extras**, each one optional: `currentRoom` (a sensor naming the room), `progress` and `cleanedArea` (shown while it cleans),
+  `alerts` (`binary_sensor` entities, such as "dust bin full": their names show, with a ⚠, while they are on).
+
+A choice made while the robot rests is prepared and sent when you press start; while it works, it is sent at once.
+If you wrote a `modes` grid, it is used as before and `kinds` is ignored.
 
 ## Films: plex-info and the play script
 

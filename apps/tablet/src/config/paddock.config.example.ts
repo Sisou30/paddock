@@ -158,6 +158,19 @@ export const config: PaddockConfig = {
           { id: 'night', name: 'Night', icon: 'bed', rooms: ['bedroom', 'bathroom'] },
         ],
       },
+      // A robot without the grid: its levels are the fan speeds it reports; `kinds` (optional) is its
+      // cleaning-kind select, labelled by modeLabels; `currentRoom` (optional) shows the room it is in.
+      {
+        entity: 'vacuum.upstairs_robot',
+        name: 'Upstairs',
+        model: 'Robot vacuum',
+        kinds: 'select.upstairs_robot_cleaning_mode',
+        modeLabels: { vacuum: 'Vacuum', vac_and_mop: 'Vacuum and mop', mop: 'Mop' },
+        currentRoom: 'sensor.upstairs_robot_current_room',
+        progress: 'sensor.upstairs_robot_progress',
+        cleanedArea: 'sensor.upstairs_robot_cleaned_area',
+        alerts: ['binary_sensor.upstairs_robot_dust_bin_full'],
+      },
     ],
   },
   // Game console: PlayStation Network integration (game, account) + optional power switch (e.g. the ps5-mqtt add-on)

@@ -15,7 +15,7 @@ les autres sont facultatifs. Cette page dit ce que chacun attend de Home Assista
 | Chauffage | `heating` | Des entités `climate`, des capteurs de température, et si vous voulez un `input_select` de mode et des `input_boolean` / `script` pour les boutons. |
 | Énergie | `energy` | Des capteurs d'énergie cumulée en kWh (solaire, réseau, batterie). `consumers` facultatif (pompe à chaleur, ballon…) : chaque capteur doit avoir une `state_class` pour que Home Assistant garde ses statistiques : voir plus bas. |
 | Extérieur | `outdoor` | Des interrupteurs (pompe de piscine, lumières du jardin…) et un capteur de température de piscine. |
-| Ménage | `cleaning` | Des entités `vacuum`. Le nettoyage par pièce utilise `vacuum.clean_area` : les pièces du robot doivent être reliées aux pièces de Home Assistant. |
+| Ménage | `cleaning` | Des entités `vacuum`. Le nettoyage par pièce utilise `vacuum.clean_area` : les pièces du robot doivent être reliées aux pièces de Home Assistant. Tout robot fonctionne sans grille `modes` : ses intensités sont les vitesses de ventilation qu'il annonce, et `kinds` (son sélecteur de type de nettoyage) est facultatif : voir [Robots sans grille de modes](#robots-sans-grille-de-modes). |
 | Caméras | `cameras` | Des entités `camera`. Facultatif : capteurs de personne, entité `event` de sonnette, sélecteurs de mode de sécurité, dossier des événements enregistrés (sans lui l'onglet *Événements* reste vide : voir plus bas). |
 | Automatisations | — | L'intégration Paddock 0.4.0 ou plus. Utilise les appareils déjà dans `paddock.yaml` : voir [automations.md](automations.md). |
 
@@ -101,6 +101,23 @@ Pour vérifier : *Outils de développement → Statistiques* liste les capteurs 
 
 Trois consommateurs au plus sont tracés (une couleur chacun) ; le quatrième est ignoré et `pnpm config:check` le signale,
 comme pour un capteur listé deux fois. Les lignes sont des détails de la consommation totale, pas des ajouts.
+
+## Robots sans grille de modes
+
+La plupart des aspirateurs robots de Home Assistant fonctionnent avec seulement `entity` et `name`. Ce que Paddock montre vient du robot lui-même :
+
+- **Intensité** : les vitesses de ventilation que le robot annonce. Vérifiez-les dans *Outils de développement → États* :
+  ouvrez votre `vacuum.…` et lisez son attribut `fan_speed_list`. Sans cet attribut, pas de rangée d'intensités (le robot
+  démarre, se met en pause et rentre quand même). Les vitesses sont envoyées avec le service `vacuum.set_fan_speed` de
+  Home Assistant, donc toute intégration qui le gère convient. `off` n'est jamais proposé.
+- **Type de nettoyage** (aspirateur, serpillière, les deux…) : pas standard, chaque marque le nomme à sa façon. Si le robot
+  a une entité `select` pour cela, mettez-la dans `kinds` et nommez ses options avec `modeLabels` (sinon elles s'affichent
+  telles quelles). Sans `kinds`, pas de rangée de types.
+- **En plus**, chacun facultatif : `currentRoom` (un capteur qui nomme la pièce), `progress` et `cleanedArea` (affichés
+  pendant le nettoyage), `alerts` (des `binary_sensor`, comme « bac plein » : leur nom s'affiche, avec ⚠, tant qu'ils sont actifs).
+
+Un choix fait pendant que le robot est au repos est préparé et envoyé quand vous appuyez sur démarrer ; pendant qu'il
+travaille, il est envoyé tout de suite. Si vous avez écrit une grille `modes`, elle sert comme avant et `kinds` est ignoré.
 
 ## Films : plex-info et le script de lecture
 

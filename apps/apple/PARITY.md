@@ -32,3 +32,5 @@ a field it does not show must not be lost.
 - The alarm's full-screen alert with the keypad is only shown while the app is open; closed, the phone gets a
   notification through the relay (docs/en/notifications.md).
 - Mini player on Home.
+- Cleaning: the apps read `kinds`, `currentRoom`, `progress`, `cleanedArea` and `alerts` of a robot (`PaddockConfig.swift`)
+  but do not show them yet: only the tablet's cleaning screen does (a robot without a `modes` grid, see docs/en/modules.md).

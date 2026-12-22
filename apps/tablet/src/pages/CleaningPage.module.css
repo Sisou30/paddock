@@ -5,6 +5,11 @@
   gap: 14px;
 }
 
+/* one robot: its panel takes the whole width */
+.page > :only-child {
+  grid-column: 1 / -1;
+}
+
 .panel {
   min-height: 0;
   border-radius: 30px;
@@ -58,4 +63,10 @@
 
 :global([data-pd-layout='phone']) .title {
   font-size: 22px;
+}
+
+.room {
+  color: var(--pd-text-2);
+  font-size: 0.95rem;
+  padding: 0 4px;
 }
