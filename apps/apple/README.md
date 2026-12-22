@@ -21,6 +21,10 @@ bundled with the app) without any server: `Homation/Sources/HA/DemoHome.swift` a
 and switching things changes them on the device only. Nothing of it reaches the widgets or the keychain. It is for a
 first look, App Store screenshots and Apple's review. Launch argument `-demo YES` starts it.
 
+**Talking through a camera.** The live view's microphone uses the `eufy_home_security/talkback/…` commands of the
+Anker eufy Home Security integration and shows only when the camera answers that it takes speech. It asks for the
+iPhone's microphone at the first press.
+
 ## Layout
 
 ```

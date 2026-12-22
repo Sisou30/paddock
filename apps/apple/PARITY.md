@@ -24,6 +24,7 @@ a field it does not show must not be lost.
 |---|---|
 | Every screen: four tabs (`navigation.phone`), the others behind More, Edit in More | The same: four tabs, the others behind Plus, Modifier in Plus |
 | Turned sideways, the whole page becomes the tablet layout | The app stays upright; only the live camera turns (picture full screen, buttons over it). `AppDelegate.orientations` and `UISupportedInterfaceOrientations` in `project.yml` |
+| No microphone on the live view yet | Talking through a camera or a doorbell: `Shared/Talk.swift`, `TalkSession`, `TalkButton` (the eufy integration's `talkback/…` commands) |
 
 ## Known gaps
 

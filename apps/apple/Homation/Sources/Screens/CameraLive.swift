@@ -12,6 +12,13 @@ struct CameraLiveView: View {
     @State private var playing = false
     @State private var muted = false
     @State private var fallbackTask: Task<Void, Never>?
+    @State private var talk = TalkSession()
+    @Environment(\.scenePhase) private var phase
+
+    /// Hold-to-talk cuts the camera's sound while pressed.
+    private var silent: Bool { muted || talk.cutsSound }
+    /// Talking needs a live picture: the integration refuses without one.
+    private var canTalk: Bool { talk.status != nil && playing && mode != .snapshot }
 
     private var name: String { HomeConfig.cameras.first { $0.id == camera }?.name ?? store.e(camera)?.name ?? "Caméra" }
 
@@ -29,7 +36,9 @@ struct CameraLiveView: View {
             if store.webRTCParams == nil { fallBack() }
             fallbackTask = Task { try? await Task.sleep(for: .seconds(9)); if !Task.isCancelled && !playing { fallBack() } }
         }
-        .onDisappear { fallbackTask?.cancel(); AppDelegate.allowRotation(false) }
+        .onDisappear { fallbackTask?.cancel(); talk.stop(); AppDelegate.allowRotation(false) }
+        .task(id: store.conn == .connected) { await talk.load(camera, client: store.client) }
+        .onChange(of: phase) { _, p in if p != .active { talk.stop() } }
     }
 
     /// Upright: the name and the buttons above the picture. On its side the picture takes the whole screen
@@ -44,12 +53,21 @@ struct CameraLiveView: View {
                     }
                     .padding(.horizontal, 14).frame(height: 36).background(.black.opacity(0.45), in: Capsule()).padding(12)
                 }
+                .overlay(alignment: .top) {
+                    TimelineView(.periodic(from: .now, by: 1)) { t in
+                        if let line = talk.line(at: t.date) {
+                            Text(line).font(.m(13, .semibold)).foregroundStyle(.white)
+                                .padding(.horizontal, 14).frame(minHeight: 36).background(.black.opacity(0.6), in: Capsule()).padding(.top, 62)
+                        }
+                    }
+                }
                 .overlay(alignment: .topTrailing) { controls.padding(12) }
                 .ignoresSafeArea(edges: .horizontal)
         } else {
             VStack(spacing: 14) {
                 header
                 picture(wide: false)
+                if canTalk { TalkButton(talk: talk, wide: false) }
             }
             .padding(.vertical, 8)
         }
@@ -76,7 +94,9 @@ struct CameraLiveView: View {
             Circle().fill(playing ? pal.coral : pal.text3).frame(width: 9, height: 9)
             VStack(alignment: .leading, spacing: 1) {
                 Text(name).font(.m(22, .bold)).foregroundStyle(.white)
-                Text(status).font(.m(13, .semibold)).foregroundStyle(store.ringing && camera == HomeConfig.doorbellCamera ? pal.accent : Color(hex: 0x8C8379))
+                TimelineView(.periodic(from: .now, by: 1)) { t in
+                    Text(talk.line(at: t.date) ?? status).font(.m(13, .semibold)).foregroundStyle(store.ringing && camera == HomeConfig.doorbellCamera ? pal.accent : Color(hex: 0x8C8379))
+                }
             }
             Spacer()
             controls
@@ -91,7 +111,7 @@ struct CameraLiveView: View {
             switch mode {
             case .rtc:
                 if let p = store.webRTCParams {
-                    WebRTCPlayer(entity: camera, ws: p.ws, base: p.base, token: p.token, muted: muted) { ev in
+                    WebRTCPlayer(entity: camera, ws: p.ws, base: p.base, token: p.token, muted: silent) { ev in
                         switch ev {
                         case "playing": playing = true; fallbackTask?.cancel()
                         case "muted": muted = true
@@ -100,33 +120,47 @@ struct CameraLiveView: View {
                     }
                 }
             case .hls(let url):
-                HLSPlayer(url: url, muted: muted) { ok in if ok { playing = true; fallbackTask?.cancel() } else { mode = .snapshot } }
+                HLSPlayer(url: url, muted: silent) { ok in if ok { playing = true; fallbackTask?.cancel() } else { mode = .snapshot } }
             case .snapshot:
                 SnapshotLoop(camera: camera)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .bottom) {
-            if !actions.isEmpty {
-                // centred when they all fit, scrolled when they do not
-                ViewThatFits(in: .horizontal) {
-                    actionRow
-                    ScrollView(.horizontal, showsIndicators: false) { actionRow }
-                }
-                .frame(height: 60)
-            }
-        }
+        .overlay(alignment: .bottom) { bottomBar(wide: wide) }
         .clipShape(RoundedRectangle(cornerRadius: wide ? 0 : 24, style: .continuous))
         .padding(.horizontal, wide ? 0 : 10)
     }
 
     private var actions: [PaddockConfig.Cameras.Action] { HomeConfig.cameras.first { $0.id == camera }?.actions ?? [] }
 
-    private var actionRow: some View {
-        HStack(spacing: 10) {
-            ForEach(actions, id: \.entity) { a in actionButton(a) }
+    /// The camera's buttons, centred when they all fit, scrolled when they do not. Sideways the microphone
+    /// sits in their middle and stays put.
+    @ViewBuilder private func bottomBar(wide: Bool) -> some View {
+        let mic = wide && canTalk
+        if mic || !actions.isEmpty {
+            let half = (actions.count + 1) / 2
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    if mic {
+                        buttons(Array(actions.prefix(half)))
+                        TalkButton(talk: talk, wide: true)
+                        buttons(Array(actions.dropFirst(half)))
+                    } else {
+                        buttons(actions)
+                    }
+                }
+                HStack(spacing: 10) {
+                    ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 10) { buttons(actions) } }
+                    if mic { TalkButton(talk: talk, wide: true) }
+                }
+            }
+            .padding(.horizontal, 12).padding(.bottom, 12)
+            .frame(height: 68, alignment: .bottom)
         }
-        .padding(.horizontal, 12).padding(.bottom, 12)
+    }
+
+    private func buttons(_ list: [PaddockConfig.Cameras.Action]) -> some View {
+        ForEach(list, id: \.entity) { a in actionButton(a) }
     }
 
     /// Bouton d'une action de la caméra (portail, lumière…) : allumé quand c'est ouvert ou allumé, grisé tant que ça bouge.

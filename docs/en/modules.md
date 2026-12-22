@@ -28,6 +28,13 @@ the others are optional. This page says what each one expects from Home Assistan
 **Doorbell.** `cameras.doorbell.event` is an `event` entity that fires `ring`. When it rings, the tablet
 shows the doorbell camera full screen.
 
+**Talking through a camera or a doorbell** (iPhone app only, not the tablet yet). The live view shows a
+microphone when the camera accepts speech. It needs the Anker eufy Home Security integration, a camera it
+supports for talkback, a live picture and the microphone permission of the iPhone. There is nothing to add to
+`paddock.yaml`. The device decides how it works, as in the eufy app: *hold to talk* (the camera's sound is cut
+meanwhile, 60 seconds at most) or a *conversation* started and stopped by a tap. The conversation mode has not
+been tried on a device yet.
+
 **Camera events.** The *Events* tab of the Cameras screen shows the detections of the last seven days, camera by
 camera: the picture, and the video when there is one. Paddock records nothing itself: it reads a media folder of
 Home Assistant, the one `cameras.eventsRoot` names. **Without that setting the tab stays empty** ("No event in the last 7 days"),
