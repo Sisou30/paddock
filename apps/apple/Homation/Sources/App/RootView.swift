@@ -198,8 +198,9 @@ struct Header: View {
     }
 }
 
-/// Barre d'onglets : les quatre onglets du téléphone (paddock.yaml › navigation.phone), puis Plus ; l'onglet actif
-/// s'élargit en pastille jaune avec son nom. Un écran ouvert depuis Plus prend la cinquième place.
+/// Barre d'onglets : les onglets du téléphone (paddock.yaml › navigation.phone, autant qu'on veut), puis Plus ; l'onglet
+/// actif s'élargit en pastille jaune avec son nom. Au-delà de quatre, les onglets défilent sur le côté et Plus reste au
+/// bout. Un écran ouvert depuis Plus prend la place de Plus.
 struct TabBar: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
@@ -208,15 +209,28 @@ struct TabBar: View {
     var body: some View {
         let pinned = store.phonePinned
         let fromMore = !pinned.contains(screen)
+        let scrolls = pinned.count > PhoneBar.tabs
         HStack(spacing: 4) {
-            ForEach(pinned) { s in
-                item(symbol: s.symbol, title: s.short, active: s == screen, dot: s == .cameras && !store.personAlerts.isEmpty) {
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { screen = s }
+            if scrolls {
+                // more tabs than the width holds: they scroll, each at its own width, the current one kept in view
+                ScrollViewReader { reader in
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 4) { tabs(pinned, fixed: true) }
+                    }
+                    .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.04),
+                                                 .init(color: .black, location: 0.96), .init(color: .clear, location: 1)],
+                                         startPoint: .leading, endPoint: .trailing))
+                    .onChange(of: screen, initial: true) { _, s in
+                        guard pinned.contains(s) else { return }
+                        withAnimation(.snappy) { reader.scrollTo(s, anchor: .center) }
+                    }
                 }
+            } else {
+                tabs(pinned, fixed: false)
             }
             // Plus, or the screen opened from it: a tap opens the other screens again
             item(symbol: fromMore ? screen.symbol : "square.grid.2x2.fill", title: fromMore ? screen.short : "Plus", active: fromMore,
-                 dot: !pinned.contains(.cameras) && !store.personAlerts.isEmpty && screen != .cameras) {
+                 dot: !pinned.contains(.cameras) && !store.personAlerts.isEmpty && screen != .cameras, fixed: scrolls) {
                 store.plusOpen = true
             }
         }
@@ -227,7 +241,17 @@ struct TabBar: View {
         .sensoryFeedback(.selection, trigger: screen)
     }
 
-    private func item(symbol: String, title: String, active a: Bool, dot: Bool, action: @escaping () -> Void) -> some View {
+    @ViewBuilder private func tabs(_ pinned: [Screen], fixed: Bool) -> some View {
+        ForEach(pinned) { s in
+            item(symbol: s.symbol, title: s.short, active: s == screen, dot: s == .cameras && !store.personAlerts.isEmpty, fixed: fixed) {
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { screen = s }
+            }
+            .id(s)
+        }
+    }
+
+    /// `fixed`: in a bar that scrolls, an icon has its own width instead of a share of the bar's.
+    private func item(symbol: String, title: String, active a: Bool, dot: Bool, fixed: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 7) {
                 Image(systemName: symbol).font(.system(size: 16, weight: .semibold))
@@ -235,7 +259,8 @@ struct TabBar: View {
             }
             .foregroundStyle(a ? pal.onAccent : pal.text2)
             .padding(.horizontal, a ? 16 : 0)
-            .frame(maxWidth: a ? nil : .infinity, minHeight: 46)
+            .frame(width: !a && fixed ? 52 : nil)
+            .frame(maxWidth: a || fixed ? nil : .infinity, minHeight: 46)
             .background { if a { Capsule().fill(pal.accent).matchedGeometryEffect(id: "pill", in: ns) } }
             .overlay(alignment: .topTrailing) { if dot { Circle().fill(pal.coral).frame(width: 8, height: 8).offset(x: -18, y: 8) } }
             .contentShape(Rectangle())

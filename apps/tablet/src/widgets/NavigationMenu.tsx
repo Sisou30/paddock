@@ -86,7 +86,7 @@ export function NavigationMenu({ bar = 'main' }: { bar?: Bar }) {
       <footer className={styles.foot}>
         {editing ? (
           <>
-            <span className={styles.hint}>{t(full ? 'nav.full' : 'nav.hint', { n: max })}</span>
+            <span className={styles.hint}>{t('nav.hint')}</span>
             {saved !== null && (
               <button className={styles.reset} onClick={() => save(null)}>
                 {t('nav.reset')}

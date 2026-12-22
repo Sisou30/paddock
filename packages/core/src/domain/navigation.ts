@@ -1,5 +1,5 @@
 /**
- * The tablet's menu: a few screens always in the bar ("main"), the others behind ⋯ ("more").
+ * The tablet's menu: the screens always in the bar ("main", as many as the home wants), the others behind ⋯ ("more").
  *
  * paddock.yaml sets it (`navigation.main`, `navigation.more`, `navigation.hidden`); a screen can change the main
  * screens from the menu itself, kept by the Paddock integration for every screen of the home (0.14.0 and later),
@@ -14,14 +14,16 @@ export interface Navigation {
 
 /** Without `navigation.main`: this many screens in the bar. */
 export const DEFAULT_MAIN = 5
-/** At most this many in the bar: the current screen's name and the presence chip must still fit beside them. */
-export const MAX_MAIN = 7
-/** The phone's bar (the phone layout of the page, the iPhone app): this many tabs, then Plus. */
+/** The phone's bar (the phone layout of the page, the iPhone app) without `navigation.phone`: this many tabs, then Plus. */
 export const PHONE_TABS = 4
 
 /** Which bar: the tablet's (navigation.main) or the phone's (navigation.phone). */
 export type Bar = 'main' | 'phone'
-export const maxPinned = (bar: Bar) => (bar === 'phone' ? PHONE_TABS : MAX_MAIN)
+/**
+ * No limit: a home puts as many screens in a bar as it wants. The tablet's tabs tighten (TabBar), the phone's
+ * scroll sideways past five (PhoneTabBar). Kept as a function so that a limit could come back in one place.
+ */
+export const maxPinned = (_bar: Bar) => Number.POSITIVE_INFINITY
 
 /**
  * The menu of this home.
@@ -32,7 +34,7 @@ export function navigation(screens: string[], cfg: NavigationConfig | undefined,
   const has = (id: string) => screens.includes(id)
   const max = maxPinned(bar)
   const wanted = saved ?? (bar === 'phone' ? cfg?.phone : cfg?.main) ?? screens.slice(0, bar === 'phone' ? PHONE_TABS : DEFAULT_MAIN)
-  // home first when nothing says otherwise is the yaml's business; here only: known, once, not too many
+  // home first when nothing says otherwise is the yaml's business; here only: known and once
   let main = [...new Set(wanted.filter(has))].slice(0, max)
   if (!main.length) main = screens.slice(0, 1)
   const rest = screens.filter((id) => !main.includes(id))
@@ -46,8 +48,8 @@ export function barScreens(nav: Navigation, current: string): string[] {
   return nav.main.includes(current) || !nav.more.includes(current) ? nav.main : [...nav.main, current]
 }
 
-/** A screen pinned to the bar, or taken off it. Never the last one, never more than the bar holds. */
-export function togglePinned(main: string[], id: string, max = MAX_MAIN): string[] {
+/** A screen pinned to the bar, or taken off it. Never the last one (and never more than `max`, when one is given). */
+export function togglePinned(main: string[], id: string, max = Number.POSITIVE_INFINITY): string[] {
   if (main.includes(id)) return main.length > 1 ? main.filter((x) => x !== id) : main
   return main.length >= max ? main : [...main, id]
 }

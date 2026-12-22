@@ -43,8 +43,10 @@ enum Screen: String, CaseIterable, Identifiable {
     }
 }
 
-/// The phone's bar: four tabs, then Plus. Same rules as the tablet's `navigation()` (packages/core/src/domain/navigation.ts).
+/// The phone's bar: the tabs (as many as the home wants), then Plus. Same rules as the tablet's `navigation()`
+/// (packages/core/src/domain/navigation.ts).
 enum PhoneBar {
+    /// Without navigation.phone: this many tabs. Also how many share the bar's width before it scrolls.
     static let tabs = 4
 
     /// `saved`: the tabs chosen on a phone of the home (kept by the integration), else paddock.yaml, else the first four.
@@ -52,7 +54,7 @@ enum PhoneBar {
         let all = Screen.available
         let wanted = saved ?? (HomeConfig.navPhone.isEmpty ? all.prefix(tabs).map(\.rawValue) : HomeConfig.navPhone)
         var seen = Set<String>()
-        let pinned = wanted.compactMap { id in all.first { $0.rawValue == id && seen.insert(id).inserted } }.prefix(tabs)
+        let pinned = wanted.compactMap { id in all.first { $0.rawValue == id && seen.insert(id).inserted } }
         return pinned.isEmpty ? Array(all.prefix(1)) : Array(pinned)
     }
 
@@ -93,7 +95,7 @@ extension HomeStore {
     }
 }
 
-/// Plus: the other screens, and "Modifier" to choose the four tabs.
+/// Plus: the other screens, and "Modifier" to choose the tabs.
 struct PlusSheet: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
@@ -104,7 +106,6 @@ struct PlusSheet: View {
     var body: some View {
         let pinned = store.phonePinned
         let more = PhoneBar.more(pinned: pinned)
-        let full = pinned.count >= PhoneBar.tabs
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
@@ -135,7 +136,7 @@ struct PlusSheet: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                     ForEach(more) { s in
                         Button {
-                            if editing { if !full { store.savePhoneTabs(pinned + [s]) } } else { screen = s; dismiss() }
+                            if editing { store.savePhoneTabs(pinned + [s]) } else { screen = s; dismiss() }
                         } label: {
                             VStack(spacing: 6) {
                                 Image(systemName: s.symbol).font(.system(size: 22, weight: .semibold))
@@ -147,12 +148,11 @@ struct PlusSheet: View {
                             .overlay(alignment: .topTrailing) {
                                 if editing { Image(systemName: "plus.circle.fill").font(.system(size: 17)).foregroundStyle(pal.accentText).padding(7) }
                             }
-                            .opacity(editing && full ? 0.4 : 1)
                         }.buttonStyle(PressStyle(scale: 0.95))
                     }
                 }
                 if editing {
-                    Text(full ? "La barre est pleine (4 au plus) : retirez d'abord un écran." : "Touchez un écran pour l'ajouter à la barre (4 au plus). Vaut pour tous les téléphones de la maison.")
+                    Text(more.isEmpty ? "Tous les écrans sont dans la barre." : "Touchez un écran pour l'ajouter à la barre. Au-delà de quatre, la barre défile sur le côté. Vaut pour tous les téléphones de la maison.")
                         .font(.m(12, .medium)).foregroundStyle(pal.text3).fixedSize(horizontal: false, vertical: true)
                     if store.navPhone != nil {
                         Button { store.savePhoneTabs(nil) } label: {

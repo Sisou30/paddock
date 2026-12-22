@@ -48,3 +48,29 @@
   border-radius: 50%;
   background: var(--pd-coral);
 }
+
+/* more tabs than the width holds: they scroll sideways, each at its own width, Plus stays at the end */
+.many .tab {
+  flex: 0 0 52px;
+}
+
+.many .active {
+  flex: 0 0 auto;
+}
+
+.scroller {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 8px;
+  /* the edges fade, so that a tab cut by the edge reads as "more this way" */
+  mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+}
+
+.scroller::-webkit-scrollbar {
+  display: none;
+}

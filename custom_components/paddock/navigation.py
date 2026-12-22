@@ -1,5 +1,5 @@
-"""The menus chosen on a screen, for every screen of the home: the tablet's bar (`main`, 7 screens at most) and
-the phone's four tabs (`phone`: the phone layout of the page and the iPhone app).
+"""The menus chosen on a screen, for every screen of the home: the tablet's bar (`main`) and the phone's tabs
+(`phone`: the phone layout of the page and the iPhone app), as many screens as the home wants.
 
 paddock.yaml says them first (`navigation.main`, `navigation.phone`); a screen can change one from the menu itself,
 and go back to what paddock.yaml says (null). Kept in `.storage/paddock.navigation`. Only screen ids: what a home does not have
@@ -22,7 +22,8 @@ from .const import DOMAIN
 
 STORAGE_VERSION = 1
 SCREEN = re.compile(r"^[a-z]{2,20}$")
-MAX = {"main": 7, "phone": 4}
+# no limit a home would meet (a dozen screens exist): only a bound on what a client may send
+MAX = {"main": 30, "phone": 30}
 
 
 class Invalid(Exception):
@@ -30,7 +31,7 @@ class Invalid(Exception):
 
 
 def clean(bar: str, screens: Any) -> list[str] | None:
-    """None (back to paddock.yaml), or a short list of screen ids, each once. Raises Invalid."""
+    """None (back to paddock.yaml), or a list of screen ids, each once. Raises Invalid."""
     if screens is None:
         return None
     if not isinstance(screens, list) or not 1 <= len(screens) <= MAX[bar] or any(not isinstance(s, str) or not SCREEN.match(s) for s in screens):

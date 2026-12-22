@@ -29,13 +29,18 @@ async def test_a_screen_changes_the_menu_and_every_screen_sees_it(hass: HomeAssi
 
 async def test_only_short_lists_of_screen_ids(hass: HomeAssistant, hass_ws_client, paddock):  # noqa: F811
     client = await hass_ws_client(hass)
-    for bad in ([], ["home"] * 0 + ["a" * 30], ["Home!"], [str(i) for i in range(9)], "home"):
+    for bad in ([], ["home"] * 0 + ["a" * 30], ["Home!"], ["home"] * 31, "home"):
         await client.send_json_auto_id({"type": "paddock/navigation/save", "main": bad})
         answer = await client.receive_json()
         assert not answer["success"], bad
 
 
-async def test_the_phone_has_four_tabs_at_most(hass: HomeAssistant, hass_ws_client, paddock):  # noqa: F811
+async def test_as_many_tabs_as_the_home_wants(hass: HomeAssistant, hass_ws_client, paddock):  # noqa: F811
     client = await hass_ws_client(hass)
-    await client.send_json_auto_id({"type": "paddock/navigation/save", "phone": ["home", "lights", "covers", "cameras", "energy"]})
-    assert (await client.receive_json())["error"]["message"] == "phone"
+    every = ["home", "lights", "covers", "heating", "cinema", "gaming", "music", "energy", "outdoor", "cleaning", "cameras", "automations"]
+    for bar in ("main", "phone"):
+        await client.send_json_auto_id({"type": "paddock/navigation/save", bar: every})
+        assert (await client.receive_json())["success"], bar
+    await client.send_json_auto_id({"type": "paddock/navigation/subscribe"})
+    assert (await client.receive_json())["success"]
+    assert (await client.receive_json())["event"] == {"main": every, "phone": every}

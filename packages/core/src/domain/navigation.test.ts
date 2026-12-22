@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { barScreens, MAX_MAIN, movePinned, navigation, PHONE_TABS, togglePinned } from './navigation'
+import { barScreens, movePinned, navigation, togglePinned } from './navigation'
 
 const SCREENS = ['home', 'lights', 'covers', 'heating', 'cinema', 'music', 'energy', 'cameras', 'automations']
 
@@ -19,9 +19,9 @@ describe('navigation', () => {
     expect(navigation(SCREENS, { main: ['home'] }, ['lights', 'home']).main).toEqual(['lights', 'home'])
   })
 
-  it('always keeps one screen in the bar, and never too many', () => {
+  it('always keeps one screen in the bar, and takes as many as the home wants', () => {
     expect(navigation(SCREENS, { main: ['gaming'] }).main).toEqual(['home'])
-    expect(navigation(SCREENS, { main: SCREENS }).main).toHaveLength(MAX_MAIN)
+    expect(navigation(SCREENS, { main: SCREENS })).toEqual({ main: SCREENS, more: [] })
   })
 })
 
@@ -32,12 +32,12 @@ describe('the bar', () => {
     expect(barScreens(nav, 'energy')).toEqual([...nav.main, 'energy'])
   })
 
-  it('pins and unpins, never the last one nor past the limit', () => {
+  it('pins and unpins, never the last one, with no limit unless one is given', () => {
     expect(togglePinned(['home', 'lights'], 'lights')).toEqual(['home'])
     expect(togglePinned(['home'], 'home')).toEqual(['home'])
     expect(togglePinned(['home'], 'energy')).toEqual(['home', 'energy'])
-    const full = SCREENS.slice(0, MAX_MAIN)
-    expect(togglePinned(full, 'automations')).toEqual(full)
+    expect(togglePinned(SCREENS.slice(0, -1), 'automations')).toEqual(SCREENS)
+    expect(togglePinned(['home', 'lights'], 'energy', 2)).toEqual(['home', 'lights'])
   })
 
   it('moves a pinned screen one place', () => {
@@ -47,12 +47,12 @@ describe('the bar', () => {
 })
 
 describe('the phone', () => {
-  it('has its own four tabs, from navigation.phone or the first screens', () => {
+  it('has its own tabs, from navigation.phone or the first four screens, as many as wanted', () => {
     expect(navigation(SCREENS, undefined, null, 'phone').main).toEqual(['home', 'lights', 'covers', 'heating'])
     const nav = navigation(SCREENS, { main: ['home', 'energy'], phone: ['home', 'cameras', 'lights'] }, null, 'phone')
     expect(nav.main).toEqual(['home', 'cameras', 'lights'])
     expect(nav.more).not.toContain('cameras')
-    expect(navigation(SCREENS, { phone: SCREENS }, null, 'phone').main).toHaveLength(PHONE_TABS)
-    expect(togglePinned(['home', 'lights', 'covers', 'heating'], 'energy', PHONE_TABS)).toHaveLength(PHONE_TABS)
+    expect(navigation(SCREENS, { phone: SCREENS }, null, 'phone').main).toEqual(SCREENS)
+    expect(togglePinned(['home', 'lights', 'covers', 'heating'], 'energy')).toHaveLength(5)
   })
 })
