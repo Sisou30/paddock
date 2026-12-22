@@ -132,19 +132,16 @@
 .choices {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 6px;
-  border-radius: 48px;
-  /* the dark track of the app's other selectors (Segmented) */
-  background: var(--pd-seg);
+  gap: 10px;
 }
 
-/* as in Segmented (the app's other selectors): the icon beside the word; bigger here, for a finger */
+/* separate pills, each as wide as its word; bigger on the wall than in the hand */
 .choice {
-  flex: 1 1 auto;
-  height: 60px;
-  padding: 0 14px;
+  flex: none;
+  height: 52px;
+  padding: 0 18px;
   border-radius: 999px;
+  background: var(--pd-surface);
   color: var(--pd-text-2);
   font-size: 16px;
   font-weight: 700;
@@ -183,22 +180,12 @@
 }
 
 
-/* a phone: small separate pills, each as wide as its word, so that the sheet stays short */
 :global([data-pd-layout='phone']) .choices {
   gap: 8px;
-  padding: 0;
-  border-radius: 0;
-  background: none;
 }
 
 :global([data-pd-layout='phone']) .choice {
-  flex: none;
   height: 44px;
   padding: 0 14px;
-  background: var(--pd-surface);
   font-size: 15px;
-}
-
-:global([data-pd-layout='phone']) .on {
-  background: var(--pd-accent);
 }
