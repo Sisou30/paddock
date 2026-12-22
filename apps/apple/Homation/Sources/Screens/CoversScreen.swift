@@ -75,11 +75,12 @@ struct CoverRow: View {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(cover.name).font(.m(16, .bold)).foregroundStyle(pal.text)
-                    Text(status).font(.m(13, .medium)).foregroundStyle(avail ? pal.text2 : pal.coralText)
+                    // the position beside the state: on its own it had no room left and broke in two
+                    Text(avail ? "\(status) · \(p) %" : status).font(.m(13, .medium)).foregroundStyle(avail ? pal.text2 : pal.coralText).tnum()
                 }
+                .lineLimit(1).minimumScaleFactor(0.8)
                 AutoBadge(entity: cover.entity)
                 Spacer(minLength: 0)
-                Text("\(p) %").font(.m(22, .regular)).foregroundStyle(pal.text).tnum().padding(.trailing, 4)
                 SquareButton(symbol: "chevron.up", size: 42) { store.cover([cover.entity], "up") }
                 SquareButton(symbol: "stop.fill", size: 42) { store.cover([cover.entity], "stop") }
                 SquareButton(symbol: "chevron.down", size: 42) { store.cover([cover.entity], "down") }
