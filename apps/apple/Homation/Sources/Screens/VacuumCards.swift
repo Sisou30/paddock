@@ -37,12 +37,12 @@ enum VacuumMode {
     }
 }
 
-/// Onglet Maison › Ménage : le ROMO S pour la maison, le Xiaomi pour le bureau.
+/// Onglet Maison › Ménage : le robot de la maison, et le second s'il y en a un.
 struct CleaningScreen: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             HouseVacuumCard()
-            OfficeVacuumCard()
+            if !HomeConfig.vacuum.isEmpty { OfficeVacuumCard() }
         }
         .padding(.top, 6)
     }
@@ -56,6 +56,9 @@ struct HouseVacuumCard: View {
     /// mode préparé pour le prochain passage (nil = mode par défaut)
     @State private var next: VacuumMode.Choice?
     @State private var detail = false
+    /// a robot without a grid: the kind and fan speed prepared for the next run
+    @State private var nextKind: String?
+    @State private var nextLevel: String?
 
     var body: some View {
         let v = store.e(HomeConfig.vacuumHouse)
@@ -67,13 +70,14 @@ struct HouseVacuumCard: View {
         // en cours de nettoyage : le mode réel du robot ; sinon celui préparé pour le prochain passage
         let choice: VacuumMode.Choice? = busy ? VacuumMode.choice(of: mode?.state) : VacuumMode.fix(next ?? VacuumMode.preset, offered: offered)
         let zone = HomeConfig.vacuumZones.first { Set($0.rooms) == rooms }
+        let grid = !HomeConfig.vacuumOptions.isEmpty
         VStack(spacing: 8) {
             Card(padding: 14) {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(spacing: 12) {
                         IconCircle(symbol: "fan.fill", size: 50, bg: busy ? pal.accent : pal.control, fg: busy ? pal.onAccent : pal.text)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text("Maison").font(.m(13, .medium)).foregroundStyle(pal.text2)
+                            Text(HomeConfig.vacuumHouseName).font(.m(13, .medium)).foregroundStyle(pal.text2)
                             Text(VacuumText.state(s)).font(.m(20, .bold)).foregroundStyle(s == "error" ? pal.coralText : pal.text)
                             if let err, err != "no_error", err != "unknown", err != "unavailable" {
                                 Text(err.replacingOccurrences(of: "_", with: " ").capitalizedFirst).font(.m(12, .semibold)).foregroundStyle(pal.coralText)
@@ -81,8 +85,10 @@ struct HouseVacuumCard: View {
                         }
                         Spacer()
                     }
+                    if !grid { readings(v, busy: busy) }
+                    if !grid { pickers(v, busy: busy) }
                     // mode de nettoyage : quoi, puis intensité
-                    if let mode, mode.available, let choice {
+                    if grid, let mode, mode.available, let choice {
                         VStack(spacing: 6) {
                             ChoiceRow(items: HomeConfig.vacuumKinds.map { ($0.id, $0.label, $0.symbol, true) }, selection: choice.kind) {
                                 setMode(VacuumMode.Choice(kind: $0, level: choice.level), busy: busy, offered: offered)
@@ -136,12 +142,75 @@ struct HouseVacuumCard: View {
             VacuumAction(icon: "play.fill", title: title, primary: !rooms.isEmpty || !busy, enabled: s != "unavailable" && (!rooms.isEmpty || s != "cleaning")) {
                 let order = HomeConfig.vacuumRooms.map(\.area).filter { rooms.contains($0) }
                 let option = busy ? nil : choice.flatMap { VacuumMode.option($0, offered: offered) }
-                store.startHouseVacuum(mode: option, rooms: order)
-                rooms = []; next = nil
+                if grid { store.startHouseVacuum(mode: option, rooms: order) }
+                else { store.startGenericVacuum(kind: busy ? nil : nextKind, level: busy ? nil : nextLevel, rooms: order) }
+                rooms = []; next = nil; nextKind = nil; nextLevel = nil
             }
             HStack(spacing: 8) {
                 VacuumAction(icon: "pause.fill", title: "Pause", primary: false, enabled: s == "cleaning") { store.vacuum("pause", HomeConfig.vacuumHouse) }
                 VacuumAction(icon: "house.fill", title: "À la base", primary: false, enabled: s != "docked" && s != "unavailable") { store.vacuum("return_to_base", HomeConfig.vacuumHouse) }
+            }
+        }
+    }
+
+    /// Battery, and while it works the room, progress and area.
+    private func readingParts(_ v: HAEntity?, busy: Bool) -> [String] {
+        let r = HomeConfig.vacuumHouseRobot
+        let battery = v?.double("battery_level") ?? r?.battery.flatMap { store.e($0)?.number }
+        var parts = battery.map { ["Batterie \(Int($0)) %"] } ?? []
+        if busy {
+            for id in [r?.currentRoom, r?.progress, r?.cleanedArea] {
+                let e = id.flatMap { store.e($0) }
+                if let text = RobotRules.reading(e?.state, unit: e?.string("unit_of_measurement")) { parts.append(text) }
+            }
+        }
+        return parts
+    }
+
+    /// The readings, then the attention sensors that are on.
+    @ViewBuilder private func readings(_ v: HAEntity?, busy: Bool) -> some View {
+        let parts = readingParts(v, busy: busy)
+        let alerts = (HomeConfig.vacuumHouseRobot?.alerts ?? []).compactMap { store.e($0) }.filter { $0.state == "on" }.map(\.name)
+        if !parts.isEmpty || !alerts.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                if !parts.isEmpty { Text(parts.joined(separator: " · ")).font(.m(13, .semibold)).foregroundStyle(pal.text2) }
+                ForEach(alerts, id: \.self) { Text("⚠ \($0)").font(.m(12, .semibold)).foregroundStyle(pal.coralText) }
+            }
+        }
+    }
+
+    /// The kinds of the robot's selector and its fan speeds: its own while it works, else the prepared ones.
+    @ViewBuilder private func pickers(_ v: HAEntity?, busy: Bool) -> some View {
+        let r = HomeConfig.vacuumHouseRobot
+        let labels = HomeConfig.vacuumModes
+        let select = r?.kinds.flatMap { store.e($0) }
+        let kinds = select?.available == true ? select?.strings("options") ?? [] : []
+        let levels = RobotRules.levels(v?.strings("fan_speed_list") ?? [])
+        if !kinds.isEmpty {
+            chips("Nettoyage", kinds.map { ($0, labels[$0] ?? $0) }, selection: busy ? select?.state : nextKind ?? select?.state) { kind in
+                if !busy { nextKind = kind }
+                else if let id = r?.kinds { store.call("select", "select_option", ["entity_id": id, "option": kind]) }
+            }
+        }
+        if !levels.isEmpty {
+            chips("Intensité", levels.map { ($0, RobotRules.levelLabel($0, labels)) }, selection: busy ? v?.string("fan_speed") : nextLevel ?? v?.string("fan_speed")) { level in
+                if !busy { nextLevel = level }
+                else { store.call("vacuum", "set_fan_speed", ["entity_id": HomeConfig.vacuumHouse, "fan_speed": level]) }
+            }
+        }
+    }
+
+    private func chips(_ title: String, _ items: [(id: String, label: String)], selection: String?, choose: @escaping (String) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.m(13, .bold)).foregroundStyle(pal.text2)
+            FlowLayout(spacing: 6) {
+                ForEach(items, id: \.id) { it in
+                    let on = it.id == selection
+                    Button { choose(it.id) } label: {
+                        Text(it.label).font(.m(13, .bold)).foregroundStyle(on ? pal.onAccent : pal.text)
+                            .padding(.horizontal, 12).frame(height: 36).background(on ? pal.accent : pal.control, in: Capsule())
+                    }.buttonStyle(PressStyle(scale: 0.94))
+                }
             }
         }
     }
@@ -271,7 +340,7 @@ struct OfficeVacuumCard: View {
                     HStack(spacing: 12) {
                         IconCircle(symbol: "fan.fill", size: 50, bg: s == "cleaning" ? pal.accent : pal.control, fg: s == "cleaning" ? pal.onAccent : pal.text)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text("Bureau").font(.m(13, .medium)).foregroundStyle(pal.text2)
+                            Text(HomeConfig.vacuumName).font(.m(13, .medium)).foregroundStyle(pal.text2)
                             Text(VacuumText.state(s)).font(.m(20, .bold)).foregroundStyle(s == "error" || s == "unavailable" ? pal.coralText : pal.text)
                         }
                         Spacer()
