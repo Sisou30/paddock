@@ -6,6 +6,9 @@ struct EnergyScreen: View {
     @Environment(\.pal) private var pal
     /// Où est le doigt sur le graphique du jour (comme sur la tablette : la demi-heure et ses deux valeurs)
     @State private var touched: Date?
+    /// Le sens de la batterie déduit de son niveau, quand aucun capteur `batteryState` ne le dit
+    @State private var guessedFlow = BatteryFlow.idle
+    @State private var lastLevel: Double?
 
     var body: some View {
         let en = store.energy
@@ -57,6 +60,8 @@ struct EnergyScreen: View {
         let unit = b?.string("unit_of_measurement") ?? "%"
         let v = b?.number
         let pct: Double? = unit == "%" ? v : HomeConfig.batteryCapKwh.flatMap { cap in v.map { $0 / cap * 100 } }
+        // le capteur de paddock.yaml le dit quand il y en a un ; sinon on le déduit des deux dernières lectures du niveau
+        let flow = BatteryFlow.from(state: HomeConfig.batteryState.isEmpty ? nil : store.e(HomeConfig.batteryState)?.state) ?? guessedFlow
         return Card(padding: 16) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
@@ -69,9 +74,27 @@ struct EnergyScreen: View {
                     Text(v.map { Fmt.n($0) } ?? "—").font(.m(38, .light)).foregroundStyle(pal.text)
                     Text(unit == "%" ? "% de charge" : unit + (HomeConfig.batteryCapKwh.map { " sur \(Fmt.n($0, 0)) kWh" } ?? "")).font(.m(15, .medium)).foregroundStyle(pal.text2)
                 }
-                Bar(value: (pct ?? 0) / 100, color: pal.green, height: 10)
+                FlowBar(value: (pct ?? 0) / 100, flow: flow, height: 10)
             }
         }
+        .onAppear { lastLevel = v }
+        .onChange(of: v) { _, new in
+            guard let new else { return }   // pas encore chargée : 0 n'est pas une lecture
+            guessedFlow = BatteryFlow.guess(previous: lastLevel, current: new)
+            lastLevel = new
+        }
+        // sans nouvelle lecture pendant un moment, la batterie n'est plus montrée en mouvement ; chaque lecture relance l'attente
+        .task(id: HoldKey(flow: guessedFlow, level: v)) {
+            guard guessedFlow != .idle else { return }
+            try? await Task.sleep(for: .seconds(BatteryFlow.holdSeconds))
+            if !Task.isCancelled { guessedFlow = .idle }
+        }
+    }
+
+    private struct HoldKey: Hashable {
+        var moving: Bool
+        var level: Double?
+        init(flow: BatteryFlow, level: Double?) { moving = flow != .idle; self.level = level }
     }
 
     /// Le réseau : la puissance du compteur en direct quand il y en a une, et ce qui a été acheté aujourd'hui.

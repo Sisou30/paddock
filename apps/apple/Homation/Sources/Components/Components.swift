@@ -75,6 +75,41 @@ struct SquareButton: View {
 }
 
 /// Barre de progression fine.
+/// La barre de la batterie : verte quand elle se charge, corail quand elle se décharge ; une bande de lumière la parcourt
+/// dans le sens du courant (vers la droite en charge, vers la gauche en décharge), comme sur la tablette.
+struct FlowBar: View {
+    @Environment(\.pal) var pal
+    @Environment(\.accessibilityReduceMotion) private var still
+    var value: Double          // 0…1
+    var flow: BatteryFlow
+    var height: CGFloat = 10
+    var body: some View {
+        let tone = flow == .discharging ? pal.coral : pal.green
+        GeometryReader { g in
+            let w = max(0, min(1, value)) * g.size.width
+            ZStack(alignment: .leading) {
+                Capsule().fill(pal.bar)
+                Capsule().fill(tone).frame(width: w)
+                if flow != .idle && !still && w > 0 {
+                    TimelineView(.animation) { timeline in
+                        let phase = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.8) / 2.8
+                        let p = flow == .charging ? phase : 1 - phase
+                        let band = max(w * 0.45, 24)
+                        LinearGradient(colors: [.clear, .white.opacity(0.5), .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: band)
+                            .offset(x: (w + band) * p - band)
+                            .frame(width: w, alignment: .leading)
+                            .clipShape(Capsule())
+                    }
+                }
+            }
+        }
+        .frame(height: height)
+        .animation(.easeOut(duration: 0.3), value: value)
+        .animation(.easeInOut(duration: 0.6), value: flow)
+    }
+}
+
 struct Bar: View {
     @Environment(\.pal) var pal
     var value: Double          // 0…1

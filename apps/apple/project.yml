@@ -237,6 +237,7 @@ targets:
       - path: Shared/PaddockConfig.swift
       - path: Shared/HomeConfig.swift
       - path: Shared/HAEntity.swift
+      - path: Shared/BatteryFlow.swift
       - path: Shared/Symbols.swift
       - path: Shared/Keychain.swift
       - path: Shared/HALogin.swift
