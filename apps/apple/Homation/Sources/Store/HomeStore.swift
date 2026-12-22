@@ -550,13 +550,17 @@ final class HomeStore {
         let ids = [HomeConfig.solar, HomeConfig.grid, HomeConfig.green, HomeConfig.discharge, HomeConfig.charge]
         guard let r = try? await client.send(["type": "recorder/statistics_during_period", "start_time": HADate.iso(d0), "statistic_ids": ids,
                                               "period": "5minute", "types": ["change"], "units": ["energy": "kWh"]]) as? [String: Any] else { return }
+        var upTo = 0.0
         func bins(_ id: String) -> [Double] {
             var a = Array(repeating: 0.0, count: 48)
             for p in (r[id] as? [[String: Any]]) ?? [] {
                 let t: Double
                 if let n = p["start"] as? NSNumber { t = n.doubleValue / 1000 } else if let d = HADate.parse(p["start"] as? String) { t = d.timeIntervalSince1970 } else { continue }
                 let i = Int((t - d0.timeIntervalSince1970) / 1800)
-                if (0..<48).contains(i), let c = (p["change"] as? NSNumber)?.doubleValue { a[i] += max(0, c) }
+                if (0..<48).contains(i), let c = (p["change"] as? NSNumber)?.doubleValue {
+                    a[i] += max(0, c)
+                    upTo = max(upTo, t + 300 - d0.timeIntervalSince1970)
+                }
             }
             return a
         }
@@ -565,7 +569,8 @@ final class HomeStore {
         let used = S(green) + S(dis) + S(grid)
         energy = EnergyDay(solar: sol, cons: (0..<48).map { grid[$0] + green[$0] + dis[$0] }, gridTotal: S(grid),
                            autonomy: used > 0.05 ? (S(green) + S(dis)) / used * 100 : nil,
-                           selfUse: S(sol) > 0.05 ? min(100, (S(green) + S(chg)) / S(sol) * 100) : nil)
+                           selfUse: S(sol) > 0.05 ? min(100, (S(green) + S(chg)) / S(sol) * 100) : nil,
+                           upTo: upTo)
     }
 
     /// Gaz : statistiques journalières de la semaine ; le dernier jour consommé (un compteur de gaz remonte souvent en retard).

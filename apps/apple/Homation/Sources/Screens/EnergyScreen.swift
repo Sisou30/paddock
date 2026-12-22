@@ -131,9 +131,9 @@ struct EnergyScreen: View {
 
     private func chart(_ en: EnergyDay?) -> some View {
         let d0 = Calendar.current.startOfDay(for: .now)
-        // finished half hours only: a half hour to come, or the running one, would draw a drop to zero
-        let done = min(max(Int(Date().timeIntervalSince(d0) / 1800), 0), 48)
-        let pts = (0..<done).map { i in (d0.addingTimeInterval(Double(i) * 1800 + 900), en?.solar[i] ?? 0, en?.cons[i] ?? 0) }
+        // up to the last measure: a half hour to come would draw a drop to zero
+        let measured = DayCurve.points(upTo: en?.upTo ?? 0)
+        let pts = measured.map { p in (d0.addingTimeInterval(p.at), (en?.solar[p.slot] ?? 0) / p.hours, (en?.cons[p.slot] ?? 0) / p.hours) }
         return Card(padding: 16) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 14) {
@@ -143,21 +143,22 @@ struct EnergyScreen: View {
                 }.font(.m(13, .medium)).foregroundStyle(pal.text2)
                 Chart {
                     ForEach(pts, id: \.0) { p in
-                        AreaMark(x: .value("h", p.0), y: .value("kWh", p.1 * 2), series: .value("s", "prod"))
+                        AreaMark(x: .value("h", p.0), y: .value("kWh", p.1), series: .value("s", "prod"))
                             .foregroundStyle(pal.accent.opacity(0.28)).interpolationMethod(.catmullRom)
-                        LineMark(x: .value("h", p.0), y: .value("kWh", p.1 * 2), series: .value("s", "prod"))
+                        LineMark(x: .value("h", p.0), y: .value("kWh", p.1), series: .value("s", "prod"))
                             .foregroundStyle(pal.accent).lineStyle(StrokeStyle(lineWidth: 2.5)).interpolationMethod(.catmullRom)
-                        LineMark(x: .value("h", p.0), y: .value("kWh", p.2 * 2), series: .value("s", "cons"))
+                        LineMark(x: .value("h", p.0), y: .value("kWh", p.2), series: .value("s", "cons"))
                             .foregroundStyle(pal.blue).lineStyle(StrokeStyle(lineWidth: 2)).interpolationMethod(.catmullRom)
                     }
                     RuleMark(x: .value("now", Date())).foregroundStyle(pal.text3).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                    if let i = slot(touched, from: d0), let en {
-                        let at = d0.addingTimeInterval(Double(i) * 1800 + 900)
+                    if let i = slot(touched, from: d0, count: measured.count), let en {
+                        let point = measured[i]
+                        let at = d0.addingTimeInterval(point.at)
                         RuleMark(x: .value("sel", at))
                             .foregroundStyle(pal.text3.opacity(0.7)).lineStyle(StrokeStyle(lineWidth: 1))
-                            .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) { bubble(en, i, d0) }
-                        if !HomeConfig.solar.isEmpty { PointMark(x: .value("h", at), y: .value("kWh", en.solar[i] * 2)).foregroundStyle(pal.accent).symbolSize(50) }
-                        PointMark(x: .value("h", at), y: .value("kWh", en.cons[i] * 2)).foregroundStyle(pal.blue).symbolSize(50)
+                            .annotation(position: .top, spacing: 4, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) { bubble(en, point, d0) }
+                        if !HomeConfig.solar.isEmpty { PointMark(x: .value("h", at), y: .value("kWh", en.solar[i] / point.hours)).foregroundStyle(pal.accent).symbolSize(50) }
+                        PointMark(x: .value("h", at), y: .value("kWh", en.cons[i] / point.hours)).foregroundStyle(pal.blue).symbolSize(50)
                     }
                 }
                 // un doigt posé sur le graphique lit la demi-heure ; le défilement de la page reste vertical
@@ -175,22 +176,22 @@ struct EnergyScreen: View {
         }
     }
 
-    /// La demi-heure sous le doigt, parmi celles qui sont terminées ; nil s'il n'y en a pas encore.
-    private func slot(_ date: Date?, from d0: Date) -> Int? {
-        let done = min(Int(Date().timeIntervalSince(d0) / 1800), 48)
-        guard let date, done > 0 else { return nil }
-        return min(max(Int(date.timeIntervalSince(d0) / 1800), 0), done - 1)
+    /// La demi-heure sous le doigt, parmi celles qui ont une mesure ; nil s'il n'y en a aucune.
+    private func slot(_ date: Date?, from d0: Date, count: Int) -> Int? {
+        guard let date, count > 0 else { return nil }
+        return min(max(Int(date.timeIntervalSince(d0) / 1800), 0), count - 1)
     }
 
     /// La bulle : la demi-heure et ses valeurs, comme sur la tablette (la production seulement si la maison en a).
-    private func bubble(_ en: EnergyDay, _ i: Int, _ d0: Date) -> some View {
+    private func bubble(_ en: EnergyDay, _ point: DayCurve.Point, _ d0: Date) -> some View {
+        let i = point.slot
         let clock = { (n: Int) in d0.addingTimeInterval(Double(n) * 1800).formatted(.dateTime.hour().minute().locale(Fmt.fr)) }
         return VStack(alignment: .leading, spacing: 4) {
             Text("\(clock(i)) – \(clock(i + 1))").font(.m(12, .bold)).foregroundStyle(pal.text)
             if !HomeConfig.solar.isEmpty {
-                HStack(spacing: 5) { Circle().fill(pal.accent).frame(width: 8, height: 8); Text("Production \(Fmt.n(en.solar[i] * 2)) kW") }
+                HStack(spacing: 5) { Circle().fill(pal.accent).frame(width: 8, height: 8); Text("Production \(Fmt.n(en.solar[i] / point.hours)) kW") }
             }
-            HStack(spacing: 5) { Circle().fill(pal.blue).frame(width: 8, height: 8); Text("Conso. \(Fmt.n(en.cons[i] * 2)) kW") }
+            HStack(spacing: 5) { Circle().fill(pal.blue).frame(width: 8, height: 8); Text("Conso. \(Fmt.n(en.cons[i] / point.hours)) kW") }
         }
         .font(.m(12, .semibold)).foregroundStyle(pal.text2)
         .padding(.horizontal, 10).padding(.vertical, 7)

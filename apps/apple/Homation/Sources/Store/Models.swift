@@ -28,6 +28,8 @@ struct EnergyDay {
     var consTotal: Double { cons.reduce(0, +) }
     var autonomy: Double?     // % du jour
     var selfUse: Double?
+    /// the end of the last measure, in seconds since midnight
+    var upTo: TimeInterval
 }
 
 struct PlaylistItem: Identifiable, Hashable {

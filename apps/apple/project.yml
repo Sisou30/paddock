@@ -239,6 +239,7 @@ targets:
       - path: Shared/HAEntity.swift
       - path: Shared/BatteryFlow.swift
       - path: Shared/Symbols.swift
+      - path: Shared/DayCurve.swift
       - path: Shared/Keychain.swift
       - path: Shared/HALogin.swift
     settings:
