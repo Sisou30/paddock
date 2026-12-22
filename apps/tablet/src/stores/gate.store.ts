@@ -57,15 +57,9 @@ export function pressGate(gate: GateTile) {
 /** One pulse on the pedestrian command; held a moment, so that a double tap does not stop the gate it started. */
 export function pressPedestrian(gate: GateTile) {
   const moving = gate.state === 'opening' || gate.state === 'closing'
-  if (!gate.pedestrian || !gate.available || gate.held || moving || sent.get(`${gate.name}:pedestrian`) !== undefined) return
+  if (!gate.pedestrian || !gate.available || gate.held || gate.pedestrianOpen || moving || sent.get(`${gate.name}:pedestrian`) !== undefined) return
   sent.hold(`${gate.name}:pedestrian`, gate.state, 5000)
-  // the second press closes: the same pulse, and the button goes back to opening
-  walkedAt.setState((s) => {
-    const next = { ...s }
-    if (gate.pedestrianOpen) delete next[gate.name]
-    else next[gate.name] = Date.now()
-    return next
-  }, true)
+  walkedAt.setState({ [gate.name]: Date.now() })
   ha.call(gate.pedestrian)
 }
 

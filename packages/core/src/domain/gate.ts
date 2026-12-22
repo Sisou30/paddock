@@ -61,7 +61,7 @@ export interface GateView {
   press: ServiceCall
   /** The press that opens for someone on foot, null without one. */
   pedestrian: ServiceCall | null
-  /** Opened on foot a moment ago (for `openSeconds`, nothing else tells): the button offers to close. */
+  /** Opened on foot a moment ago (for `openSeconds`, nothing else tells): the button rests meanwhile. */
   pedestrianOpen: boolean
   /** Held open by its switch, null when it is not. */
   held: GateHold | null

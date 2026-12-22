@@ -31,7 +31,7 @@ function GateTileCard({ gate }: { gate: GateTile }) {
       buttonLabel={gate.sent ? t('gate.sent') : gate.stoppable ? t('gate.stop') : busy ? t('gate.wait') : open ? t('gate.doClose') : t('gate.doOpen')}
       busy={busy}
       onPress={() => pressGate(gate)}
-      second={gate.pedestrian ? { label: gate.pedestrianOpen ? t('gate.doClose') : t('gate.pedestrian'), icon: 'directions_walk', onPress: () => pressPedestrian(gate) } : undefined}
+      second={gate.pedestrian ? { label: gate.pedestrianOpen ? t('gate.wait') : t('gate.pedestrian'), disabled: gate.pedestrianOpen, icon: 'directions_walk', onPress: () => pressPedestrian(gate) } : undefined}
     />
   )
 }

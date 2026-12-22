@@ -445,8 +445,8 @@ final class HomeStore {
     /// The opening for someone on foot: one press of its own command.
     func gatePedestrian(_ g: HomeConfig.GateSpec) {
         guard let id = g.pedestrian, gateState(g).held == nil else { return }
-        // the second press closes: the same pulse, and the button goes back to opening
-        gateWalked[g.id] = pedestrianOpen(g) ? nil : .now
+        guard !pedestrianOpen(g) else { return }
+        gateWalked[g.id] = .now
         switch id.split(separator: ".").first.map(String.init) ?? "switch" {
         case "script": call("script", "turn_on", ["entity_id": id])
         case "button": call("button", "press", ["entity_id": id])

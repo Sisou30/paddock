@@ -206,11 +206,11 @@ struct GateCard: View {
                             Button { store.gatePedestrian(gate) } label: {
                                 HStack(spacing: 8) {
                                     Image(systemName: "figure.walk")
-                                    Text(store.pedestrianOpen(gate, now: context.date) ? "Fermer" : "Piéton").font(.m(16, .bold))
+                                    Text(store.pedestrianOpen(gate, now: context.date) ? "Patientez…" : "Piéton").font(.m(16, .bold))
                                 }
                                 .foregroundStyle(pal.text).frame(maxWidth: .infinity).frame(height: 54)
                                 .background(pal.control, in: Capsule())
-                            }.buttonStyle(PressStyle(scale: 0.98)).disabled(moving || !g.available || g.held != nil)
+                            }.buttonStyle(PressStyle(scale: 0.98)).disabled(moving || !g.available || g.held != nil || store.pedestrianOpen(gate, now: context.date))
                         }
                     }
                 }

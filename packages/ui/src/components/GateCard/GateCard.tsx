@@ -15,7 +15,7 @@ export interface GateCardProps {
   busy: boolean
   onPress: () => void
   /** A second, smaller button beside the first: opening for someone on foot. */
-  second?: { label: string; icon: string; onPress: () => void }
+  second?: { label: string; icon: string; disabled?: boolean; onPress: () => void }
   /** A held gate: its two buttons rest. */
   locked?: boolean
   /** The padlock: held, it lifts the hold; free, it asks which opening to keep, then holds it. */
@@ -82,7 +82,7 @@ export function GateCard({ name, status, since, tone, icon, buttonLabel, busy, o
           <span>{buttonLabel}</span>
         </button>
         {second && (
-          <button className={styles.button} onClick={second.onPress} disabled={locked}>
+          <button className={styles.button} onClick={second.onPress} disabled={locked || second.disabled}>
             <Icon name={second.icon} size={22} filled />
             <span>{second.label}</span>
           </button>
