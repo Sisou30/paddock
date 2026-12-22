@@ -14,7 +14,7 @@ enum Symbols {
         "flight_takeoff": "airplane.departure", "celebration": "party.popper.fill", "local_fire_department": "flame.fill", "fireplace": "fireplace.fill",
         // rooms
         "home": "house.fill", "desk": "desktopcomputer", "bed": "bed.double.fill", "weekend": "sofa.fill", "chair": "sofa.fill", "kitchen": "refrigerator.fill",
-        "bathtub": "bathtub.fill", "shower": "shower.fill", "garage": "door.garage.closed", "roofing": "house.lodge.fill", "window": "window.casement",
+        "bathtub": "bathtub.fill", "shower": "shower.fill", "garage": "door.garage.closed", "gate": "door.sliding.right.hand.closed", "garage_door": "door.garage.closed", "garage_door_open": "door.garage.open", "roofing": "house.lodge.fill", "window": "window.casement",
         "door_front": "door.left.hand.closed", "stairs": "stairs", "child_care": "figure.and.child.holdinghands",
         // outdoor and devices
         "park": "tree.fill", "forest": "tree.fill", "yard": "leaf.fill", "grass": "leaf.fill", "valve": "spigot.fill", "water_drop": "drop.fill", "pool": "figure.pool.swim",
