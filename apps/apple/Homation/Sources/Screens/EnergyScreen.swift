@@ -59,7 +59,9 @@ struct EnergyScreen: View {
         let b = store.e(HomeConfig.battery)
         let unit = b?.string("unit_of_measurement") ?? "%"
         let v = b?.number
+        // the bar is always drawn; a figure in % only when the battery has a real one
         let pct: Double? = unit == "%" ? v : HomeConfig.batteryCapKwh.flatMap { cap in v.map { $0 / cap * 100 } }
+        let level = unit == "%" ? v : v.map { BatteryFlow.level(kwh: $0, capacity: HomeConfig.batteryCapKwh, scale: HomeConfig.batteryScaleKwh) }
         // le capteur de paddock.yaml le dit quand il y en a un ; sinon on le déduit des deux dernières lectures du niveau
         let flow = BatteryFlow.from(state: HomeConfig.batteryState.isEmpty ? nil : store.e(HomeConfig.batteryState)?.state) ?? guessedFlow
         return Card(padding: 16) {
@@ -74,7 +76,7 @@ struct EnergyScreen: View {
                     Text(v.map { Fmt.n($0) } ?? "—").font(.m(38, .light)).foregroundStyle(pal.text)
                     Text(unit == "%" ? "% de charge" : unit + (HomeConfig.batteryCapKwh.map { " sur \(Fmt.n($0, 0)) kWh" } ?? "")).font(.m(15, .medium)).foregroundStyle(pal.text2)
                 }
-                FlowBar(value: (pct ?? 0) / 100, flow: flow, height: 10)
+                FlowBar(value: (level ?? 0) / 100, flow: flow, height: 10)
             }
         }
         .onAppear { lastLevel = v }

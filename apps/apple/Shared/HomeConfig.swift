@@ -112,6 +112,7 @@ enum HomeConfig {
     /// Puissance du compteur en direct (W, kW, VA, kVA) ; compteur de gaz (statistiques journalières)
     private(set) static var energyPower = "", gas = ""
     private(set) static var batteryCapKwh: Double?
+    private(set) static var batteryScaleKwh: Double?
     private(set) static var solar = "", grid = "", green = ""
     private(set) static var discharge = "", charge = ""
 
@@ -261,6 +262,7 @@ enum HomeConfig {
         energyPower = e?.power ?? ""; gas = e?.gas ?? ""
         energyAuto = e?.autonomy ?? ""; energySelf = e?.selfConsumption ?? ""; battery = e?.battery ?? ""
         batteryCapKwh = e?.batteryCapacityKwh
+        batteryScaleKwh = e?.batteryScaleKwh
         batteryState = e?.batteryState ?? ""
         solar = e?.solar ?? ""; grid = e?.grid ?? ""; green = e?.green ?? ""
         discharge = e?.discharge ?? ""; charge = e?.charge ?? ""
