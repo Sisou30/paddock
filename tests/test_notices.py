@@ -108,7 +108,7 @@ async def test_the_doorbell_and_someone_seen_once_in_a_while(hass: HomeAssistant
 
     hass.states.async_set("binary_sensor.front_person", "on")
     await hass.async_block_till_done()
-    assert phone[-1].data["title"] == "Quelqu'un est là" and phone[-1].data["message"] == "Entrée"
+    assert phone[-1].data["title"] == "Entrée" and phone[-1].data["message"] == "Personne détectée"
     hass.states.async_set("binary_sensor.front_person", "off")
     hass.states.async_set("binary_sensor.front_person", "on")
     await hass.async_block_till_done()
