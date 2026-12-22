@@ -26,6 +26,9 @@ export interface ClimatePanelProps {
   fanTitle: string
   fans: ClimateChoice[]
   onFan: (id: string) => void
+  presetTitle: string
+  presets: ClimateChoice[]
+  onPreset: (id: string) => void
   closeLabel: string
   onClose: () => void
 }
@@ -80,6 +83,12 @@ export function ClimatePanel(p: ClimatePanelProps) {
         <section className={styles.section}>
           <span className={styles.title}>{p.modesTitle}</span>
           <Choices items={p.modes} onPick={p.onMode} big />
+        </section>
+      )}
+      {p.presets.length > 0 && (
+        <section className={styles.section}>
+          <span className={styles.title}>{p.presetTitle}</span>
+          <Choices items={p.presets} onPick={p.onPreset} />
         </section>
       )}
       {p.fans.length > 0 && (

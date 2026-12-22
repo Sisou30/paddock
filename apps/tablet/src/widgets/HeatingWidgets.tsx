@@ -5,6 +5,7 @@ import { decimal, t } from '../i18n'
 import type { MessageKey } from '../i18n'
 import { heating, useHeatingZones, useStarted } from '../stores/heating.store'
 import { useUi } from '../stores/ui.store'
+import { PRESET_ICONS, presetName } from './presets'
 
 const MODE_ICONS: Record<string, string> = {
   off: 'power_settings_new',
@@ -76,6 +77,9 @@ function ZonePanel({ cfg }: { cfg: HeatingZoneConfig }) {
       fanTitle={t('heating.fan')}
       fans={zone.fanModes.map((f) => ({ id: f, label: cfg.fanModes?.[f] ?? f, active: zone.fanMode === f }))}
       onFan={(f) => heating.setFan(cfg, zone, f)}
+      presetTitle={t('heating.presets')}
+      presets={zone.presets.map((p) => ({ id: p, label: presetName(p), icon: PRESET_ICONS[p], active: zone.preset === p }))}
+      onPreset={(p) => heating.setPreset(cfg, zone, p)}
       closeLabel={t('common.close')}
       onClose={close}
     />

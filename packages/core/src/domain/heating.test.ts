@@ -161,3 +161,19 @@ describe('heating mode', () => {
     expect(toMode(entity('input_select.heating_mode', 'unavailable')).value).toBeNull()
   })
 })
+
+describe('presets in the room panel', () => {
+  const climate = (preset_modes?: string[]) =>
+    ({ entity_id: 'climate.bath', state: 'auto', attributes: { hvac_modes: ['auto'], preset_modes, preset_mode: preset_modes?.[0] }, last_changed: '', last_updated: '' }) as HassEntity
+  const zone = (presets?: string[]) => toZone({ name: 'Bathroom', icon: 'bathtub', entity: 'climate.bath' }, { climate: climate(presets) })
+
+  it('offers the presets the thermostat announces, with the current one', () => {
+    expect(zone(['eco', 'boost'])).toMatchObject({ presets: ['eco', 'boost'], preset: 'eco' })
+    expect(hasZonePanel(zone(['eco', 'boost']))).toBe(true)
+  })
+
+  it('has none for a thermostat without them', () => {
+    expect(zone()).toMatchObject({ presets: [], preset: null })
+    expect(hasZonePanel(zone())).toBe(false)
+  })
+})

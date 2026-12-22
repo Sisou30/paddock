@@ -32,6 +32,9 @@ export interface HeatingZone {
   fanMode: string | null
   /** Fan speeds offered in the panel, in the configured order */
   fanModes: string[]
+  preset: string | null
+  /** Presets offered in the panel, as the thermostat announces them (eco, boost…) */
+  presets: string[]
 }
 
 /** What the setpoint of a zone may be moved to: the thermostat's limits and step. */
@@ -71,6 +74,8 @@ export function toZone(
     modes: cfg.modes ? ownModes.filter((m) => cfg.modes!.includes(m)) : ownModes,
     fanMode: typeof a.fan_mode === 'string' ? a.fan_mode : null,
     fanModes: cfg.fanModes ? Object.keys(cfg.fanModes).filter((m) => ownFans.includes(m)) : ownFans,
+    preset: own?.preset ?? null,
+    presets: own?.presets ?? [],
   }
 }
 
@@ -83,7 +88,7 @@ export function steppedSetpoint(zone: HeatingZone, direction: 1 | -1): number | 
 }
 
 /** The room's panel is worth opening: something to choose beyond on / off and the setpoint. */
-export const hasZonePanel = (zone: HeatingZone) => zone.controllable && (zone.modes.filter((m) => m !== 'off').length > 1 || zone.fanModes.length > 1)
+export const hasZonePanel = (zone: HeatingZone) => zone.controllable && (zone.modes.filter((m) => m !== 'off').length > 1 || zone.fanModes.length > 1 || zone.presets.length > 1)
 
 export const fanModeCall = (entity: string, fan_mode: string): ServiceCall => ({ domain: 'climate', service: 'set_fan_mode', target: entity, data: { fan_mode } })
 
