@@ -383,8 +383,12 @@ final class HomeStore {
     }
 
     /// What a gate shows, from what it has: its cover's state, else its open/closed sensor, else the time since a press.
-    struct GateState { let state: String; let since: Date?; let available: Bool; var stoppable = false }
+    struct GateState { let state: String; let since: Date?; let available: Bool; var stoppable = false; var held: String? = nil }
     func gateState(_ g: HomeConfig.GateSpec, now: Date = .now) -> GateState {
+        // a switch that holds it open says more than anything else
+        for id in [g.hold, g.pedestrianHold].compactMap({ $0 }) {
+            if let s = e(id), s.state == "on" { return GateState(state: "open", since: s.lastChanged, available: true, held: id) }
+        }
         if g.isCover {
             let c = e(g.command)
             let s = c?.state ?? "unavailable"
@@ -407,6 +411,8 @@ final class HomeStore {
     /// Sends the press that opens or closes a gate, by the kind of entity it is. A monostable switch sends one pulse.
     func gatePress(_ g: HomeConfig.GateSpec) {
         let st = gateState(g)
+        // a press on a held gate would lift the hold without saying so
+        if st.held != nil { return }
         // moving: a press stops it (a one-button door), otherwise nothing to do
         if st.state == "opening" || st.state == "closing" {
             guard st.stoppable else { return }
@@ -424,9 +430,14 @@ final class HomeStore {
         }
     }
 
+    /// Switches a hold on or off (`switch` or `input_boolean`).
+    func gateHold(_ id: String, on: Bool) {
+        call(id.hasPrefix("input_boolean.") ? "input_boolean" : "switch", on ? "turn_on" : "turn_off", ["entity_id": id])
+    }
+
     /// The opening for someone on foot: one press of its own command.
     func gatePedestrian(_ g: HomeConfig.GateSpec) {
-        guard let id = g.pedestrian else { return }
+        guard let id = g.pedestrian, gateState(g).held == nil else { return }
         switch id.split(separator: ".").first.map(String.init) ?? "switch" {
         case "script": call("script", "turn_on", ["entity_id": id])
         case "button": call("button", "press", ["entity_id": id])

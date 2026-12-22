@@ -149,6 +149,19 @@ struct GateCard: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
     let gate: HomeConfig.GateSpec
+    @State private var asking = false
+    private var holds: [(id: String, label: String, symbol: String)] {
+        [(gate.hold, "Portail entier", "door.sliding.right.hand.open"), (gate.pedestrianHold, "Piéton seulement", "figure.walk")]
+            .compactMap { id, label, symbol in
+                guard let id, store.e(id)?.available == true else { return nil }
+                return (id, label, symbol)
+            }
+    }
+    private func detail(_ g: HomeStore.GateState, _ label: String) -> String {
+        if let held = g.held { return held == gate.pedestrianHold ? "Piéton maintenu" : "Maintenu ouvert" }
+        if g.state == "closed" { return "\(gate.name) fermé" }
+        return g.state == "open" ? "\(gate.name) ouvert" : label
+    }
     var body: some View {
         // a timed gate (no cover, no sensor) goes back to closed by itself: the card looks again every few seconds
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -164,10 +177,20 @@ struct GateCard: View {
                         IconCircle(symbol: symbol, size: 46)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(gate.name).font(.m(16, .bold)).foregroundStyle(pal.text)
-                            Text(g.state == "closed" ? "\(gate.name) fermé" : g.state == "open" ? "\(gate.name) ouvert" : label).font(.m(13, .medium)).foregroundStyle(pal.text2)
+                            Text(detail(g, label)).font(.m(13, .medium)).foregroundStyle(pal.text2)
                         }
                         Spacer()
                         Text(label).font(.m(28, .regular)).foregroundStyle(moving ? pal.coralText : pal.text)
+                        if !holds.isEmpty {
+                            Button {
+                                if let id = g.held { store.gateHold(id, on: false) } else { asking = true }
+                            } label: {
+                                Image(systemName: g.held == nil ? "lock.open" : "lock.fill").font(.system(size: 17, weight: .bold))
+                                    .foregroundStyle(g.held == nil ? pal.text : pal.coralText).frame(width: 42, height: 42).background(pal.control, in: Circle())
+                            }
+                            .buttonStyle(PressStyle(scale: 0.94))
+                            .accessibilityLabel(g.held == nil ? "Maintenir ouvert" : "Lever le maintien")
+                        }
                     }
                     HStack(spacing: 8) {
                         Button { store.gatePress(gate) } label: {
@@ -177,7 +200,7 @@ struct GateCard: View {
                             }
                             .foregroundStyle(pal.text).frame(maxWidth: .infinity).frame(height: 54)
                             .background(pal.control, in: Capsule())
-                        }.buttonStyle(PressStyle(scale: 0.98)).disabled(busy || !g.available)
+                        }.buttonStyle(PressStyle(scale: 0.98)).disabled(busy || !g.available || g.held != nil)
                         if gate.pedestrian != nil {
                             Button { store.gatePedestrian(gate) } label: {
                                 HStack(spacing: 8) {
@@ -186,10 +209,16 @@ struct GateCard: View {
                                 }
                                 .foregroundStyle(pal.text).frame(maxWidth: .infinity).frame(height: 54)
                                 .background(pal.control, in: Capsule())
-                            }.buttonStyle(PressStyle(scale: 0.98)).disabled(moving || !g.available)
+                            }.buttonStyle(PressStyle(scale: 0.98)).disabled(moving || !g.available || g.held != nil)
                         }
                     }
                 }
+            }
+            .confirmationDialog("Laisser ouvert ?", isPresented: $asking, titleVisibility: .visible) {
+                ForEach(holds, id: \.id) { h in Button(h.label) { store.gateHold(h.id, on: true) } }
+                Button("Annuler", role: .cancel) {}
+            } message: {
+                Text("Il reste ouvert tant que le cadenas est fermé.")
             }
         }
     }

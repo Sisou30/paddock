@@ -3,6 +3,9 @@ import { isAvailable, type HassEntity, type ServiceCall } from '../ha/types'
 
 export type GateState = 'open' | 'closed' | 'opening' | 'closing'
 
+/** Which opening a switch keeps open. */
+export type GateHold = 'full' | 'pedestrian'
+
 export interface Gate {
   entity: string
   state: GateState
@@ -55,9 +58,16 @@ export interface GateView {
   press: ServiceCall
   /** The press that opens for someone on foot, null without one. */
   pedestrian: ServiceCall | null
+  /** Held open by its switch, null when it is not. */
+  held: GateHold | null
+  /** The holds that can be used now, each with the calls that set and lift it. */
+  holds: Partial<Record<GateHold, { on: ServiceCall; off: ServiceCall }>>
 }
 
 export interface GateInputs {
+  /** The entities of `hold` and `pedestrianHold`. */
+  hold?: HassEntity
+  pedestrianHold?: HassEntity
   /** The entity of `command` (a cover, switch, script or button). */
   command?: HassEntity
   /** The entity of `sensor`, when the gate has one. */
@@ -73,6 +83,23 @@ export interface GateInputs {
  * 3. else the time since the last press: open for `openSeconds`, then closed.
  */
 export function toGateView(cfg: GateEntryConfig, input: GateInputs): GateView {
+  const view = baseView(cfg, input)
+  const holds: GateView['holds'] = {}
+  let held: GateHold | null = null
+  let since: number | null = null
+  for (const [kind, id, entity] of [['full', cfg.hold, input.hold], ['pedestrian', cfg.pedestrianHold, input.pedestrianHold]] as const) {
+    if (!id || !isAvailable(entity)) continue
+    const domain = id.split('.')[0]
+    holds[kind] = { on: { domain, service: 'turn_on', target: id }, off: { domain, service: 'turn_off', target: id } }
+    if (!held && entity!.state === 'on') {
+      held = kind
+      since = Date.parse(entity!.last_changed)
+    }
+  }
+  return held ? { ...view, holds, held, state: 'open', openSince: since, timed: false, stoppable: false } : { ...view, holds, held }
+}
+
+function baseView(cfg: GateEntryConfig, input: GateInputs): Omit<GateView, 'held' | 'holds'> {
   const base = { name: cfg.name, type: cfg.type, alertAfterMinutes: cfg.alertAfterMinutes, timed: false, stoppable: false, pedestrian: cfg.pedestrian ? gatePress({ ...cfg, command: cfg.pedestrian }, 'closed') : null }
   const press = (state: GateState) => gatePress(cfg, state)
 

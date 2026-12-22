@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { cva } from 'class-variance-authority'
 import { Icon } from '../Icon/Icon'
 import styles from './GateCard.module.css'
@@ -15,12 +16,49 @@ export interface GateCardProps {
   onPress: () => void
   /** A second, smaller button beside the first: opening for someone on foot. */
   second?: { label: string; icon: string; onPress: () => void }
+  /** A held gate: its two buttons rest. */
+  locked?: boolean
+  /** The padlock: held, it lifts the hold; free, it asks which opening to keep, then holds it. */
+  lock?: {
+    held: boolean
+    label: string
+    question: string
+    cancel: string
+    choices: { label: string; icon: string; onPress: () => void }[]
+    onRelease: () => void
+  }
 }
 
 const card = cva(styles.card, { variants: { tone: { open: styles.open, moving: styles.moving, closed: styles.closed } } })
 
 /** Garage door / gate: big status and one button. Turns coral while open. */
-export function GateCard({ name, status, since, tone, icon, buttonLabel, busy, onPress, second }: GateCardProps) {
+export function GateCard({ name, status, since, tone, icon, buttonLabel, busy, onPress, second, locked, lock }: GateCardProps) {
+  const [asking, setAsking] = useState(false)
+  if (asking && lock && !lock.held) {
+    return (
+      <div className={card({ tone })}>
+        <div className={styles.question}>{lock.question}</div>
+        <div className={styles.choices}>
+          {lock.choices.map((c) => (
+            <button
+              key={c.label}
+              className={`${styles.button} ${styles.choice}`}
+              onClick={() => {
+                setAsking(false)
+                c.onPress()
+              }}
+            >
+              <Icon name={c.icon} size={22} filled />
+              <span>{c.label}</span>
+            </button>
+          ))}
+          <button className={styles.button} onClick={() => setAsking(false)}>
+            <span>{lock.cancel}</span>
+          </button>
+        </div>
+      </div>
+    )
+  }
   return (
     <div className={card({ tone })}>
       <div className={styles.head}>
@@ -29,15 +67,20 @@ export function GateCard({ name, status, since, tone, icon, buttonLabel, busy, o
         </div>
         <span className={styles.name}>{name}</span>
         <span className={styles.since}>{since}</span>
+        {lock && (
+          <button className={styles.lock} aria-label={lock.label} aria-pressed={lock.held} onClick={() => (lock.held ? lock.onRelease() : setAsking(true))}>
+            <Icon name={lock.held ? 'lock' : 'lock_open'} size={22} filled={lock.held} />
+          </button>
+        )}
       </div>
       <div className={styles.status}>{status}</div>
       <div className={styles.buttons}>
-        <button className={styles.button} onClick={onPress}>
+        <button className={styles.button} onClick={onPress} disabled={locked}>
           {busy ? <Icon name="progress_activity" size={22} filled className={styles.spin} /> : <Icon name={icon} size={22} filled />}
           <span>{buttonLabel}</span>
         </button>
         {second && (
-          <button className={styles.button} onClick={second.onPress}>
+          <button className={styles.button} onClick={second.onPress} disabled={locked}>
             <Icon name={second.icon} size={22} filled />
             <span>{second.label}</span>
           </button>

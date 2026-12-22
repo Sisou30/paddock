@@ -37,6 +37,28 @@ describe('the pedestrian opening', () => {
   })
 })
 
+describe('holding a gate open', () => {
+  const held = { ...gate, hold: 'switch.open_gate_relay', pedestrianHold: 'switch.walk_relay' }
+  const command = e('script.open_gate', 'off')
+
+  it('offers both holds, each switched on and off by its own entity', () => {
+    const view = toGateView(held, { command, hold: e('switch.open_gate_relay', 'off'), pedestrianHold: e('switch.walk_relay', 'off'), pressedAt: null, now })
+    expect(view.held).toBeNull()
+    expect(view.holds.full?.on).toEqual({ domain: 'switch', service: 'turn_on', target: 'switch.open_gate_relay' })
+    expect(view.holds.pedestrian?.off).toEqual({ domain: 'switch', service: 'turn_off', target: 'switch.walk_relay' })
+  })
+
+  it('is open as long as the switch is on, whatever else says', () => {
+    const view = toGateView(held, { command, hold: e('switch.open_gate_relay', 'off'), pedestrianHold: e('switch.walk_relay', 'on', '2026-12-11T10:01:00Z'), pressedAt: null, now })
+    expect(view).toMatchObject({ held: 'pedestrian', state: 'open', openSince: Date.parse('2026-12-11T10:01:00Z'), timed: false })
+  })
+
+  it('offers no hold for a switch Home Assistant does not answer for', () => {
+    const view = toGateView(held, { command, hold: e('switch.open_gate_relay', 'unavailable'), pressedAt: null, now })
+    expect(view.holds).toEqual({})
+  })
+})
+
 describe('toGateView: where the state comes from', () => {
   it('a cover gives its own state', () => {
     const view = toGateView({ ...garage, command: 'cover.garage' }, { command: e('cover.garage', 'opening'), pressedAt: null, now })

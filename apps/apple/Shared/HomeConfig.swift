@@ -57,6 +57,9 @@ enum HomeConfig {
     struct GateSpec: Identifiable {
         let name: String; let type: String; let command: String; let sensor: String?; let openSeconds: Double; let travelSeconds: Double?; let alertAfter: Double
         var pedestrian: String? = nil
+        /// switches that keep the gate, or its pedestrian opening, open while they are on
+        var hold: String? = nil
+        var pedestrianHold: String? = nil
         var id: String { command }
         var isCover: Bool { command.hasPrefix("cover.") }
         /// The service a press sends: `opening` only matters for a cover. A switch sends one pulse (monostable).
@@ -231,7 +234,7 @@ enum HomeConfig {
         cinema = cine?.toggle ?? ""
         media = cine?.player?.media ?? ""; remote = cine?.player?.remote ?? ""
         if let entries = c.home.gates, !entries.isEmpty {
-            gates = entries.map { GateSpec(name: $0.name, type: $0.type, command: $0.command, sensor: $0.sensor, openSeconds: $0.openSeconds ?? 60, travelSeconds: $0.travelSeconds, alertAfter: $0.alertAfterMinutes, pedestrian: $0.pedestrian) }
+            gates = entries.map { GateSpec(name: $0.name, type: $0.type, command: $0.command, sensor: $0.sensor, openSeconds: $0.openSeconds ?? 60, travelSeconds: $0.travelSeconds, alertAfter: $0.alertAfterMinutes, pedestrian: $0.pedestrian, hold: $0.hold, pedestrianHold: $0.pedestrianHold) }
         } else if let g = c.home.gate {
             gates = [GateSpec(name: g.name, type: "garage", command: g.entity, sensor: nil, openSeconds: 60, travelSeconds: nil, alertAfter: g.alertAfterMinutes ?? 10)]
         } else {
