@@ -25,13 +25,13 @@ function GateTileCard({ gate }: { gate: GateTile }) {
       lock={lock}
       name={gate.name}
       status={!gate.available ? t('gate.offline') : t(`gate.${gate.state}`)}
-      since={gate.held ? t(gate.held === 'full' ? 'gate.held' : 'gate.heldPedestrian') : open ? (minutes ? t('gate.since', { n: minutes }) : t('gate.justNow')) : moving ? t('gate.moving') : t('gate.closedDetail', { name: gate.name })}
+      since={gate.held ? t(gate.held === 'full' ? 'gate.held' : 'gate.heldPedestrian') : gate.pedestrianOpen && !open ? t('gate.pedestrianOpen') : open ? (minutes ? t('gate.since', { n: minutes }) : t('gate.justNow')) : moving ? t('gate.moving') : t('gate.closedDetail', { name: gate.name })}
       tone={open ? 'open' : moving ? 'moving' : 'closed'}
       icon={gate.type === 'portail' ? 'gate' : open ? 'garage_door_open' : 'garage_door'}
       buttonLabel={gate.sent ? t('gate.sent') : gate.stoppable ? t('gate.stop') : busy ? t('gate.wait') : open ? t('gate.doClose') : t('gate.doOpen')}
       busy={busy}
       onPress={() => pressGate(gate)}
-      second={gate.pedestrian ? { label: t('gate.pedestrian'), icon: 'directions_walk', onPress: () => pressPedestrian(gate) } : undefined}
+      second={gate.pedestrian ? { label: gate.pedestrianOpen ? t('gate.doClose') : t('gate.pedestrian'), icon: 'directions_walk', onPress: () => pressPedestrian(gate) } : undefined}
     />
   )
 }

@@ -37,6 +37,18 @@ describe('the pedestrian opening', () => {
   })
 })
 
+describe('the pedestrian button after a press', () => {
+  const walk = { ...gate, pedestrian: 'script.open_gate_pedestrian' }
+  const command = e('script.open_gate', 'off')
+
+  it('offers to close for openSeconds, then opens again', () => {
+    const at = (after: number) => toGateView(walk, { command, pedestrianPressedAt: now - after, pressedAt: null, now }).pedestrianOpen
+    expect(at(40_000)).toBe(true)
+    expect(at(81_000)).toBe(false)
+    expect(toGateView(walk, { command, pressedAt: null, now }).pedestrianOpen).toBe(false)
+  })
+})
+
 describe('holding a gate open', () => {
   const held = { ...gate, hold: 'switch.open_gate_relay', pedestrianHold: 'switch.walk_relay' }
   const command = e('script.open_gate', 'off')

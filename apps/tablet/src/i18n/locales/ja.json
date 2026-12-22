@@ -154,6 +154,7 @@
   "gate.doClose": "閉める",
   "gate.stop": "停止",
   "gate.pedestrian": "歩行者",
+  "gate.pedestrianOpen": "歩行者用が開いています",
   "gate.hold": "開けたままにする",
   "gate.release": "固定を解除",
   "gate.holdAsk": "開けたままにしますか？",

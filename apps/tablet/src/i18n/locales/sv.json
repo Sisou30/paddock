@@ -154,6 +154,7 @@
   "gate.doClose": "Stäng",
   "gate.stop": "Stoppa",
   "gate.pedestrian": "Gångöppning",
+  "gate.pedestrianOpen": "Gångöppningen är öppen",
   "gate.hold": "Håll öppen",
   "gate.release": "Sluta hålla",
   "gate.holdAsk": "Låta vara öppen?",

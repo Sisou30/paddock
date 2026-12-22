@@ -269,6 +269,7 @@ final class HomeStore {
     func e(_ id: String) -> HAEntity? { entities[id] }
     /// When each gate was last pressed, for a gate with neither a cover nor a sensor.
     private(set) var gatePressed: [String: Date] = [:]
+    private(set) var gateWalked: [String: Date] = [:]
     func isOn(_ id: String) -> Bool { entities[id]?.isOn ?? false }
     func num(_ id: String) -> Double? { entities[id]?.number }
     func avail(_ id: String) -> Bool { entities[id]?.available ?? false }
@@ -431,6 +432,11 @@ final class HomeStore {
         }
     }
 
+    /// Opened on foot less than `openSeconds` ago: nothing else tells.
+    func pedestrianOpen(_ g: HomeConfig.GateSpec, now: Date = .now) -> Bool {
+        gateWalked[g.id].map { now.timeIntervalSince($0) < g.openSeconds } ?? false
+    }
+
     /// Switches a hold on or off (`switch` or `input_boolean`).
     func gateHold(_ id: String, on: Bool) {
         call(id.hasPrefix("input_boolean.") ? "input_boolean" : "switch", on ? "turn_on" : "turn_off", ["entity_id": id])
@@ -439,6 +445,8 @@ final class HomeStore {
     /// The opening for someone on foot: one press of its own command.
     func gatePedestrian(_ g: HomeConfig.GateSpec) {
         guard let id = g.pedestrian, gateState(g).held == nil else { return }
+        // the second press closes: the same pulse, and the button goes back to opening
+        gateWalked[g.id] = pedestrianOpen(g) ? nil : .now
         switch id.split(separator: ".").first.map(String.init) ?? "switch" {
         case "script": call("script", "turn_on", ["entity_id": id])
         case "button": call("button", "press", ["entity_id": id])

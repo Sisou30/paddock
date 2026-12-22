@@ -61,6 +61,8 @@ export interface GateView {
   press: ServiceCall
   /** The press that opens for someone on foot, null without one. */
   pedestrian: ServiceCall | null
+  /** Opened on foot a moment ago (for `openSeconds`, nothing else tells): the button offers to close. */
+  pedestrianOpen: boolean
   /** Held open by its switch, null when it is not. */
   held: GateHold | null
   /** The holds that can be used now, each with the calls that set and lift it. */
@@ -68,6 +70,8 @@ export interface GateView {
 }
 
 export interface GateInputs {
+  /** When the pedestrian opening was last asked (ms). */
+  pedestrianPressedAt?: number | null
   /** The entities of `hold` and `pedestrianHold`. */
   hold?: HassEntity
   pedestrianHold?: HassEntity
@@ -86,7 +90,9 @@ export interface GateInputs {
  * 3. else the time since the last press: open for `openSeconds`, then closed.
  */
 export function toGateView(cfg: GateEntryConfig, input: GateInputs): GateView {
-  const view = baseView(cfg, input)
+  const walked = input.pedestrianPressedAt ?? null
+  const pedestrianOpen = walked !== null && input.now - walked < (cfg.openSeconds ?? DEFAULT_OPEN_SECONDS) * 1000
+  const view = { ...baseView(cfg, input), pedestrianOpen }
   const holds: GateView['holds'] = {}
   let held: GateHold | null = null
   let since: number | null = null
@@ -102,7 +108,7 @@ export function toGateView(cfg: GateEntryConfig, input: GateInputs): GateView {
   return held ? { ...view, holds, held, state: 'open', openSince: since, timed: false, stoppable: false } : { ...view, holds, held }
 }
 
-function baseView(cfg: GateEntryConfig, input: GateInputs): Omit<GateView, 'held' | 'holds'> {
+function baseView(cfg: GateEntryConfig, input: GateInputs): Omit<GateView, 'held' | 'holds' | 'pedestrianOpen'> {
   const base = { name: cfg.name, type: cfg.type, alertAfterMinutes: cfg.alertAfterMinutes, timed: false, stoppable: false, pedestrian: cfg.pedestrian ? gatePress({ ...cfg, command: cfg.pedestrian }, 'closed') : null }
   const press = (state: GateState) => gatePress(cfg, state)
 

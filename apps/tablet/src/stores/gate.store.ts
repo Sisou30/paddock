@@ -12,6 +12,9 @@ const sent = createHold<string>()
 /** When each gate was last pressed (ms): what a gate without a sensor or a cover shows as "open". */
 const pressedAt = create<Record<string, number>>()(() => ({}))
 
+/** When the pedestrian opening was last asked, per gate (ms). */
+const walkedAt = create<Record<string, number>>()(() => ({}))
+
 export type GateTile = GateView & { sent: boolean }
 
 /** Every gate of the home, with its state; `now` comes from the clock so the minutes move. */
@@ -20,11 +23,12 @@ export function useGates(now: number): GateTile[] {
   const ids = entries.flatMap((g) => [g.command, g.sensor, g.hold, g.pedestrianHold])
   const found = useHass(useShallow((s) => ids.map((id) => (id ? s.entities[id] : undefined))))
   const pressed = pressedAt()
+  const walked = walkedAt()
   const holds = sent.useAll()
   // four slots per gate, in the order of `ids` (all but the command possibly undefined)
   return entries.map((cfg, k) => {
     const [command, sensor, hold, pedestrianHold] = found.slice(4 * k, 4 * k + 4)
-    const view = toGateView(cfg, { command, sensor, hold, pedestrianHold, pressedAt: pressed[cfg.name] ?? null, now })
+    const view = toGateView(cfg, { command, sensor, hold, pedestrianHold, pressedAt: pressed[cfg.name] ?? null, pedestrianPressedAt: walked[cfg.name] ?? null, now })
     return { ...view, sent: holds[cfg.name] === view.state }
   })
 }
@@ -55,6 +59,13 @@ export function pressPedestrian(gate: GateTile) {
   const moving = gate.state === 'opening' || gate.state === 'closing'
   if (!gate.pedestrian || !gate.available || gate.held || moving || sent.get(`${gate.name}:pedestrian`) !== undefined) return
   sent.hold(`${gate.name}:pedestrian`, gate.state, 5000)
+  // the second press closes: the same pulse, and the button goes back to opening
+  walkedAt.setState((s) => {
+    const next = { ...s }
+    if (gate.pedestrianOpen) delete next[gate.name]
+    else next[gate.name] = Date.now()
+    return next
+  }, true)
   ha.call(gate.pedestrian)
 }
 

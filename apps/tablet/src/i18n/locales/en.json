@@ -154,6 +154,7 @@
   "gate.doClose": "Close",
   "gate.stop": "Stop",
   "gate.pedestrian": "Pedestrian",
+  "gate.pedestrianOpen": "Open for pedestrians",
   "gate.hold": "Keep open",
   "gate.release": "Let it close",
   "gate.holdAsk": "Keep it open?",

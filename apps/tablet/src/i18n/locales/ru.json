@@ -164,6 +164,7 @@
   "gate.doClose": "Закрыть",
   "gate.stop": "Стоп",
   "gate.pedestrian": "Калитка",
+  "gate.pedestrianOpen": "Открыто для пешеходов",
   "gate.hold": "Держать открытым",
   "gate.release": "Отпустить",
   "gate.holdAsk": "Оставить открытым?",

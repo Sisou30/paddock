@@ -178,7 +178,7 @@ struct GateCard: View {
                         IconCircle(symbol: symbol, size: 46)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(gate.name).font(.m(16, .bold)).foregroundStyle(pal.text)
-                            Text(detail(g, label)).font(.m(13, .medium)).foregroundStyle(pal.text2)
+                            Text(g.held == nil && !open && store.pedestrianOpen(gate, now: context.date) ? "Piéton ouvert" : detail(g, label)).font(.m(13, .medium)).foregroundStyle(pal.text2)
                         }
                         Spacer()
                         Text(label).font(.m(28, .regular)).foregroundStyle(moving && holds.isEmpty ? pal.coralText : pal.text)
@@ -206,7 +206,7 @@ struct GateCard: View {
                             Button { store.gatePedestrian(gate) } label: {
                                 HStack(spacing: 8) {
                                     Image(systemName: "figure.walk")
-                                    Text("Piéton").font(.m(16, .bold))
+                                    Text(store.pedestrianOpen(gate, now: context.date) ? "Fermer" : "Piéton").font(.m(16, .bold))
                                 }
                                 .foregroundStyle(pal.text).frame(maxWidth: .infinity).frame(height: 54)
                                 .background(pal.control, in: Capsule())

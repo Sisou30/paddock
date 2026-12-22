@@ -157,6 +157,7 @@
   "gate.doClose": "Cerrar",
   "gate.stop": "Parar",
   "gate.pedestrian": "Peatonal",
+  "gate.pedestrianOpen": "Abierto para peatones",
   "gate.hold": "Mantener abierto",
   "gate.release": "Dejar de mantener",
   "gate.holdAsk": "¿Dejar abierto?",
