@@ -435,7 +435,8 @@ struct NotifiedEventView: View {
     @State private var waiting = true
 
     var body: some View {
-        Group {
+        // a ZStack, not a Group: the search belongs to the sheet, not to whichever of the two is shown
+        ZStack {
             if let event {
                 EventPlayer(event: event, waiting: waiting)
             } else {
@@ -466,10 +467,9 @@ struct NotifiedEventView: View {
         guard !Task.isCancelled else { return }
         waiting = false
         if event == nil {
-            let camera = request.camera
+            let camera = request.camera, store = store
             dismiss()
-            try? await Task.sleep(for: .milliseconds(450))
-            store.liveCamera = camera
+            Task { try? await Task.sleep(for: .milliseconds(450)); store.liveCamera = camera }
         }
     }
 }

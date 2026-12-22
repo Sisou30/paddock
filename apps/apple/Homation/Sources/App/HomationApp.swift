@@ -26,8 +26,11 @@ struct HomationApp: App {
                         guard !HomeConfig.eventsRoot.isEmpty else { AppDelegate.openCamera?(cam); return }
                         UserDefaults.standard.set(Screen.cameras.rawValue, forKey: "screen")
                         UserDefaults.standard.set("events", forKey: "camTab")
+                        let request = EventRequest(camera: cam, sent: sent)
+                        guard store.liveCamera != nil else { store.eventRequest = request; return }
+                        // a live view is up: it goes first, a sheet asked at the same moment would be lost
                         store.liveCamera = nil
-                        store.eventRequest = EventRequest(camera: cam, sent: sent)
+                        Task { @MainActor in try? await Task.sleep(for: .milliseconds(450)); store.eventRequest = request }
                     }
                     AppDelegate.flushPending()
                     if let t = UserDefaults.standard.string(forKey: "push.token") { Task { await AppDelegate.register(t) } }
