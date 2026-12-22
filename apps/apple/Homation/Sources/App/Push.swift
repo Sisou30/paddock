@@ -6,7 +6,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     /// caméra à ouvrir quand on touche une notification (lue par RootView)
     static var openCamera: ((String) -> Void)?
     private static var pendingCamera: String?
-    /// Orientations allowed right now: upright everywhere, except in the live camera (CameraLiveView widens it).
+    /// Orientations allowed right now: upright everywhere, except in the live camera and a recorded event, which widen it.
     static var orientations: UIInterfaceOrientationMask = .portrait
 
     func application(_ app: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask { Self.orientations }

@@ -308,27 +308,51 @@ struct SnapshotLoop: View {
 struct EventPlayer: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
+    @Environment(\.dismiss) private var dismiss
     let event: CamEvent
     @State private var player: AVPlayer?
     @State private var image: URL?
 
+    private var title: String { "\(event.kindLabel) · \(event.cameraName)" }
+
+    /// Upright: the sheet. Sideways: the picture or the video takes the whole screen.
     var body: some View {
-        VStack(spacing: 0) {
-            SheetHeader(title: "\(event.kindLabel) · \(event.cameraName)",
-                        sub: event.date.formatted(.dateTime.weekday(.wide).day().month().hour().minute().locale(Fmt.fr)).capitalizedFirst)
-            ZStack {
-                RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.black)
-                if let player { VideoPlayer(player: player) }
-                else if let image { RemoteImage(url: image, contentMode: .fit) }
-                else { ProgressView().tint(pal.text2) }
+        GeometryReader { geo in
+            let wide = geo.size.width > geo.size.height
+            VStack(spacing: 0) {
+                if !wide {
+                    SheetHeader(title: title,
+                                sub: event.date.formatted(.dateTime.weekday(.wide).day().month().hour().minute().locale(Fmt.fr)).capitalizedFirst)
+                }
+                // the same view in both layouts: turning the phone does not restart the video
+                ZStack {
+                    RoundedRectangle(cornerRadius: wide ? 0 : 24, style: .continuous).fill(Color.black)
+                    if let player { VideoPlayer(player: player) }
+                    else if let image { RemoteImage(url: image, contentMode: .fit) }
+                    else { ProgressView().tint(pal.text2) }
+                }
+                .aspectRatio(wide ? nil : 16 / 10, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: wide ? 0 : 24, style: .continuous))
+                .padding(wide ? 0 : 16)
+                if !wide {
+                    if event.video == nil {
+                        Text("Pas de vidéo enregistrée pour cette détection").font(.m(13, .medium)).foregroundStyle(pal.text2)
+                    }
+                    Spacer()
+                }
             }
-            .aspectRatio(16 / 10, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .padding(16)
-            if event.video == nil {
-                Text("Pas de vidéo enregistrée pour cette détection").font(.m(13, .medium)).foregroundStyle(pal.text2)
+            .background { if wide { Color.black.ignoresSafeArea() } }
+            .overlay(alignment: .topTrailing) {
+                if wide {
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
+                            .frame(width: 44, height: 44).background(.black.opacity(0.55), in: Circle())
+                    }
+                    .buttonStyle(PressStyle()).padding(12).accessibilityLabel("Fermer")
+                    // below the video's own controls, which sit in the top corners
+                    .padding(.top, player == nil ? 0 : 52)
+                }
             }
-            Spacer()
         }
         .task {
             if let i = event.image { image = await store.resolveMedia(i) }
@@ -337,6 +361,7 @@ struct EventPlayer: View {
                 let p = AVPlayer(url: u); player = p; p.play()
             }
         }
-        .onDisappear { player?.pause() }
+        .onAppear { AppDelegate.allowRotation(true) }
+        .onDisappear { player?.pause(); AppDelegate.allowRotation(false) }
     }
 }
