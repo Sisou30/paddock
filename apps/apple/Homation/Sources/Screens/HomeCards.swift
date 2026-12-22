@@ -169,14 +169,26 @@ struct GateCard: View {
                         Spacer()
                         Text(label).font(.m(28, .regular)).foregroundStyle(moving ? pal.coralText : pal.text)
                     }
-                    Button { store.gatePress(gate) } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: symbol)
-                            Text(g.stoppable ? "Arrêter" : busy ? "Patientez…" : open ? "Fermer" : "Ouvrir").font(.m(16, .bold))
+                    HStack(spacing: 8) {
+                        Button { store.gatePress(gate) } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: symbol)
+                                Text(g.stoppable ? "Arrêter" : busy ? "Patientez…" : open ? "Fermer" : "Ouvrir").font(.m(16, .bold))
+                            }
+                            .foregroundStyle(pal.text).frame(maxWidth: .infinity).frame(height: 54)
+                            .background(pal.control, in: Capsule())
+                        }.buttonStyle(PressStyle(scale: 0.98)).disabled(busy || !g.available)
+                        if gate.pedestrian != nil {
+                            Button { store.gatePedestrian(gate) } label: {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "figure.walk")
+                                    Text("Piéton").font(.m(16, .bold))
+                                }
+                                .foregroundStyle(pal.text).frame(maxWidth: .infinity).frame(height: 54)
+                                .background(pal.control, in: Capsule())
+                            }.buttonStyle(PressStyle(scale: 0.98)).disabled(moving || !g.available)
                         }
-                        .foregroundStyle(pal.text).frame(maxWidth: .infinity).frame(height: 54)
-                        .background(pal.control, in: Capsule())
-                    }.buttonStyle(PressStyle(scale: 0.98)).disabled(busy || !g.available)
+                    }
                 }
             }
         }

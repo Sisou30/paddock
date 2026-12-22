@@ -53,6 +53,8 @@ export interface GateView {
   stoppable: boolean
   /** The service a press sends: it opens the gate, or closes it when it is open. */
   press: ServiceCall
+  /** The press that opens for someone on foot, null without one. */
+  pedestrian: ServiceCall | null
 }
 
 export interface GateInputs {
@@ -71,7 +73,7 @@ export interface GateInputs {
  * 3. else the time since the last press: open for `openSeconds`, then closed.
  */
 export function toGateView(cfg: GateEntryConfig, input: GateInputs): GateView {
-  const base = { name: cfg.name, type: cfg.type, alertAfterMinutes: cfg.alertAfterMinutes, timed: false, stoppable: false }
+  const base = { name: cfg.name, type: cfg.type, alertAfterMinutes: cfg.alertAfterMinutes, timed: false, stoppable: false, pedestrian: cfg.pedestrian ? gatePress({ ...cfg, command: cfg.pedestrian }, 'closed') : null }
   const press = (state: GateState) => gatePress(cfg, state)
 
   if (cfg.command.startsWith('cover.')) {

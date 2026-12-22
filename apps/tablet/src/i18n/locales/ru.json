@@ -163,6 +163,7 @@
   "gate.doOpen": "Открыть",
   "gate.doClose": "Закрыть",
   "gate.stop": "Стоп",
+  "gate.pedestrian": "Калитка",
   "quick.allOff": "Выключить всё",
   "quick.devicesOn": {
     "one": "{n} устройство включено",

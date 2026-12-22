@@ -153,6 +153,7 @@
   "gate.doOpen": "Open",
   "gate.doClose": "Close",
   "gate.stop": "Stop",
+  "gate.pedestrian": "Pedestrian",
   "quick.allOff": "Turn everything off",
   "quick.devicesOn": {
     "one": "{n} device on",

@@ -153,6 +153,7 @@
   "gate.doOpen": "Öppna",
   "gate.doClose": "Stäng",
   "gate.stop": "Stoppa",
+  "gate.pedestrian": "Gångöppning",
   "quick.allOff": "Stäng av allt",
   "quick.devicesOn": {
     "one": "{n} enhet på",

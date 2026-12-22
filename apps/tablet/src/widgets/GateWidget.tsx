@@ -2,7 +2,7 @@ import { GateCard } from '@paddock/ui'
 import { config } from '../config'
 import { t } from '../i18n'
 import { useClock } from '../stores/clock.store'
-import { pressGate, useGates, type GateTile } from '../stores/gate.store'
+import { pressGate, pressPedestrian, useGates, type GateTile } from '../stores/gate.store'
 
 /** The home page shows two gates at most; the others only raise alerts. */
 export const HOME_GATES = 2
@@ -22,6 +22,7 @@ function GateTileCard({ gate }: { gate: GateTile }) {
       buttonLabel={gate.sent ? t('gate.sent') : gate.stoppable ? t('gate.stop') : busy ? t('gate.wait') : open ? t('gate.doClose') : t('gate.doOpen')}
       busy={busy}
       onPress={() => pressGate(gate)}
+      second={gate.pedestrian ? { label: t('gate.pedestrian'), icon: 'directions_walk', onPress: () => pressPedestrian(gate) } : undefined}
     />
   )
 }

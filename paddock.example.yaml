@@ -35,6 +35,7 @@ home:
     - name: Gate
       type: portail
       command: script.open_gate
+      pedestrian: script.open_gate_pedestrian
       sensor: binary_sensor.gate_contact
       alertAfterMinutes: 2
   cinema:

@@ -91,6 +91,8 @@ export interface GateEntryConfig {
    * A cover also tells whether it is open; the others need a `sensor`, or Paddock shows "open" for `openSeconds`.
    */
   command: string
+  /** A gate that can open for someone on foot: a switch, a script or a button. Adds a second button to the tile. */
+  pedestrian?: string
   /** Optional open/closed sensor (on = open), e.g. a contact sensor on the door. */
   sensor?: string
   /** Without a sensor and for a non-cover: how long the tile says "open" after a press (seconds, default 60). */

@@ -168,6 +168,7 @@
   "gate.doOpen": "Otwórz",
   "gate.doClose": "Zamknij",
   "gate.stop": "Stop",
+  "gate.pedestrian": "Furtka",
   "quick.allOff": "Wyłącz wszystko",
   "quick.devicesOn": {
     "one": "{n} urządzenie włączone",

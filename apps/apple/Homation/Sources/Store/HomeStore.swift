@@ -424,6 +424,16 @@ final class HomeStore {
         }
     }
 
+    /// The opening for someone on foot: one press of its own command.
+    func gatePedestrian(_ g: HomeConfig.GateSpec) {
+        guard let id = g.pedestrian else { return }
+        switch id.split(separator: ".").first.map(String.init) ?? "switch" {
+        case "script": call("script", "turn_on", ["entity_id": id])
+        case "button": call("button", "press", ["entity_id": id])
+        default: call("switch", "turn_on", ["entity_id": id])
+        }
+    }
+
     func vacuum(_ cmd: String, _ id: String = HomeConfig.vacuum) { call("vacuum", cmd, ["entity_id": id]) }
     /// ROMO S : règle d'abord le mode s'il change, puis lance (toute la maison ou les pièces)
     func startHouseVacuum(mode option: String?, rooms: [String]) {

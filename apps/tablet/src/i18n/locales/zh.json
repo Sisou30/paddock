@@ -153,6 +153,7 @@
   "gate.doOpen": "打开",
   "gate.doClose": "关闭",
   "gate.stop": "停止",
+  "gate.pedestrian": "行人",
   "quick.allOff": "全部关闭",
   "quick.devicesOn": "{n} 个设备开着",
   "quick.nothingOn": "全部已关闭",

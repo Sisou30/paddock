@@ -27,7 +27,7 @@ export const config: PaddockConfig = {
     // (on = open), or the tile says "open" for `openSeconds` after a press.
     gates: [
       { name: 'Garage door', type: 'garage', command: 'cover.garage_door', alertAfterMinutes: 10 },
-      { name: 'Gate', type: 'portail', command: 'script.open_gate', sensor: 'binary_sensor.gate_contact', alertAfterMinutes: 2 },
+      { name: 'Gate', type: 'portail', command: 'script.open_gate', pedestrian: 'script.open_gate_pedestrian', sensor: 'binary_sensor.gate_contact', alertAfterMinutes: 2 },
     ],
     cinema: {
       toggle: 'input_boolean.cinema_mode',

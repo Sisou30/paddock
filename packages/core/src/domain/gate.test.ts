@@ -25,6 +25,18 @@ describe('gateEntries', () => {
   })
 })
 
+describe('the pedestrian opening', () => {
+  it('is the press of its own command, whatever the gate does', () => {
+    const view = toGateView({ ...gate, pedestrian: 'script.open_gate_pedestrian' }, { command: e('script.open_gate', 'off'), pressedAt: null, now })
+    expect(view.pedestrian).toEqual({ domain: 'script', service: 'turn_on', target: 'script.open_gate_pedestrian' })
+    expect(view.press.target).toBe('script.open_gate')
+  })
+
+  it('is absent when the gate names none', () => {
+    expect(toGateView(gate, { command: e('script.open_gate', 'off'), pressedAt: null, now }).pedestrian).toBeNull()
+  })
+})
+
 describe('toGateView: where the state comes from', () => {
   it('a cover gives its own state', () => {
     const view = toGateView({ ...garage, command: 'cover.garage' }, { command: e('cover.garage', 'opening'), pressedAt: null, now })

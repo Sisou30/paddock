@@ -73,6 +73,7 @@ const SHAPE: Shape = {
           name: str,
           type: choice('garage', 'portail'),
           command: ent('cover', 'switch', 'script', 'button'),
+          pedestrian: opt(ent('switch', 'script', 'button')),
           sensor: opt(ent('binary_sensor')),
           openSeconds: opt(num),
           travelSeconds: opt(num),

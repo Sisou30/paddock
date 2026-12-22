@@ -156,6 +156,7 @@
   "gate.doOpen": "Abrir",
   "gate.doClose": "Cerrar",
   "gate.stop": "Parar",
+  "gate.pedestrian": "Peatonal",
   "quick.allOff": "Apagar todo",
   "quick.devicesOn": {
     "one": "{n} aparato encendido",
