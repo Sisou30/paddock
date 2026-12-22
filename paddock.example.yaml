@@ -37,6 +37,7 @@ home:
       command: script.open_gate
       pedestrian: script.open_gate_pedestrian
       pedestrianSeconds: 30
+      closesByItself: true
       pedestrianSensor: binary_sensor.gate_pedestrian_contact
       hold: switch.gate_hold
       pedestrianHold: switch.gate_pedestrian_hold

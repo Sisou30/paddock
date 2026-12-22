@@ -63,6 +63,10 @@ export interface GateView {
   pedestrian: ServiceCall | null
   /** Opened on foot a moment ago (for `openSeconds`, nothing else tells): the button rests meanwhile. */
   pedestrianOpen: boolean
+  /** Nothing to do with the main button now: open on foot, or open and closing by itself. */
+  resting: boolean
+  /** The same for the pedestrian button, which also rests whenever the whole gate is not closed. */
+  pedestrianResting: boolean
   /** Held open by its switch, null when it is not. */
   held: GateHold | null
   /** The holds that can be used now, each with the calls that set and lift it. */
@@ -107,7 +111,9 @@ export function toGateView(cfg: GateEntryConfig, input: GateInputs): GateView {
       since = Date.parse(entity!.last_changed)
     }
   }
-  return held ? { ...view, holds, held, state: 'open', openSince: since, timed: false, stoppable: false } : { ...view, holds, held }
+  if (held) return { ...view, holds, held, state: 'open', openSince: since, timed: false, stoppable: false, resting: true, pedestrianResting: true }
+  const resting = pedestrianOpen || (!!cfg.closesByItself && view.state !== 'closed')
+  return { ...view, holds, held, resting, pedestrianResting: resting || view.state !== 'closed' }
 }
 
 /** When Home Assistant last saw the pedestrian command used (ms), from any device; null when it cannot say. */
@@ -128,7 +134,7 @@ function isPedestrianOpen(cfg: GateEntryConfig, input: GateInputs): boolean {
   return asked.length > 0 && input.now - Math.max(...asked) < (cfg.pedestrianSeconds ?? cfg.openSeconds ?? DEFAULT_OPEN_SECONDS) * 1000
 }
 
-function baseView(cfg: GateEntryConfig, input: GateInputs): Omit<GateView, 'held' | 'holds' | 'pedestrianOpen'> {
+function baseView(cfg: GateEntryConfig, input: GateInputs): Omit<GateView, 'held' | 'holds' | 'pedestrianOpen' | 'resting' | 'pedestrianResting'> {
   const base = { name: cfg.name, type: cfg.type, alertAfterMinutes: cfg.alertAfterMinutes, timed: false, stoppable: false, pedestrian: cfg.pedestrian ? gatePress({ ...cfg, command: cfg.pedestrian }, 'closed') : null }
   const press = (state: GateState) => gatePress(cfg, state)
 

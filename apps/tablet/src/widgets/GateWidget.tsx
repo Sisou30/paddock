@@ -11,7 +11,7 @@ function GateTileCard({ gate }: { gate: GateTile }) {
   const open = gate.state === 'open'
   const moving = gate.state === 'opening' || gate.state === 'closing'
   const minutes = open && gate.openSince ? Math.max(0, Math.floor((Date.now() - gate.openSince) / 60000)) : 0
-  const busy = gate.sent || (moving && !gate.stoppable) || (gate.timed && open)
+  const busy = gate.sent || (gate.resting && !gate.held) || (moving && !gate.stoppable) || (gate.timed && open)
   const choices = [
     ...(gate.holds.full ? [{ label: t('gate.holdFull'), icon: 'gate', onPress: () => holdGate(gate, 'full') }] : []),
     ...(gate.holds.pedestrian ? [{ label: t('gate.holdPedestrian'), icon: 'directions_walk', onPress: () => holdGate(gate, 'pedestrian') }] : []),
@@ -21,7 +21,7 @@ function GateTileCard({ gate }: { gate: GateTile }) {
     : undefined
   return (
     <GateCard
-      locked={!!gate.held}
+      locked={!!gate.held || gate.resting}
       lock={lock}
       name={gate.name}
       status={!gate.available ? t('gate.offline') : t(`gate.${gate.state}`)}
@@ -31,7 +31,7 @@ function GateTileCard({ gate }: { gate: GateTile }) {
       buttonLabel={gate.sent ? t('gate.sent') : gate.stoppable ? t('gate.stop') : busy ? t('gate.wait') : open ? t('gate.doClose') : t('gate.doOpen')}
       busy={busy}
       onPress={() => pressGate(gate)}
-      second={gate.pedestrian ? { label: gate.pedestrianOpen ? t('gate.wait') : t('gate.pedestrian'), disabled: gate.pedestrianOpen, icon: 'directions_walk', onPress: () => pressPedestrian(gate) } : undefined}
+      second={gate.pedestrian ? { label: gate.pedestrianOpen || (gate.resting && !gate.held) ? t('gate.wait') : t('gate.pedestrian'), disabled: gate.pedestrianResting, icon: 'directions_walk', onPress: () => pressPedestrian(gate) } : undefined}
     />
   )
 }

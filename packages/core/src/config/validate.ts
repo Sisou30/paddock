@@ -79,6 +79,7 @@ const SHAPE: Shape = {
           hold: opt(ent('switch', 'input_boolean')),
           pedestrianHold: opt(ent('switch', 'input_boolean')),
           sensor: opt(ent('binary_sensor')),
+          closesByItself: opt(bool),
           openSeconds: opt(num),
           travelSeconds: opt(num),
           alertAfterMinutes: num,

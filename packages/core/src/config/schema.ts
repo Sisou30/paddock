@@ -101,6 +101,8 @@ export interface GateEntryConfig {
   hold?: string
   /** The same for the pedestrian opening. */
   pedestrianHold?: string
+  /** It closes by itself a while after opening: its buttons rest until it is closed again. */
+  closesByItself?: boolean
   /** Optional open/closed sensor (on = open), e.g. a contact sensor on the door. */
   sensor?: string
   /** Without a sensor and for a non-cover: how long the tile says "open" after a press (seconds, default 60). */

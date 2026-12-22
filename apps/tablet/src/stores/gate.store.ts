@@ -37,7 +37,7 @@ export function pressGate(gate: GateTile) {
   const moving = gate.state === 'opening' || gate.state === 'closing'
   // a one-button door that moves takes the press as a stop
   // a press on a held gate would lift the hold without saying so
-  if (gate.held || gate.sent || (moving && !gate.stoppable) || !gate.available) return
+  if (gate.resting || gate.sent || (moving && !gate.stoppable) || !gate.available) return
   // a timed gate is busy until its window ends
   if (gate.timed && gate.state === 'open') return
   sent.hold(gate.name, gate.state, 12000)
@@ -56,8 +56,7 @@ export function pressGate(gate: GateTile) {
 
 /** One pulse on the pedestrian command; held a moment, so that a double tap does not stop the gate it started. */
 export function pressPedestrian(gate: GateTile) {
-  const moving = gate.state === 'opening' || gate.state === 'closing'
-  if (!gate.pedestrian || !gate.available || gate.held || gate.pedestrianOpen || moving || sent.get(`${gate.name}:pedestrian`) !== undefined) return
+  if (!gate.pedestrian || !gate.available || gate.pedestrianResting || sent.get(`${gate.name}:pedestrian`) !== undefined) return
   sent.hold(`${gate.name}:pedestrian`, gate.state, 5000)
   walkedAt.setState({ [gate.name]: Date.now() })
   ha.call(gate.pedestrian)

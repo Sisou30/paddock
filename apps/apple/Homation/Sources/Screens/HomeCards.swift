@@ -168,7 +168,8 @@ struct GateCard: View {
             let g = store.gateState(gate, now: context.date)
             let open = g.state == "open"
             let moving = g.state == "opening" || g.state == "closing"
-            let busy = (moving && !g.stoppable) || (!gate.isCover && gate.sensor == nil && open)
+            let resting = g.held == nil && store.gateResting(gate, now: context.date)
+            let busy = resting || (moving && !g.stoppable) || (!gate.isCover && gate.sensor == nil && open)
             let label = !g.available ? "Hors ligne" : ["open": "Ouvert", "closed": "Fermé", "opening": "Ouverture…", "closing": "Fermeture…"][g.state] ?? g.state
             let symbol = gate.type == "portail" ? (open ? "door.sliding.right.hand.open" : "door.sliding.right.hand.closed") : (open ? "door.garage.open" : "door.garage.closed")
             // on a gate with a padlock, the coloured card means "held": open for a passage looks as usual
@@ -206,11 +207,11 @@ struct GateCard: View {
                             Button { store.gatePedestrian(gate) } label: {
                                 HStack(spacing: 8) {
                                     Image(systemName: "figure.walk")
-                                    Text(store.pedestrianOpen(gate, now: context.date) ? "Patientez…" : "Piéton").font(.m(16, .bold))
+                                    Text(store.pedestrianOpen(gate, now: context.date) || resting ? "Patientez…" : "Piéton").font(.m(16, .bold))
                                 }
                                 .foregroundStyle(pal.text).frame(maxWidth: .infinity).frame(height: 54)
                                 .background(pal.control, in: Capsule())
-                            }.buttonStyle(PressStyle(scale: 0.98)).disabled(moving || !g.available || g.held != nil || store.pedestrianOpen(gate, now: context.date))
+                            }.buttonStyle(PressStyle(scale: 0.98)).disabled(resting || g.state != "closed" || !g.available || g.held != nil)
                         }
                     }
                 }

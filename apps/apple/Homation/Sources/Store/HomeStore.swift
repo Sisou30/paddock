@@ -414,7 +414,7 @@ final class HomeStore {
     func gatePress(_ g: HomeConfig.GateSpec) {
         let st = gateState(g)
         // a press on a held gate would lift the hold without saying so
-        if st.held != nil { return }
+        if st.held != nil || gateResting(g) { return }
         // moving: a press stops it (a one-button door), otherwise nothing to do
         if st.state == "opening" || st.state == "closing" {
             guard st.stoppable else { return }
@@ -447,6 +447,11 @@ final class HomeStore {
         return now.timeIntervalSince(last) < (g.pedestrianSeconds ?? g.openSeconds)
     }
 
+    /// Nothing to do with the gate now: open on foot, or open and closing by itself. Same rule as `gate.ts`.
+    func gateResting(_ g: HomeConfig.GateSpec, now: Date = .now) -> Bool {
+        pedestrianOpen(g, now: now) || (g.closesByItself && gateState(g, now: now).state != "closed")
+    }
+
     /// Switches a hold on or off (`switch` or `input_boolean`).
     func gateHold(_ id: String, on: Bool) {
         call(id.hasPrefix("input_boolean.") ? "input_boolean" : "switch", on ? "turn_on" : "turn_off", ["entity_id": id])
@@ -454,7 +459,7 @@ final class HomeStore {
 
     /// The opening for someone on foot: one press of its own command.
     func gatePedestrian(_ g: HomeConfig.GateSpec) {
-        guard let id = g.pedestrian, gateState(g).held == nil else { return }
+        guard let id = g.pedestrian, gateState(g).held == nil, gateState(g).state == "closed" else { return }
         guard !pedestrianOpen(g) else { return }
         gateWalked[g.id] = .now
         switch id.split(separator: ".").first.map(String.init) ?? "switch" {

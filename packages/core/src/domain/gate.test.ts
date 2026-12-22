@@ -79,6 +79,25 @@ describe('the pedestrian opening seen from every device', () => {
   })
 })
 
+describe('when the buttons of a gate rest', () => {
+  const cover = { ...gate, command: 'cover.gate', pedestrian: 'script.walk' }
+  const view = (cfg: object, state: string, extra: object = {}) =>
+    toGateView({ ...cover, ...cfg }, { command: e('cover.gate', state), pressedAt: null, now, ...extra })
+
+  it('both rest while a gate that closes by itself is not closed', () => {
+    for (const state of ['open', 'opening', 'closing']) expect(view({ closesByItself: true }, state)).toMatchObject({ resting: true, pedestrianResting: true })
+    expect(view({ closesByItself: true }, 'closed')).toMatchObject({ resting: false, pedestrianResting: false })
+  })
+
+  it('a door closed by hand keeps its button when open, but none opens it on foot then', () => {
+    expect(view({}, 'open')).toMatchObject({ resting: false, pedestrianResting: true })
+  })
+
+  it('both rest while it is open on foot', () => {
+    expect(view({}, 'closed', { pedestrianPressedAt: now - 10_000 })).toMatchObject({ resting: true, pedestrianResting: true })
+  })
+})
+
 describe('holding a gate open', () => {
   const held = { ...gate, hold: 'switch.open_gate_relay', pedestrianHold: 'switch.walk_relay' }
   const command = e('script.open_gate', 'off')

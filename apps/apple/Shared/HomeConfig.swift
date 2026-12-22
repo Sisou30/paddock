@@ -59,6 +59,7 @@ enum HomeConfig {
         var pedestrian: String? = nil
         var pedestrianSeconds: Double? = nil
         var pedestrianSensor: String? = nil
+        var closesByItself = false
         /// switches that keep the gate, or its pedestrian opening, open while they are on
         var hold: String? = nil
         var pedestrianHold: String? = nil
@@ -236,7 +237,7 @@ enum HomeConfig {
         cinema = cine?.toggle ?? ""
         media = cine?.player?.media ?? ""; remote = cine?.player?.remote ?? ""
         if let entries = c.home.gates, !entries.isEmpty {
-            gates = entries.map { GateSpec(name: $0.name, type: $0.type, command: $0.command, sensor: $0.sensor, openSeconds: $0.openSeconds ?? 60, travelSeconds: $0.travelSeconds, alertAfter: $0.alertAfterMinutes, pedestrian: $0.pedestrian, pedestrianSeconds: $0.pedestrianSeconds, pedestrianSensor: $0.pedestrianSensor, hold: $0.hold, pedestrianHold: $0.pedestrianHold) }
+            gates = entries.map { GateSpec(name: $0.name, type: $0.type, command: $0.command, sensor: $0.sensor, openSeconds: $0.openSeconds ?? 60, travelSeconds: $0.travelSeconds, alertAfter: $0.alertAfterMinutes, pedestrian: $0.pedestrian, pedestrianSeconds: $0.pedestrianSeconds, pedestrianSensor: $0.pedestrianSensor, closesByItself: $0.closesByItself ?? false, hold: $0.hold, pedestrianHold: $0.pedestrianHold) }
         } else if let g = c.home.gate {
             gates = [GateSpec(name: g.name, type: "garage", command: g.entity, sensor: nil, openSeconds: 60, travelSeconds: nil, alertAfter: g.alertAfterMinutes ?? 10)]
         } else {
