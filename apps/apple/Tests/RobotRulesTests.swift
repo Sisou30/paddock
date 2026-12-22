@@ -15,6 +15,21 @@ final class RobotRulesTests: XCTestCase {
         XCTAssertEqual(RobotRules.levelLabel("Deep", [:]), "Deep")
     }
 
+    func testTheStartButtonSaysWhatItWillDo() {
+        XCTAssertEqual(RobotRules.startTitle(selected: 0, zone: nil, paused: false, hasRooms: true), "Nettoyer toute la maison")
+        XCTAssertEqual(RobotRules.startTitle(selected: 0, zone: nil, paused: false, hasRooms: false), "Démarrer")
+        XCTAssertEqual(RobotRules.startTitle(selected: 0, zone: nil, paused: true, hasRooms: true), "Reprendre")
+        XCTAssertEqual(RobotRules.startTitle(selected: 3, zone: "Chambres", paused: false, hasRooms: true), "Nettoyer chambres")
+        XCTAssertEqual(RobotRules.startTitle(selected: 1, zone: nil, paused: false, hasRooms: true), "Nettoyer 1 pièce")
+        XCTAssertEqual(RobotRules.startTitle(selected: 2, zone: nil, paused: true, hasRooms: true), "Nettoyer 2 pièces")
+    }
+
+    func testARobotThatCannotPauseIsStopped() {
+        XCTAssertEqual(RobotRules.canPause(supportedFeatures: 30524), true)
+        XCTAssertEqual(RobotRules.canPause(supportedFeatures: 8), false)
+        XCTAssertEqual(RobotRules.canPause(supportedFeatures: nil), false)
+    }
+
     func testAReadingKeepsItsUnitAndSaysNothingWhenUnknown() {
         XCTAssertEqual(RobotRules.reading("76.6", unit: "m²"), "76.6 m²")
         XCTAssertEqual(RobotRules.reading("Salon", unit: nil), "Salon")

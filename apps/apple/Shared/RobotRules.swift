@@ -14,6 +14,15 @@ enum RobotRules {
         return labels[id] ?? known[key] ?? id
     }
 
+    static func startTitle(selected: Int, zone: String?, paused: Bool, hasRooms: Bool) -> String {
+        if let zone { return "Nettoyer \(zone.lowercased())" }
+        if selected > 0 { return "Nettoyer \(selected) pièce\(selected > 1 ? "s" : "")" }
+        if paused { return "Reprendre" }
+        return hasRooms ? "Nettoyer toute la maison" : "Démarrer"
+    }
+
+    static func canPause(supportedFeatures: Int?) -> Bool { (supportedFeatures ?? 0) & 4 != 0 }
+
     /// A reading with its unit; nil when the sensor says nothing useful.
     static func reading(_ state: String?, unit: String?) -> String? {
         guard let state, !["unknown", "unavailable", "", "none"].contains(state) else { return nil }

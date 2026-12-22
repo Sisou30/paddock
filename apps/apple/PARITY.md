@@ -34,3 +34,5 @@ a field it does not show must not be lost.
 - Mini player on Home.
 - Cleaning: a robot without a `modes` grid shows its kinds, fan speeds, readings and alerts on the iPhone, as on the
   tablet; the Mac and Apple TV apps do not yet.
+- Cleaning with several robots: the iPhone shows two, the second driven simply (no kinds, fan speeds or readings); the
+  tablet shows them all in full.

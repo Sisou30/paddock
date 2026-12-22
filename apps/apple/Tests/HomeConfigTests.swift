@@ -56,6 +56,14 @@ final class HomeConfigTests: XCTestCase {
         XCTAssertEqual(HomeConfig.people.map(\.name), ["Alex", "Sam"])
     }
 
+    @MainActor
+    func testAHomeWithOneRobotHasNoSecondCard() throws {
+        HomeConfig.apply(try PaddockConfig.decode(Data(#"{"cleaning":{"robots":[{"entity":"vacuum.only","name":"Only"}]}}"#.utf8)))
+        XCTAssertEqual(HomeConfig.vacuumHouse, "vacuum.only")
+        XCTAssertEqual(HomeConfig.vacuumHouseName, "Only")
+        XCTAssertEqual(HomeConfig.vacuum, "")
+    }
+
     /// A setting of the wrong shape: the app says where it is in paddock.yaml, and keeps the home it had.
     @MainActor
     func testAWrongSettingSaysWhereItIs() throws {

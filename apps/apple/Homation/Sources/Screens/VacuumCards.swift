@@ -78,7 +78,7 @@ struct HouseVacuumCard: View {
                         IconCircle(symbol: "fan.fill", size: 50, bg: busy ? pal.accent : pal.control, fg: busy ? pal.onAccent : pal.text)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(HomeConfig.vacuumHouseName).font(.m(13, .medium)).foregroundStyle(pal.text2)
-                            Text(VacuumText.state(s)).font(.m(20, .bold)).foregroundStyle(s == "error" ? pal.coralText : pal.text)
+                            Text(s == "docked" && (battery(v) ?? 100) < 100 ? "En charge" : VacuumText.state(s)).font(.m(20, .bold)).foregroundStyle(s == "error" ? pal.coralText : pal.text)
                             if let err, err != "no_error", err != "unknown", err != "unavailable" {
                                 Text(err.replacingOccurrences(of: "_", with: " ").capitalizedFirst).font(.m(12, .semibold)).foregroundStyle(pal.coralText)
                             }
@@ -94,7 +94,7 @@ struct HouseVacuumCard: View {
                             }
                         }
                     }
-                    if !grid { readings(v, busy: busy) }
+                    if !grid { readings(v) }
                     if !grid { pickers(v, busy: busy) }
                     // mode de nettoyage : quoi, puis intensité
                     if grid, let mode, mode.available, let choice {
@@ -109,45 +109,54 @@ struct HouseVacuumCard: View {
                             }
                         }
                     }
-                    // pièces, regroupées en zones
-                    HStack {
-                        Text(rooms.isEmpty ? "Toucher une zone pour la choisir" : Fmt.plural(rooms.count, "pièce choisie", "pièces choisies"))
-                            .font(.m(13, .bold)).foregroundStyle(pal.text2).lineLimit(1).minimumScaleFactor(0.85)
-                        Spacer()
-                        if !rooms.isEmpty {
-                            SmallButton(title: "Effacer", active: false) { rooms = [] }
+                    // pièces, regroupées en zones ; sans zones, une à une ; sans pièces, rien
+                    if !HomeConfig.vacuumZones.isEmpty {
+                        HStack {
+                            Text(rooms.isEmpty ? "Toucher une zone pour la choisir" : Fmt.plural(rooms.count, "pièce choisie", "pièces choisies"))
+                                .font(.m(13, .bold)).foregroundStyle(pal.text2).lineLimit(1).minimumScaleFactor(0.85)
+                            Spacer()
+                            if !rooms.isEmpty {
+                                SmallButton(title: "Effacer", active: false) { rooms = [] }
+                            }
+                            SmallButton(title: "Détail", symbol: detail ? "chevron.up" : "chevron.down", active: detail) {
+                                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { detail.toggle() }
+                            }
                         }
-                        SmallButton(title: "Détail", symbol: detail ? "chevron.up" : "chevron.down", active: detail) {
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { detail.toggle() }
-                        }
-                    }
-                    if detail {
-                        VStack(alignment: .leading, spacing: 12) {
-                            ForEach(HomeConfig.vacuumZones, id: \.id) { z in
-                                VStack(alignment: .leading, spacing: 6) {
-                                    ZoneButton(zone: z, rooms: rooms, compact: true) { toggleZone(z.rooms) }
-                                    FlowLayout(spacing: 6) {
-                                        ForEach(z.rooms, id: \.self) { area in
-                                            let on = rooms.contains(area)
-                                            Button { if on { rooms.remove(area) } else { rooms.insert(area) } } label: {
-                                                Text(roomName(area)).font(.m(13, .bold)).foregroundStyle(on ? pal.onAccent : pal.text)
-                                                    .padding(.horizontal, 12).frame(height: 36).background(on ? pal.accent : pal.control, in: Capsule())
-                                            }.buttonStyle(PressStyle(scale: 0.94))
+                        if detail {
+                            VStack(alignment: .leading, spacing: 12) {
+                                ForEach(HomeConfig.vacuumZones, id: \.id) { z in
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        ZoneButton(zone: z, rooms: rooms, compact: true) { toggleZone(z.rooms) }
+                                        FlowLayout(spacing: 6) {
+                                            ForEach(z.rooms, id: \.self) { area in
+                                                roomChip(area)
+                                            }
                                         }
                                     }
                                 }
                             }
-                        }
-                    } else {
-                        HStack(spacing: 8) {
-                            ForEach(HomeConfig.vacuumZones, id: \.id) { z in
-                                ZoneButton(zone: z, rooms: rooms, compact: false) { toggleZone(z.rooms) }
+                        } else {
+                            HStack(spacing: 8) {
+                                ForEach(HomeConfig.vacuumZones, id: \.id) { z in
+                                    ZoneButton(zone: z, rooms: rooms, compact: false) { toggleZone(z.rooms) }
+                                }
                             }
+                        }
+                    } else if !HomeConfig.vacuumRooms.isEmpty {
+                        HStack {
+                            Text(rooms.isEmpty ? "Toucher pour choisir les pièces" : Fmt.plural(rooms.count, "pièce choisie", "pièces choisies"))
+                                .font(.m(13, .bold)).foregroundStyle(pal.text2)
+                            Spacer()
+                            if !rooms.isEmpty { SmallButton(title: "Effacer", active: false) { rooms = [] } }
+                        }
+                        FlowLayout(spacing: 6) {
+                            ForEach(HomeConfig.vacuumRooms.map(\.area), id: \.self) { roomChip($0) }
                         }
                     }
                 }
             }
-            let title = rooms.isEmpty ? "Nettoyer toute la maison" : zone.map { "Nettoyer \($0.name.lowercased())" } ?? "Nettoyer \(Fmt.plural(rooms.count, "pièce", "pièces"))"
+            let title = RobotRules.startTitle(selected: rooms.count, zone: zone?.name, paused: s == "paused", hasRooms: !HomeConfig.vacuumRooms.isEmpty)
+            let canPause = RobotRules.canPause(supportedFeatures: v?.int("supported_features"))
             VacuumAction(icon: "play.fill", title: title, primary: !rooms.isEmpty || !busy, enabled: s != "unavailable" && (!rooms.isEmpty || s != "cleaning")) {
                 let order = HomeConfig.vacuumRooms.map(\.area).filter { rooms.contains($0) }
                 let option = busy ? nil : choice.flatMap { VacuumMode.option($0, offered: offered) }
@@ -156,29 +165,27 @@ struct HouseVacuumCard: View {
                 rooms = []; next = nil; nextKind = nil; nextLevel = nil
             }
             HStack(spacing: 8) {
-                VacuumAction(icon: "pause.fill", title: "Pause", primary: false, enabled: s == "cleaning") { store.vacuum("pause", HomeConfig.vacuumHouse) }
-                VacuumAction(icon: "house.fill", title: "À la base", primary: false, enabled: s != "docked" && s != "unavailable") { store.vacuum("return_to_base", HomeConfig.vacuumHouse) }
+                VacuumAction(icon: canPause ? "pause.fill" : "stop.fill", title: canPause ? "Pause" : "Stop", primary: false, enabled: s == "cleaning") { store.vacuum(canPause ? "pause" : "stop", HomeConfig.vacuumHouse) }
+                VacuumAction(icon: "house.fill", title: "À la base", primary: false, enabled: ["cleaning", "paused", "idle", "error"].contains(s)) { store.vacuum("return_to_base", HomeConfig.vacuumHouse) }
             }
         }
     }
 
-    /// Battery, and while it works the room, progress and area.
-    private func readingParts(_ v: HAEntity?, busy: Bool) -> [String] {
+    /// Battery, the room, and while it cleans the progress and area.
+    private func readingParts(_ v: HAEntity?) -> [String] {
         let r = HomeConfig.vacuumHouseRobot
-        let battery = v?.double("battery_level") ?? r?.battery.flatMap { store.e($0)?.number }
-        var parts = battery.map { ["Batterie \(Int($0)) %"] } ?? []
-        if busy {
-            for id in [r?.currentRoom, r?.progress, r?.cleanedArea] {
-                let e = id.flatMap { store.e($0) }
-                if let text = RobotRules.reading(e?.state, unit: e?.string("unit_of_measurement")) { parts.append(text) }
-            }
+        var parts = battery(v).map { ["Batterie \(Int($0)) %"] } ?? []
+        let cleaning = v?.state == "cleaning"
+        for id in [r?.currentRoom, cleaning ? r?.progress : nil, cleaning ? r?.cleanedArea : nil] {
+            let e = id.flatMap { store.e($0) }
+            if let text = RobotRules.reading(e?.state, unit: e?.string("unit_of_measurement")) { parts.append(text) }
         }
         return parts
     }
 
     /// The readings, then the attention sensors that are on.
-    @ViewBuilder private func readings(_ v: HAEntity?, busy: Bool) -> some View {
-        let parts = readingParts(v, busy: busy)
+    @ViewBuilder private func readings(_ v: HAEntity?) -> some View {
+        let parts = readingParts(v)
         let alerts = (HomeConfig.vacuumHouseRobot?.alerts ?? []).compactMap { store.e($0) }.filter { $0.state == "on" }.map(\.name)
         if !parts.isEmpty || !alerts.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
@@ -222,6 +229,18 @@ struct HouseVacuumCard: View {
                 }
             }
         }
+    }
+
+    private func roomChip(_ area: String) -> some View {
+        let on = rooms.contains(area)
+        return Button { if on { rooms.remove(area) } else { rooms.insert(area) } } label: {
+            Text(roomName(area)).font(.m(13, .bold)).foregroundStyle(on ? pal.onAccent : pal.text)
+                .padding(.horizontal, 12).frame(height: 36).background(on ? pal.accent : pal.control, in: Capsule())
+        }.buttonStyle(PressStyle(scale: 0.94))
+    }
+
+    private func battery(_ v: HAEntity?) -> Double? {
+        v?.double("battery_level") ?? HomeConfig.vacuumHouseRobot?.battery.flatMap { store.e($0)?.number }
     }
 
     private func roomName(_ area: String) -> String { HomeConfig.vacuumRooms.first { $0.area == area }?.name ?? area }
