@@ -67,7 +67,7 @@ struct RootView: View {
             .onChange(of: store.alarm?.since) { _, _ in
                 // ce qui était ouvert se ferme : l'alerte doit être vue
                 guard let alarm = store.alarm, alarm.asksForCode else { return }
-                sheet = nil; store.autoEditing = nil; store.alarmSettingsOpen = false; store.noticesOpen = false; store.alarmDisarming = false; store.liveCamera = nil
+                sheet = nil; store.autoEditing = nil; store.alarmSettingsOpen = false; store.noticesOpen = false; store.alarmDisarming = false; store.liveCamera = nil; store.eventRequest = nil
             }
             .environment(\.pal, pal)
             .preferredColorScheme(pal.isDark ? .dark : .light)
@@ -118,6 +118,13 @@ struct RootView: View {
             .background {
                 Color.clear.sheet(isPresented: Binding(get: { store.alarmDisarming && store.alarm?.status != .disarmed }, set: { store.alarmDisarming = $0 })) {
                     DisarmSheet().environment(\.pal, pal).environment(store)
+                        .presentationDetents([.large]).presentationBackground(pal.bg).presentationCornerRadius(32)
+                }
+            }
+            // the detection a notification was tapped for
+            .background {
+                Color.clear.sheet(item: Binding(get: { store.eventRequest }, set: { store.eventRequest = $0 })) { request in
+                    NotifiedEventView(request: request).environment(\.pal, pal).environment(store)
                         .presentationDetents([.large]).presentationBackground(pal.bg).presentationCornerRadius(32)
                 }
             }

@@ -20,6 +20,15 @@ struct HomationApp: App {
                         UserDefaults.standard.set("live", forKey: "camTab")
                         store.liveCamera = cam
                     }
+                    AppDelegate.openEvent = { cam, sent in
+                        guard HomeConfig.cameras.contains(where: { $0.id == cam }) else { return }
+                        // without a folder of events there is nothing to look for: the live view, as before
+                        guard !HomeConfig.eventsRoot.isEmpty else { AppDelegate.openCamera?(cam); return }
+                        UserDefaults.standard.set(Screen.cameras.rawValue, forKey: "screen")
+                        UserDefaults.standard.set("events", forKey: "camTab")
+                        store.liveCamera = nil
+                        store.eventRequest = EventRequest(camera: cam, sent: sent)
+                    }
                     AppDelegate.flushPending()
                     if let t = UserDefaults.standard.string(forKey: "push.token") { Task { await AppDelegate.register(t) } }
                 }

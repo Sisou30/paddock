@@ -34,6 +34,16 @@ extension HomeStore {
         liveCamera = HomeConfig.doorbellCamera
     }
 
+    /// The names under which the integration may have filed a camera's recordings.
+    func folderNames(_ camera: String) -> [String] {
+        [HomeConfig.cameras.first { $0.id == camera }?.name, e(camera)?.name].compactMap { $0 }
+    }
+
+    /// The camera a folder of recordings belongs to.
+    func camera(ofFolder folder: String) -> String? {
+        HomeConfig.cameras.first { EventMatch.sameCamera(folder: folder, names: folderNames($0.id)) }?.id
+    }
+
     var ringing: Bool { ringAt.map { Date().timeIntervalSince($0) < 120 } ?? false }
 
     // MARK: flux

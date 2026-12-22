@@ -6,6 +6,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     /// caméra à ouvrir quand on touche une notification (lue par RootView)
     static var openCamera: ((String) -> Void)?
     private static var pendingCamera: String?
+    /// the same for a detection: the camera and when the notification said it
+    static var openEvent: ((String, Date) -> Void)?
+    private static var pendingEvent: (String, Date)?
     /// Orientations allowed right now: upright everywhere, except in the live camera and a recorded event, which widen it.
     static var orientations: UIInterfaceOrientationMask = .portrait
 
@@ -64,18 +67,27 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         await MainActor.run { NotificationCenter.default.post(name: PushPhone.ready, object: nil) }
     }
 
-    static func flushPending() { if let c = pendingCamera { pendingCamera = nil; openCamera?(c) } }
+    static func flushPending() {
+        if let c = pendingCamera { pendingCamera = nil; openCamera?(c) }
+        if let e = pendingEvent { pendingEvent = nil; openEvent?(e.0, e.1) }
+    }
 
     // notification reçue app ouverte : on l'affiche quand même
     func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification) async -> UNNotificationPresentationOptions {
         [.banner, .sound, .list]
     }
 
-    // toucher la notification : ouvre le direct de la caméra concernée
+    // toucher la notification : une détection ouvre son événement, le reste (sonnette…) le direct de la caméra
     func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse) async {
-        guard let cam = r.notification.request.content.userInfo["camera"] as? String else { return }
+        let content = r.notification.request.content
+        guard let cam = content.userInfo["camera"] as? String else { return }
+        // the integration's tag, which the Notification Service Extension makes the thread
+        let detection = content.threadIdentifier == "paddock-person"
+        let sent = r.notification.date
         await MainActor.run {
-            if let open = Self.openCamera { open(cam) } else { Self.pendingCamera = cam }
+            if detection {
+                if let open = Self.openEvent { open(cam, sent) } else { Self.pendingEvent = (cam, sent) }
+            } else if let open = Self.openCamera { open(cam) } else { Self.pendingCamera = cam }
         }
     }
 }

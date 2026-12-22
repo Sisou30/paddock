@@ -347,6 +347,8 @@ struct EventPlayer: View {
     @Environment(\.pal) private var pal
     @Environment(\.dismiss) private var dismiss
     let event: CamEvent
+    /// the recording of this detection is still expected
+    var waiting = false
     @State private var player: AVPlayer?
     @State private var image: URL?
 
@@ -375,7 +377,15 @@ struct EventPlayer: View {
                 .padding(wide ? 0 : 16)
                 if !wide {
                     if event.video == nil {
-                        Text("Pas de vidéo enregistrée pour cette détection").font(.m(13, .medium)).foregroundStyle(pal.text2)
+                        Text(waiting ? "Vidéo en cours d'enregistrement…" : "Pas de vidéo enregistrée pour cette détection").font(.m(13, .medium)).foregroundStyle(pal.text2)
+                    }
+                    if let camera = store.camera(ofFolder: event.dir) {
+                        Button { watchLive(camera) } label: {
+                            HStack(spacing: 8) { Image(systemName: "video.fill"); Text("Voir en direct").font(.m(15, .bold)) }
+                                .foregroundStyle(pal.text).frame(maxWidth: .infinity).frame(height: 52)
+                                .background(pal.surface, in: Capsule())
+                        }
+                        .buttonStyle(PressStyle()).padding(16)
                     }
                     Spacer()
                 }
@@ -395,7 +405,8 @@ struct EventPlayer: View {
             }
         }
         .background { GeometryReader { g in if g.size.width > g.size.height { Color.black.ignoresSafeArea() } } .ignoresSafeArea() }
-        .task {
+        // again when the recording arrives
+        .task(id: event.video) {
             if let i = event.image { image = await store.resolveMedia(i) }
             if let v = event.video, let u = await store.resolveMedia(v) {
                 try? AVAudioSession.sharedInstance().setCategory(.playback)
@@ -404,5 +415,61 @@ struct EventPlayer: View {
         }
         .onAppear { AppDelegate.allowRotation(true) }
         .onDisappear { player?.pause(); AppDelegate.allowRotation(false) }
+    }
+
+    /// The sheet closes first: two presentations at once would lose one.
+    private func watchLive(_ camera: String) {
+        dismiss()
+        Task { try? await Task.sleep(for: .milliseconds(450)); store.liveCamera = camera }
+    }
+}
+
+/// The detection a notification spoke of: looked for, shown, and completed with its video when it arrives.
+/// Nothing found: the live view, as a tap on a notification always did.
+struct NotifiedEventView: View {
+    @Environment(HomeStore.self) private var store
+    @Environment(\.pal) private var pal
+    @Environment(\.dismiss) private var dismiss
+    let request: EventRequest
+    @State private var event: CamEvent?
+    @State private var waiting = true
+
+    var body: some View {
+        Group {
+            if let event {
+                EventPlayer(event: event, waiting: waiting)
+            } else {
+                VStack(spacing: 14) {
+                    SheetHeader(title: store.folderNames(request.camera).first ?? "Caméra", sub: "Recherche de l'événement…")
+                    ProgressView().tint(pal.text2).padding(.top, 40)
+                    Spacer()
+                }
+            }
+        }
+        .task { await search() }
+    }
+
+    private func search() async {
+        let start = Date()
+        // a notification can start the app: Home Assistant answers a moment later
+        while store.conn != .connected && Date().timeIntervalSince(start) < 20 { try? await Task.sleep(for: .milliseconds(300)) }
+        // the pictures come within seconds, a recording once it is over
+        while !Task.isCancelled && Date().timeIntervalSince(start) < 90 {
+            await store.loadCamEvents(force: true)
+            let names = store.folderNames(request.camera)
+            let mine = store.camEvents.filter { EventMatch.sameCamera(folder: $0.dir, names: names) }
+            if let i = EventMatch.nearest(mine.map(\.date), to: request.sent) { event = mine[i] }
+            if event?.video != nil { break }
+            if event == nil && Date().timeIntervalSince(start) > 20 { break }
+            try? await Task.sleep(for: .seconds(5))
+        }
+        guard !Task.isCancelled else { return }
+        waiting = false
+        if event == nil {
+            let camera = request.camera
+            dismiss()
+            try? await Task.sleep(for: .milliseconds(450))
+            store.liveCamera = camera
+        }
     }
 }

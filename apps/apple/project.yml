@@ -241,6 +241,7 @@ targets:
       - path: Shared/BatteryFlow.swift
       - path: Shared/Talk.swift
       - path: Shared/Zoom.swift
+      - path: Shared/EventMatch.swift
       - path: Shared/RobotRules.swift
       - path: Shared/Symbols.swift
       - path: Shared/DayCurve.swift

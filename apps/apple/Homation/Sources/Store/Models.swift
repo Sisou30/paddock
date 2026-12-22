@@ -45,6 +45,13 @@ struct PlaylistRef: Identifiable, Hashable { let id: String; let title: String; 
 /// Titre touché dont on attend le démarrage (retour visuel immédiat).
 struct PendingTrack: Equatable { let id: String; let title: String; let at: Date }
 
+/// What a tap on a detection's notification asks to see.
+struct EventRequest: Identifiable, Equatable {
+    let camera: String
+    let sent: Date
+    var id: String { camera + "\(sent.timeIntervalSince1970)" }
+}
+
 /// Une détection enregistrée par le plugin eufy (images + vidéo regroupées à moins de 60 s).
 struct CamEvent: Identifiable, Hashable {
     var id: String { dir + "\(date.timeIntervalSince1970)" }
