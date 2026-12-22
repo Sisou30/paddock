@@ -84,6 +84,15 @@ struct HouseVacuumCard: View {
                             }
                         }
                         Spacer()
+                        // as on the tablet: the current preset of `mode`, a tap takes the next one
+                        if !grid, let mode, mode.available, !offered.isEmpty {
+                            SmallButton(title: HomeConfig.vacuumModes[mode.state] ?? mode.state, symbol: "arrow.triangle.2.circlepath", active: false) {
+                                let next = offered[((offered.firstIndex(of: mode.state) ?? -1) + 1) % offered.count]
+                                nextKind = nil
+                                store.optimistic(HomeConfig.vacuumHouseMode, state: next)
+                                store.call("select", "select_option", ["entity_id": HomeConfig.vacuumHouseMode, "option": next])
+                            }
+                        }
                     }
                     if !grid { readings(v, busy: busy) }
                     if !grid { pickers(v, busy: busy) }
