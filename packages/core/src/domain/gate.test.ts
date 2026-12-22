@@ -49,6 +49,36 @@ describe('the pedestrian button after a press', () => {
   })
 })
 
+describe('the pedestrian opening seen from every device', () => {
+  const walk = { ...gate, pedestrian: 'script.open_gate_pedestrian' }
+  const command = e('script.open_gate', 'off')
+  const open = (cfg: typeof walk & { pedestrianSeconds?: number; pedestrianSensor?: string }, extra: object, at = now) =>
+    toGateView(cfg, { command, pressedAt: null, now: at, ...extra }).pedestrianOpen
+  const script = (last_triggered: string) => ({ ...e('script.open_gate_pedestrian', 'off'), attributes: { last_triggered } })
+
+  it('reads when a script was last run, whoever ran it', () => {
+    expect(open(walk, { pedestrian: script('2026-12-11T10:04:30Z') })).toBe(true)
+    expect(open(walk, { pedestrian: script('2026-12-11T10:00:00Z') })).toBe(false)
+  })
+
+  it('reads the state of a button, and the last change of a switch', () => {
+    expect(open({ ...walk, pedestrian: 'button.walk' }, { pedestrian: e('button.walk', '2026-12-11T10:04:30Z') })).toBe(true)
+    expect(open({ ...walk, pedestrian: 'switch.walk' }, { pedestrian: e('switch.walk', 'off', '2026-12-11T10:04:30Z') })).toBe(true)
+  })
+
+  it('has its own duration, else the gate one', () => {
+    expect(open({ ...walk, pedestrianSeconds: 20 }, { pedestrian: script('2026-12-11T10:04:30Z') })).toBe(false)
+  })
+
+  it('believes its sensor over any estimate, and estimates when the sensor is silent', () => {
+    const cfg = { ...walk, pedestrianSensor: 'binary_sensor.walk' }
+    const asked = script('2026-12-11T10:04:30Z')
+    expect(open(cfg, { pedestrian: asked, pedestrianSensor: e('binary_sensor.walk', 'off') })).toBe(false)
+    expect(open(cfg, { pedestrianSensor: e('binary_sensor.walk', 'on') })).toBe(true)
+    expect(open(cfg, { pedestrian: asked, pedestrianSensor: e('binary_sensor.walk', 'unavailable') })).toBe(true)
+  })
+})
+
 describe('holding a gate open', () => {
   const held = { ...gate, hold: 'switch.open_gate_relay', pedestrianHold: 'switch.walk_relay' }
   const command = e('script.open_gate', 'off')

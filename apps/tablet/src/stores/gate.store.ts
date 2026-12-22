@@ -20,15 +20,15 @@ export type GateTile = GateView & { sent: boolean }
 /** Every gate of the home, with its state; `now` comes from the clock so the minutes move. */
 export function useGates(now: number): GateTile[] {
   const entries = gateEntries(config.home)
-  const ids = entries.flatMap((g) => [g.command, g.sensor, g.hold, g.pedestrianHold])
+  const ids = entries.flatMap((g) => [g.command, g.sensor, g.hold, g.pedestrianHold, g.pedestrian, g.pedestrianSensor])
   const found = useHass(useShallow((s) => ids.map((id) => (id ? s.entities[id] : undefined))))
   const pressed = pressedAt()
   const walked = walkedAt()
   const holds = sent.useAll()
-  // four slots per gate, in the order of `ids` (all but the command possibly undefined)
+  // six slots per gate, in the order of `ids` (all but the command possibly undefined)
   return entries.map((cfg, k) => {
-    const [command, sensor, hold, pedestrianHold] = found.slice(4 * k, 4 * k + 4)
-    const view = toGateView(cfg, { command, sensor, hold, pedestrianHold, pressedAt: pressed[cfg.name] ?? null, pedestrianPressedAt: walked[cfg.name] ?? null, now })
+    const [command, sensor, hold, pedestrianHold, pedestrian, pedestrianSensor] = found.slice(6 * k, 6 * k + 6)
+    const view = toGateView(cfg, { command, sensor, hold, pedestrianHold, pedestrian, pedestrianSensor, pressedAt: pressed[cfg.name] ?? null, pedestrianPressedAt: walked[cfg.name] ?? null, now })
     return { ...view, sent: holds[cfg.name] === view.state }
   })
 }

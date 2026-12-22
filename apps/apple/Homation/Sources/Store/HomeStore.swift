@@ -432,9 +432,19 @@ final class HomeStore {
         }
     }
 
-    /// Opened on foot less than `openSeconds` ago: nothing else tells.
+    /// The pedestrian sensor when it answers; else open for a while after the last time Home Assistant saw the
+    /// command used (from any device). Same rules as `gate.ts`.
     func pedestrianOpen(_ g: HomeConfig.GateSpec, now: Date = .now) -> Bool {
-        gateWalked[g.id].map { now.timeIntervalSince($0) < g.openSeconds } ?? false
+        guard let id = g.pedestrian else { return false }
+        if let sensor = g.pedestrianSensor.flatMap({ e($0) }), sensor.available { return sensor.state == "on" }
+        var seen: Date?
+        if let c = e(id), c.available {
+            if id.hasPrefix("script.") { seen = HADate.parse(c.string("last_triggered")) }
+            else if id.hasPrefix("button.") { seen = HADate.parse(c.state) }
+            else { seen = c.lastChanged }
+        }
+        guard let last = [gateWalked[g.id], seen].compactMap({ $0 }).max() else { return false }
+        return now.timeIntervalSince(last) < (g.pedestrianSeconds ?? g.openSeconds)
     }
 
     /// Switches a hold on or off (`switch` or `input_boolean`).

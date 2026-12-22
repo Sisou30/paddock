@@ -70,6 +70,9 @@ export interface GateView {
 }
 
 export interface GateInputs {
+  /** The entities of `pedestrian` and `pedestrianSensor`. */
+  pedestrian?: HassEntity
+  pedestrianSensor?: HassEntity
   /** When the pedestrian opening was last asked (ms). */
   pedestrianPressedAt?: number | null
   /** The entities of `hold` and `pedestrianHold`. */
@@ -90,8 +93,7 @@ export interface GateInputs {
  * 3. else the time since the last press: open for `openSeconds`, then closed.
  */
 export function toGateView(cfg: GateEntryConfig, input: GateInputs): GateView {
-  const walked = input.pedestrianPressedAt ?? null
-  const pedestrianOpen = walked !== null && input.now - walked < (cfg.openSeconds ?? DEFAULT_OPEN_SECONDS) * 1000
+  const pedestrianOpen = isPedestrianOpen(cfg, input)
   const view = { ...baseView(cfg, input), pedestrianOpen }
   const holds: GateView['holds'] = {}
   let held: GateHold | null = null
@@ -106,6 +108,24 @@ export function toGateView(cfg: GateEntryConfig, input: GateInputs): GateView {
     }
   }
   return held ? { ...view, holds, held, state: 'open', openSince: since, timed: false, stoppable: false } : { ...view, holds, held }
+}
+
+/** When Home Assistant last saw the pedestrian command used (ms), from any device; null when it cannot say. */
+export function askedAt(e?: HassEntity): number | null {
+  if (!e || !isAvailable(e)) return null
+  const domain = e.entity_id.split('.')[0]
+  // a script says when it last ran, a button's state is its last press, a switch changes when pulsed
+  const stamp = domain === 'script' ? e.attributes.last_triggered : domain === 'button' ? e.state : e.last_changed
+  const at = typeof stamp === 'string' ? Date.parse(stamp) : NaN
+  return Number.isNaN(at) ? null : at
+}
+
+/** The sensor when it answers; else open for a while after the last time the opening was asked. */
+function isPedestrianOpen(cfg: GateEntryConfig, input: GateInputs): boolean {
+  if (!cfg.pedestrian) return false
+  if (cfg.pedestrianSensor && input.pedestrianSensor && isAvailable(input.pedestrianSensor)) return input.pedestrianSensor.state === 'on'
+  const asked = [input.pedestrianPressedAt ?? null, askedAt(input.pedestrian)].filter((t): t is number => t !== null)
+  return asked.length > 0 && input.now - Math.max(...asked) < (cfg.pedestrianSeconds ?? cfg.openSeconds ?? DEFAULT_OPEN_SECONDS) * 1000
 }
 
 function baseView(cfg: GateEntryConfig, input: GateInputs): Omit<GateView, 'held' | 'holds' | 'pedestrianOpen'> {
