@@ -14,6 +14,7 @@ Sur un écran étroit tenu à la verticale, Paddock affiche une mise en page fai
   la musique et l'agenda.
 - **Les fenêtres montent du bas** (météo, agenda, historique des températures, éditeur d'automatisation, fiche film,
   caméra) ; un appui au-dessus d'une fenêtre la ferme.
+- **Un doigt sur le graphique du jour de la page Énergie** lit la demi-heure dessous : sa production et sa consommation. Pareil sur la tablette et dans l'application iPhone.
 - **Les curseurs ne répondent qu'aux glissés latéraux**, pour que le doigt puisse faire défiler la page de partout.
   Une lumière s'allume toujours d'un appui sur sa tuile ; la réglette du chauffage demande un glissé latéral,
   ou les boutons − et +.
