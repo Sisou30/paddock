@@ -73,7 +73,14 @@
   line-height: 1;
 }
 
+.buttons {
+  display: flex;
+  gap: 8px;
+}
+
 .button {
+  flex: 1;
+  min-width: 0;
   height: 60px;
   border-radius: 999px;
   background: var(--btn-bg);
@@ -93,4 +100,44 @@
 
 .spin {
   animation: pd-spin 0.9s linear infinite;
+}
+
+.button:disabled {
+  opacity: 0.4;
+}
+
+.lock {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--icon-bg);
+  color: var(--icon-ink);
+  display: grid;
+  place-items: center;
+}
+
+.lock:active {
+  transform: scale(0.94);
+}
+
+.question {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.choices .button {
+  flex: none;
+  height: 48px;
+}
+
+.choice {
+  background: var(--pd-accent);
+  color: #2a2008;
 }

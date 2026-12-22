@@ -3,6 +3,12 @@ import { isAvailable, type HassEntity, type ServiceCall } from '../ha/types'
 
 export type GateState = 'open' | 'closed' | 'opening' | 'closing'
 
+/** Which opening a switch keeps open. */
+export type GateHold = 'full' | 'pedestrian'
+
+/** A hold switch is often the relay a press pulses (a fraction of a second): on for this long, it is a hold. */
+export const HOLD_AFTER_MS = 2000
+
 export interface Gate {
   entity: string
   state: GateState
@@ -53,9 +59,29 @@ export interface GateView {
   stoppable: boolean
   /** The service a press sends: it opens the gate, or closes it when it is open. */
   press: ServiceCall
+  /** The press that opens for someone on foot, null without one. */
+  pedestrian: ServiceCall | null
+  /** Opened on foot a moment ago (for `openSeconds`, nothing else tells): the button rests meanwhile. */
+  pedestrianOpen: boolean
+  /** Nothing to do with the main button now: open on foot, or open and closing by itself. */
+  resting: boolean
+  /** The same for the pedestrian button, which also rests whenever the whole gate is not closed. */
+  pedestrianResting: boolean
+  /** Held open by its switch, null when it is not. */
+  held: GateHold | null
+  /** The holds that can be used now, each with the calls that set and lift it. */
+  holds: Partial<Record<GateHold, { on: ServiceCall; off: ServiceCall }>>
 }
 
 export interface GateInputs {
+  /** The entities of `pedestrian` and `pedestrianSensor`. */
+  pedestrian?: HassEntity
+  pedestrianSensor?: HassEntity
+  /** When the pedestrian opening was last asked (ms). */
+  pedestrianPressedAt?: number | null
+  /** The entities of `hold` and `pedestrianHold`. */
+  hold?: HassEntity
+  pedestrianHold?: HassEntity
   /** The entity of `command` (a cover, switch, script or button). */
   command?: HassEntity
   /** The entity of `sensor`, when the gate has one. */
@@ -71,7 +97,45 @@ export interface GateInputs {
  * 3. else the time since the last press: open for `openSeconds`, then closed.
  */
 export function toGateView(cfg: GateEntryConfig, input: GateInputs): GateView {
-  const base = { name: cfg.name, type: cfg.type, alertAfterMinutes: cfg.alertAfterMinutes, timed: false, stoppable: false }
+  const pedestrianOpen = isPedestrianOpen(cfg, input)
+  const view = { ...baseView(cfg, input), pedestrianOpen }
+  const holds: GateView['holds'] = {}
+  let held: GateHold | null = null
+  let since: number | null = null
+  for (const [kind, id, entity] of [['full', cfg.hold, input.hold], ['pedestrian', cfg.pedestrianHold, input.pedestrianHold]] as const) {
+    if (!id || !isAvailable(entity)) continue
+    const domain = id.split('.')[0]
+    holds[kind] = { on: { domain, service: 'turn_on', target: id }, off: { domain, service: 'turn_off', target: id } }
+    if (!held && entity!.state === 'on' && input.now - Date.parse(entity!.last_changed) >= HOLD_AFTER_MS) {
+      held = kind
+      since = Date.parse(entity!.last_changed)
+    }
+  }
+  if (held) return { ...view, holds, held, state: 'open', openSince: since, timed: false, stoppable: false, resting: true, pedestrianResting: true }
+  const resting = pedestrianOpen || (!!cfg.closesByItself && view.state !== 'closed')
+  return { ...view, holds, held, resting, pedestrianResting: resting || view.state !== 'closed' }
+}
+
+/** When Home Assistant last saw the pedestrian command used (ms), from any device; null when it cannot say. */
+export function askedAt(e?: HassEntity): number | null {
+  if (!e || !isAvailable(e)) return null
+  const domain = e.entity_id.split('.')[0]
+  // a script says when it last ran, a button's state is its last press, a switch changes when pulsed
+  const stamp = domain === 'script' ? e.attributes.last_triggered : domain === 'button' ? e.state : e.last_changed
+  const at = typeof stamp === 'string' ? Date.parse(stamp) : NaN
+  return Number.isNaN(at) ? null : at
+}
+
+/** The sensor when it answers; else open for a while after the last time the opening was asked. */
+function isPedestrianOpen(cfg: GateEntryConfig, input: GateInputs): boolean {
+  if (!cfg.pedestrian) return false
+  if (cfg.pedestrianSensor && input.pedestrianSensor && isAvailable(input.pedestrianSensor)) return input.pedestrianSensor.state === 'on'
+  const asked = [input.pedestrianPressedAt ?? null, askedAt(input.pedestrian)].filter((t): t is number => t !== null)
+  return asked.length > 0 && input.now - Math.max(...asked) < (cfg.pedestrianSeconds ?? cfg.openSeconds ?? DEFAULT_OPEN_SECONDS) * 1000
+}
+
+function baseView(cfg: GateEntryConfig, input: GateInputs): Omit<GateView, 'held' | 'holds' | 'pedestrianOpen' | 'resting' | 'pedestrianResting'> {
+  const base = { name: cfg.name, type: cfg.type, alertAfterMinutes: cfg.alertAfterMinutes, timed: false, stoppable: false, pedestrian: cfg.pedestrian ? gatePress({ ...cfg, command: cfg.pedestrian }, 'closed') : null }
   const press = (state: GateState) => gatePress(cfg, state)
 
   if (cfg.command.startsWith('cover.')) {

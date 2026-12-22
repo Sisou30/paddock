@@ -269,6 +269,7 @@ final class HomeStore {
     func e(_ id: String) -> HAEntity? { entities[id] }
     /// When each gate was last pressed, for a gate with neither a cover nor a sensor.
     private(set) var gatePressed: [String: Date] = [:]
+    private(set) var gateWalked: [String: Date] = [:]
     func isOn(_ id: String) -> Bool { entities[id]?.isOn ?? false }
     func num(_ id: String) -> Double? { entities[id]?.number }
     func avail(_ id: String) -> Bool { entities[id]?.available ?? false }
@@ -383,8 +384,13 @@ final class HomeStore {
     }
 
     /// What a gate shows, from what it has: its cover's state, else its open/closed sensor, else the time since a press.
-    struct GateState { let state: String; let since: Date?; let available: Bool; var stoppable = false }
+    struct GateState { let state: String; let since: Date?; let available: Bool; var stoppable = false; var held: String? = nil }
     func gateState(_ g: HomeConfig.GateSpec, now: Date = .now) -> GateState {
+        // a switch that holds it open says more than anything else
+        for id in [g.hold, g.pedestrianHold].compactMap({ $0 }) {
+            // a press pulses the same relay: on for two seconds, it is a hold
+            if let s = e(id), s.state == "on", let since = s.lastChanged, now.timeIntervalSince(since) >= 2 { return GateState(state: "open", since: s.lastChanged, available: true, held: id) }
+        }
         if g.isCover {
             let c = e(g.command)
             let s = c?.state ?? "unavailable"
@@ -407,6 +413,8 @@ final class HomeStore {
     /// Sends the press that opens or closes a gate, by the kind of entity it is. A monostable switch sends one pulse.
     func gatePress(_ g: HomeConfig.GateSpec) {
         let st = gateState(g)
+        // a press on a held gate would lift the hold without saying so
+        if st.held != nil || gateResting(g) { return }
         // moving: a press stops it (a one-button door), otherwise nothing to do
         if st.state == "opening" || st.state == "closing" {
             guard st.stoppable else { return }
@@ -421,6 +429,43 @@ final class HomeStore {
         case "script": call("script", "turn_on", ["entity_id": g.command])
         case "button": call("button", "press", ["entity_id": g.command])
         default: call("switch", "turn_on", ["entity_id": g.command])
+        }
+    }
+
+    /// The pedestrian sensor when it answers; else open for a while after the last time Home Assistant saw the
+    /// command used (from any device). Same rules as `gate.ts`.
+    func pedestrianOpen(_ g: HomeConfig.GateSpec, now: Date = .now) -> Bool {
+        guard let id = g.pedestrian else { return false }
+        if let sensor = g.pedestrianSensor.flatMap({ e($0) }), sensor.available { return sensor.state == "on" }
+        var seen: Date?
+        if let c = e(id), c.available {
+            if id.hasPrefix("script.") { seen = HADate.parse(c.string("last_triggered")) }
+            else if id.hasPrefix("button.") { seen = HADate.parse(c.state) }
+            else { seen = c.lastChanged }
+        }
+        guard let last = [gateWalked[g.id], seen].compactMap({ $0 }).max() else { return false }
+        return now.timeIntervalSince(last) < (g.pedestrianSeconds ?? g.openSeconds)
+    }
+
+    /// Nothing to do with the gate now: open on foot, or open and closing by itself. Same rule as `gate.ts`.
+    func gateResting(_ g: HomeConfig.GateSpec, now: Date = .now) -> Bool {
+        pedestrianOpen(g, now: now) || (g.closesByItself && gateState(g, now: now).state != "closed")
+    }
+
+    /// Switches a hold on or off (`switch` or `input_boolean`).
+    func gateHold(_ id: String, on: Bool) {
+        call(id.hasPrefix("input_boolean.") ? "input_boolean" : "switch", on ? "turn_on" : "turn_off", ["entity_id": id])
+    }
+
+    /// The opening for someone on foot: one press of its own command.
+    func gatePedestrian(_ g: HomeConfig.GateSpec) {
+        guard let id = g.pedestrian, gateState(g).held == nil, gateState(g).state == "closed" else { return }
+        guard !pedestrianOpen(g) else { return }
+        gateWalked[g.id] = .now
+        switch id.split(separator: ".").first.map(String.init) ?? "switch" {
+        case "script": call("script", "turn_on", ["entity_id": id])
+        case "button": call("button", "press", ["entity_id": id])
+        default: call("switch", "turn_on", ["entity_id": id])
         }
     }
 

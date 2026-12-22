@@ -3,6 +3,11 @@ import XCTest
 /// The Swift model of paddock.yaml against the example configuration of the repository
 /// (Fixtures/paddock.example.json, written by `pnpm config:export --example`).
 final class PaddockConfigTests: XCTestCase {
+    func testAGateKeepsItsPedestrianCommand() throws {
+        let gate = try JSONDecoder().decode(PaddockConfig.GateEntry.self, from: Data(#"{"name":"Gate","type":"portail","command":"cover.gate","pedestrian":"script.walk","alertAfterMinutes":2}"#.utf8))
+        XCTAssertEqual(gate.pedestrian, "script.walk")
+    }
+
     private func fixture() throws -> Data {
         let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "paddock.example", withExtension: "json"))
         return try Data(contentsOf: url)
