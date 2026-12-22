@@ -27,13 +27,15 @@ export interface HeatingZoneTileProps {
   openLabel?: string
   /** Small tile (Home page): the setpoint is read on the status line, − / + are in the room's panel. */
   compact?: boolean
+  /** A tall tile (one or two rooms): the temperature and the setpoint are centred and bigger. Not on a phone. */
+  large?: boolean
 }
 
 /** One room of the heating page: its real temperature, its setpoint and, when allowed, − / + and power. */
 export function HeatingZoneTile(p: HeatingZoneTileProps) {
   const warm = p.heating && !p.off
   return (
-    <div className={warm ? `${styles.tile} ${styles.heating}` : styles.tile}>
+    <div className={[styles.tile, warm && styles.heating, p.large && styles.large].filter(Boolean).join(' ')}>
       <Flames active={warm} height={30} />
       <div className={styles.head}>
         <button className={styles.open} onClick={p.onOpen} disabled={!p.onOpen} aria-label={p.openLabel}>

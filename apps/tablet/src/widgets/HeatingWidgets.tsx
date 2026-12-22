@@ -35,7 +35,7 @@ function zoneStatus(cfg: HeatingZoneConfig, zone: HeatingZone): string {
 }
 
 /** One room: Heating page, and Home page when there is no thermostat tile. */
-export function HeatingZoneWidget({ cfg, zone, compact = false }: { cfg: HeatingZoneConfig; zone: HeatingZone; compact?: boolean }) {
+export function HeatingZoneWidget({ cfg, zone, compact = false, large = false }: { cfg: HeatingZoneConfig; zone: HeatingZone; compact?: boolean; large?: boolean }) {
   return (
     <HeatingZoneTile
       name={cfg.name}
@@ -51,6 +51,7 @@ export function HeatingZoneWidget({ cfg, zone, compact = false }: { cfg: Heating
       onPower={zone.switchable ? () => heating.power(cfg, zone) : undefined}
       powerLabel={t('heating.power')}
       compact={compact}
+      large={large}
       // compact, the setpoint is changed in the panel: it opens for any adjustable room
       onOpen={hasZonePanel(zone) || (compact && zone.adjustable) ? () => useUi.getState().open({ kind: 'zone', index: config.heating!.zones.indexOf(cfg) }) : undefined}
       openLabel={t('heating.openPanel')}

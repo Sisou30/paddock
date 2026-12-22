@@ -27,14 +27,20 @@ export function HeatingPage() {
   const zones = useHeatingZones(cfg.zones)
   const actions = useHeatingActions(cfg.actions)
   const mode = useHeatingMode(cfg.mode?.entity)
+  const showMode = !!cfg.mode && !!mode && mode.options.length > 0
+  // no action, no mode, no reading: the rooms take the whole page instead of leaving an empty column
+  const column = showMode || cfg.actions.length > 0 || (cfg.readings?.length ?? 0) > 0
+  // one or two rooms: their tiles are tall, the temperature is centred and can be read from afar
+  const large = cfg.zones.length <= 2
 
   return (
-    <div className={styles.page}>
+    <div className={column ? styles.page : `${styles.page} ${styles.alone}`}>
       <div className={styles.zones}>
         {cfg.zones.map((z, i) => (
-          <HeatingZoneWidget key={`${z.name}-${i}`} cfg={z} zone={zones[i]} />
+          <HeatingZoneWidget key={`${z.name}-${i}`} cfg={z} zone={zones[i]} large={large} />
         ))}
       </div>
+      {column && (
       <div className={styles.column}>
         {cfg.mode && mode && mode.options.length > 0 && (
           <div className={styles.mode}>
@@ -60,6 +66,7 @@ export function HeatingPage() {
         )}
         <Readings />
       </div>
+      )}
     </div>
   )
 }

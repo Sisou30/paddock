@@ -204,3 +204,48 @@
 :global([data-pd-layout='phone']) .current {
   font-size: 52px;
 }
+
+/* ---- A tall tile, on the wall: read from across the room ---- */
+:global([data-pd-layout]:not([data-pd-layout='phone'])) .large {
+  justify-content: flex-start;
+  padding: 22px 26px;
+}
+
+:global([data-pd-layout]:not([data-pd-layout='phone'])) .large .body {
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+}
+
+:global([data-pd-layout]:not([data-pd-layout='phone'])) .large .readout {
+  align-items: center;
+}
+
+:global([data-pd-layout]:not([data-pd-layout='phone'])) .large .current {
+  font-size: 112px;
+}
+
+:global([data-pd-layout]:not([data-pd-layout='phone'])) .large .degree {
+  font-size: 48px;
+}
+
+:global([data-pd-layout]:not([data-pd-layout='phone'])) .large .status {
+  font-size: 17px;
+}
+
+:global([data-pd-layout]:not([data-pd-layout='phone'])) .large .round {
+  width: 64px;
+  height: 64px;
+}
+
+:global([data-pd-layout]:not([data-pd-layout='phone'])) .large .setpoint {
+  min-width: 120px;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+
+:global([data-pd-layout]:not([data-pd-layout='phone'])) .large .setValue {
+  font-size: 34px;
+}

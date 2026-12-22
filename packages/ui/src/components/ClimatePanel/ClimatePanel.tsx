@@ -33,12 +33,12 @@ export interface ClimatePanelProps {
   onClose: () => void
 }
 
-function Choices({ items, onPick, big }: { items: ClimateChoice[]; onPick: (id: string) => void; big?: boolean }) {
+function Choices({ items, onPick }: { items: ClimateChoice[]; onPick: (id: string) => void }) {
   return (
-    <div className={big ? `${styles.choices} ${styles.big}` : styles.choices}>
+    <div className={styles.choices}>
       {items.map((c) => (
         <button key={c.id} aria-pressed={c.active} className={c.active ? `${styles.choice} ${styles.on}` : styles.choice} onClick={() => onPick(c.id)}>
-          {c.icon && <Icon name={c.icon} size={22} filled={c.active} />}
+          {c.icon && <Icon name={c.icon} size={28} filled={c.active} />}
           {c.label}
         </button>
       ))}
@@ -46,57 +46,55 @@ function Choices({ items, onPick, big }: { items: ClimateChoice[]; onPick: (id: 
   )
 }
 
-/** One room's thermostat in full: setpoint, mode (heat, cool…) and fan speed. Opened from its tile. */
+/** One room's thermostat in full: setpoint, mode (heat, cool…), preset and fan speed. Rises from the bottom. */
 export function ClimatePanel(p: ClimatePanelProps) {
   useEscape(p.onClose)
+  const sections = [
+    { title: p.modesTitle, items: p.modes, onPick: p.onMode },
+    { title: p.presetTitle, items: p.presets, onPick: p.onPreset },
+    { title: p.fanTitle, items: p.fans, onPick: p.onFan },
+  ].filter((x) => x.items.length > 0)
   return (
-    <Sheet onClose={p.onClose} frame={{ top: 80, bottom: 'auto', left: 320, right: 40 }} className={styles.panel}>
+    // right of the sidebar, which stays in sight; on a phone the sheet takes the whole width anyway
+    <Sheet onClose={p.onClose} frame={{ top: 'auto', bottom: 0, left: 280, right: 0 }} className={styles.panel}>
+      <span className={styles.grip} />
       <header className={styles.header}>
         <span className={styles.iconCircle}>
           <Icon name={p.icon} size={26} filled />
         </span>
-        <div className={styles.heading}>
-          <h2>{p.title}</h2>
-          <span className={styles.status}>
-            {p.current}° · {p.status}
-          </span>
-        </div>
+        <h2 className={styles.name}>{p.title}</h2>
         <CloseButton label={p.closeLabel} onPress={p.onClose} />
       </header>
 
-      {p.target !== undefined && (
-        <div className={styles.stepper}>
-          <button className={styles.round} onClick={() => p.onStep(-1)} aria-label="−">
-            <Icon name="remove" size={28} />
-          </button>
-          <div className={styles.setpoint}>
-            <span className={styles.setValue}>{p.target}</span>
-            <span className={styles.setCaption}>{p.targetCaption}</span>
-          </div>
-          <button className={styles.round} onClick={() => p.onStep(1)} aria-label="+">
-            <Icon name="add" size={28} />
-          </button>
+      <div className={styles.readout}>
+        <div>
+          <span className={styles.current}>{p.current}°</span>
+          <span className={styles.status}>{p.status}</span>
         </div>
-      )}
+        {p.target !== undefined && (
+          <div className={styles.stepper}>
+            <button className={styles.round} onClick={() => p.onStep(-1)} aria-label="−">
+              <Icon name="remove" size={28} />
+            </button>
+            <div className={styles.setpoint}>
+              <span className={styles.setValue}>{p.target}</span>
+              <span className={styles.setCaption}>{p.targetCaption}</span>
+            </div>
+            <button className={styles.round} onClick={() => p.onStep(1)} aria-label="+">
+              <Icon name="add" size={28} />
+            </button>
+          </div>
+        )}
+      </div>
 
-      {p.modes.length > 0 && (
-        <section className={styles.section}>
-          <span className={styles.title}>{p.modesTitle}</span>
-          <Choices items={p.modes} onPick={p.onMode} big />
-        </section>
-      )}
-      {p.presets.length > 0 && (
-        <section className={styles.section}>
-          <span className={styles.title}>{p.presetTitle}</span>
-          <Choices items={p.presets} onPick={p.onPreset} />
-        </section>
-      )}
-      {p.fans.length > 0 && (
-        <section className={styles.section}>
-          <span className={styles.title}>{p.fanTitle}</span>
-          <Choices items={p.fans} onPick={p.onFan} />
-        </section>
-      )}
+      <div className={styles.sections}>
+        {sections.map((x) => (
+          <section key={x.title} className={styles.section} style={{ flexGrow: x.items.length }}>
+            <span className={styles.title}>{x.title}</span>
+            <Choices items={x.items} onPick={x.onPick} />
+          </section>
+        ))}
+      </div>
     </Sheet>
   )
 }
