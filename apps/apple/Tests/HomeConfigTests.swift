@@ -73,6 +73,10 @@ final class HomeConfigTests: XCTestCase {
         XCTAssertEqual(HomeConfig.lights.count, 5)
     }
 
+    func testAGateHasItsOwnIcon() {
+        XCTAssertEqual(Symbols.sf("gate", "bolt.fill"), "door.sliding.right.hand.closed")
+    }
+
     func testAnUnknownIconFallsBack() {
         XCTAssertEqual(Symbols.sf("not_an_icon", "power"), "power")
         XCTAssertEqual(Symbols.sf(nil, "power"), "power")
