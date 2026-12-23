@@ -83,8 +83,8 @@ home:
 - **Ouvert alors que personne n'est à la maison :** le bandeau d'alertes de l'accueil les nomme à la place. « Personne
   à la maison » veut dire que chaque personne de `people` est connue comme absente ; quelqu'un d'introuvable est
   peut-être là. Le bandeau est sur les écrans ; aucune notification n'est envoyée aux téléphones.
-- **Un capteur qui ne répond plus** (pile vide, hors de portée) fait rester l'indicateur : il n'est jamais compté
-  comme fermé.
+- **Un capteur qui ne répond plus** (pile vide, hors de portée) est signalé « Hors ligne » dans le bandeau d'alertes :
+  il n'est jamais compté comme fermé.
 
 Les fenêtres sont les capteurs dont la classe d'appareil est `window` ; tous les autres sont rangés avec les portes.
 La classe se change dans Home Assistant, dans les réglages de l'entité (« Afficher comme »). `pnpm discover` liste les

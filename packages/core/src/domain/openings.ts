@@ -29,16 +29,16 @@ export function nobodyHome(people: Person[]): boolean {
 }
 
 export interface OpeningsStatus {
-  /** What the discreet indicator says, or null when there is nothing to say (or the alert says it). */
-  indicator: { open: number; unknown: number } | null
+  /** How many the discreet indicator says are open: 0 when there is nothing to say, or the alert says it. */
+  open: number
   /** Names of what is open while nobody is home: for the alert banner. */
   alert: string[]
+  /** Names of the sensors that do not answer: offline, in the alert banner like any other device. */
+  silent: string[]
 }
 
 export function openingsStatus(openings: Opening[], empty: boolean): OpeningsStatus {
-  const open = openings.filter((o) => o.state === 'open')
-  const unknown = openings.filter((o) => o.state === 'unknown').length
-  const alert = empty ? open.map((o) => o.name) : []
-  const shownOpen = empty ? 0 : open.length
-  return { indicator: shownOpen || unknown ? { open: shownOpen, unknown } : null, alert }
+  const names = (state: Opening['state']) => openings.filter((o) => o.state === state).map((o) => o.name)
+  const open = names('open')
+  return { open: empty ? 0 : open.length, alert: empty ? open : [], silent: names('unknown') }
 }

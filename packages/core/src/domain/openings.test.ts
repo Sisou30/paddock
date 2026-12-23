@@ -24,16 +24,16 @@ describe('openings', () => {
   })
 
   it('says nothing when everything is closed', () => {
-    expect(openingsStatus(read('off', 'off', 'off'), false)).toEqual({ indicator: null, alert: [] })
+    expect(openingsStatus(read('off', 'off', 'off'), false)).toEqual({ open: 0, alert: [], silent: [] })
   })
 
   it('informs while someone is home', () => {
-    expect(openingsStatus(read('off', 'on', 'on'), false)).toEqual({ indicator: { open: 2, unknown: 0 }, alert: [] })
+    expect(openingsStatus(read('off', 'on', 'on'), false)).toEqual({ open: 2, alert: [], silent: [] })
   })
 
-  it('alerts instead when nobody is home, and keeps telling about a silent sensor', () => {
-    expect(openingsStatus(read('off', 'on', 'off'), true)).toEqual({ indicator: null, alert: ['Kitchen'] })
-    expect(openingsStatus(read('unavailable', 'on', 'off'), true).indicator).toEqual({ open: 0, unknown: 1 })
+  it('alerts instead when nobody is home, and always names a silent sensor as offline', () => {
+    expect(openingsStatus(read('off', 'on', 'off'), true)).toEqual({ open: 0, alert: ['Kitchen'], silent: [] })
+    expect(openingsStatus(read('unavailable', 'on', 'off'), false)).toEqual({ open: 1, alert: [], silent: ['Front door'] })
   })
 
   it('holds the house for empty only when everyone is known to be away', () => {

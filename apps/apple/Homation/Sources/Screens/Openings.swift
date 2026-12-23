@@ -21,32 +21,33 @@ extension HomeStore {
 
     /// Names of what is open while nobody is home: for the alert banner.
     var leftOpen: [String] { nobodyHome ? openings.filter { $0.state == .open }.map(\.name) : [] }
+
+    /// Names of the sensors that do not answer: offline, in the alert banner.
+    var silentOpenings: [String] { openings.filter { $0.state == .unknown }.map(\.name) }
 }
 
-/// Only when there is something to say: something open while someone is home, or a sensor that does not answer.
+/// Only while something is open and someone is home.
 struct OpeningsButton: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
     let open: () -> Void
 
     var body: some View {
-        let all = store.openings
-        let count = store.nobodyHome ? 0 : all.filter { $0.state == .open }.count
-        let silent = all.filter { $0.state == .unknown }.count
-        if store.conn == .connected && (count > 0 || silent > 0) {
+        let count = store.nobodyHome ? 0 : store.openings.filter { $0.state == .open }.count
+        if store.conn == .connected && count > 0 {
             Button(action: open) {
                 HStack(spacing: 5) {
-                    Image(systemName: count > 0 ? "window.vertical.open" : "questionmark")
-                    if count > 0 { Text("\(count)") }
+                    Image(systemName: "window.vertical.open")
+                    Text("\(count)")
                 }
                 .font(.m(15, .bold))
-                .foregroundStyle(count > 0 ? pal.text : pal.text2)
+                .foregroundStyle(pal.text)
                 .padding(.horizontal, 12).frame(height: 42)
                 .background(pal.surface, in: Capsule())
-                .overlay(Capsule().stroke(count > 0 ? pal.accent : .clear, lineWidth: 2))
+                .overlay(Capsule().stroke(pal.accent, lineWidth: 2))
             }
             .buttonStyle(PressStyle(scale: 0.94))
-            .accessibilityLabel(count > 0 ? Fmt.plural(count, "ouverture ouverte", "ouvertures ouvertes") : Fmt.plural(silent, "capteur sans réponse", "capteurs sans réponse"))
+            .accessibilityLabel(Fmt.plural(count, "ouverture ouverte", "ouvertures ouvertes"))
         }
     }
 }

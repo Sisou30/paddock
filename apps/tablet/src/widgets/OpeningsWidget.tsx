@@ -19,11 +19,10 @@ export function useOpenings() {
 
 /** In the top bar, and only when there is something to say. */
 export function OpeningsWidget() {
-  const { indicator } = useOpenings()
+  const { open } = useOpenings()
   const connected = useHass((s) => s.status === 'live')
-  if (!indicator || !connected) return null
-  const label = indicator.open ? t('openings.open', { n: indicator.open }) : t('openings.unknown', { n: indicator.unknown })
-  return <OpeningsChip open={indicator.open} label={label} onPress={() => useUi.getState().open({ kind: 'openings' })} />
+  if (!open || !connected) return null
+  return <OpeningsChip open={open} label={t('openings.open', { n: open })} onPress={() => useUi.getState().open({ kind: 'openings' })} />
 }
 
 const STATE = { open: 'openings.stateOpen', closed: 'openings.stateClosed', unknown: 'openings.stateUnknown' } as const

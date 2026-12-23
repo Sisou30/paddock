@@ -66,9 +66,10 @@ export function AlertsWidget() {
   const ringAt = useCameras((s) => s.ringAt)
   const ringing = useClock((s) => s.now - ringAt < 120e3)
 
-  const { alert: leftOpen } = useOpenings()
+  const { alert: leftOpen, silent } = useOpenings()
 
   const offline = [
+    ...silent,
     ...gates.filter((g) => !g.available).map((g) => g.name),
     ...lights.filter((l) => !l.available).map((l) => l.name),
     ...covers.filter((c) => !c.available).map((c) => c.name),

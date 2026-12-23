@@ -5,20 +5,15 @@
   padding: 0 18px;
   box-sizing: border-box;
   border-radius: 999px;
-  border: 2px solid transparent;
+  border: 2px solid var(--pd-accent);
   background: var(--pd-surface);
-  color: var(--pd-text-2);
+  color: var(--pd-text);
   display: flex;
   align-items: center;
   gap: 10px;
   font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
-}
-
-.chipOpen {
-  border-color: var(--pd-accent);
-  color: var(--pd-text);
 }
 
 .chip:active {

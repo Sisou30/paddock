@@ -148,6 +148,7 @@ struct AlertsRow: View {
         let gateOffline = HomeConfig.gates.filter { !store.gateState($0).available }.map { ("wifi.slash", "Hors ligne", $0.name) }
         let down = HomeConfig.lights.map { ($0.entity, $0.name) } + HomeConfig.coverGroups.flatMap(\.covers).map { ($0.entity, $0.name) }
         let offline = gateOffline + down.filter { store.e($0.0)?.state == "unavailable" }.map { ("wifi.slash", "Hors ligne", $0.1) }
+            + store.silentOpenings.map { ("wifi.slash", "Hors ligne", $0) }
         let low = HomeConfig.batteries.compactMap { id -> (String, String, String)? in
             guard let e = store.e(id), let v = e.number, v <= HomeConfig.batteryLow else { return nil }
             let n = e.name.replacingOccurrences(of: " Batterie", with: "").replacingOccurrences(of: " Battery", with: "")

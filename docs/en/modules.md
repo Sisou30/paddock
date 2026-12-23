@@ -80,7 +80,8 @@ home:
 - **Open with nobody home:** the alert banner of the Home page names them instead. "Nobody home" means that every
   person of `people` is known to be away; someone who cannot be located may be at home. The banner is on the screens;
   no notification is sent to the phones.
-- **A sensor that does not answer** (flat battery, out of range) keeps the indicator there: it is never counted as closed.
+- **A sensor that does not answer** (flat battery, out of range) is shown as offline in the alert banner: it is never
+  counted as closed.
 
 Windows are the sensors whose device class is `window`; every other one is listed with the doors. The device class can
 be changed in Home Assistant, in the entity's settings ("Show as"). `pnpm discover` lists the sensors it finds.
