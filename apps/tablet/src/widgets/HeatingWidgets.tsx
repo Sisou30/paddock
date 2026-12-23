@@ -87,7 +87,8 @@ function ZonePanel({ cfg }: { cfg: HeatingZoneConfig }) {
       current={zone.current === null ? '—' : decimal(zone.current)}
       status={zoneStatus(cfg, zone)}
       target={zone.target === null ? undefined : `${decimal(zone.target)}°`}
-      targetCaption={inUse ? `${t('climate.setpoint')} · ${inUse.name}` : t('climate.setpoint')}
+      targetCaption={t('climate.setpoint')}
+      targetProfile={inUse?.name}
       onStep={(dir) => heating.step(cfg, zone, dir)}
       modesTitle={t('heating.modes')}
       modes={zone.modes.map((m) => ({ id: m, label: modeName(m), icon: MODE_ICONS[m] ?? 'thermostat', active: (zone.off ? 'off' : zone.mode) === m }))}

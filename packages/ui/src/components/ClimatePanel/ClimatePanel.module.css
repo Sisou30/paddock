@@ -108,6 +108,10 @@
   color: var(--pd-text-3);
 }
 
+.profile {
+  color: var(--pd-accent-text);
+}
+
 /* mode, preset and fan side by side while they fit, each as wide as its number of choices asks */
 .sections {
   display: flex;

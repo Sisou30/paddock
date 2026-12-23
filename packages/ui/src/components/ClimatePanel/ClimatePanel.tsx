@@ -19,6 +19,8 @@ export interface ClimatePanelProps {
   /** "21,0°", undefined without a setpoint */
   target?: string
   targetCaption: string
+  /** Named after the caption and highlighted: the temperature in use ("Comfort"). */
+  targetProfile?: string
   onStep: (direction: 1 | -1) => void
   modesTitle: string
   modes: ClimateChoice[]
@@ -82,7 +84,15 @@ export function ClimatePanel(p: ClimatePanelProps) {
             </button>
             <div className={styles.setpoint}>
               <span className={styles.setValue}>{p.target}</span>
-              <span className={styles.setCaption}>{p.targetCaption}</span>
+              <span className={styles.setCaption}>
+                {p.targetCaption}
+                {p.targetProfile && (
+                  <>
+                    {' · '}
+                    <span className={styles.profile}>{p.targetProfile}</span>
+                  </>
+                )}
+              </span>
             </div>
             <button className={styles.round} onClick={() => p.onStep(1)} aria-label="+">
               <Icon name="add" size={28} />
