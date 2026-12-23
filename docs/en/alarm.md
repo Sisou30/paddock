@@ -24,6 +24,17 @@ The **Settings** button of the section. They can only be changed while the alarm
 | **Code to disarm** | 4 to 8 digits. Without a code, a press is enough to disarm. |
 
 
+## Left open
+
+The alarm reacts to a **change**: a door or a window that is already open when it arms does not set it off, and will
+not be reported while it stays open. So that it is not a surprise:
+
+- **Pressing Arm** first names what is open, with **Arm anyway** or Cancel.
+- **Arming by itself** is not held back; the notification names what was left open.
+
+This looks at the sensors **chosen for the alarm** whose device class is a door, a window, a garage door or an opening.
+It needs version 0.18.0 of the integration for the notification.
+
 ## Telling the phones
 
 In the settings, **Tell these phones** lists the **iPhones of the Paddock app** (once it is connected to the home and
@@ -32,7 +43,7 @@ services). Those ticked get a notification:
 
 - on a **detection** (the sensor, and the time left before the alarm);
 - when the alarm **goes off**;
-- when it **arms by itself**, or could not (someone cannot be located);
+- when it **arms by itself**, naming the [doors and windows left open](#left-open), or could not (someone cannot be located);
 - when it **disarms by itself**: "Alarm disarmed: Sam came home".
 
 The first two are urgent: on an iPhone they get through a Focus. A new alert replaces the last one, and disarming

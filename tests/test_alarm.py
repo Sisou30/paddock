@@ -251,6 +251,18 @@ async def test_the_arrival_is_in_the_history_and_told_to_the_phones(hass, hass_w
     assert phone[-1].data["message"] == "Alex came home: it disarmed by itself."
 
 
+async def test_arming_by_itself_names_the_window_left_open(hass, hass_ws_client, home):
+    phone = async_mock_service(hass, "notify", "mobile_app_pixel_de_sam")
+    hass.states.async_set(ROOM, "on", {"device_class": "window", "friendly_name": "Kitchen window"})
+    client = await hass_ws_client(hass)
+    await ask(client, "save", settings={"sensors": [ROOM], "exit": 0, "auto_arm": True, "notify": ["mobile_app_pixel_de_sam"]})
+    hass.states.async_set("person.alex", "not_home")
+    await hass.async_block_till_done()
+    assert state(hass) == "armed"
+    assert phone[-1].data["title"] == "Alarm armed · left open"
+    assert "Kitchen window" in phone[-1].data["message"]
+
+
 async def test_the_option_does_nothing_without_arming_by_itself(hass, hass_ws_client, home):
     client = await hass_ws_client(hass)
     view = (await ask(client, "save", settings={"sensors": [ROOM], "exit": 0, "auto_disarm": True}))["result"]
