@@ -34,7 +34,7 @@ export interface EnergyChartSource {
 }
 
 export interface EnergyChartProps {
-  /** Given: the areas are drawn, with their legend, and the consumption line turns neutral so it is not taken for the grid */
+  /** Given: the areas are drawn, with their legend */
   sources?: EnergyChartSource[]
   /** Given: a button that shows or hides the coloured sources */
   sourcesButton?: { label: string; on: boolean; onToggle: () => void }
@@ -112,7 +112,6 @@ export function EnergyChart(p: EnergyChartProps) {
   const tone = (id: EnergyChartSource['id']) => (id === 'grid' ? styles.fromGrid : styles[id])
   const bands = sources.filter((s) => (s.id === 'toBattery' ? !!p.productionLabel && lit('production') : lit('consumption')))
   const coloured = sources.length > 0
-  const consSwatch = coloured ? `${styles.swatchCons} ${styles.neutral}` : styles.swatchCons
   /** A legend entry: a button when the lines can be turned off. */
   const key = (id: string, label: string, swatch: string, color?: string) => {
     const mark = <span className={swatch} style={color ? ({ '--line': color } as CSSProperties) : undefined} />
@@ -136,11 +135,11 @@ export function EnergyChart(p: EnergyChartProps) {
   const place = (x: number, y: number): CSSProperties => ({ transform: `translate3d(${((x / width) * 100).toFixed(2)}%, ${((y / height) * 100).toFixed(2)}%, 0)` })
 
   return (
-    <div className={coloured ? `${styles.card} ${styles.coloured}` : styles.card}>
+    <div className={styles.card}>
       <div className={styles.legend}>
         <span className={styles.title}>{p.title}</span>
         {p.productionLabel && key('production', p.productionLabel, styles.swatchProd)}
-        {key('consumption', p.consumptionLabel, consSwatch)}
+        {key('consumption', p.consumptionLabel, styles.swatchCons)}
         {extras.map((x) => key(x.id, x.label, styles.swatchExtra, x.color))}
         <span className={styles.scale}>{p.scaleLabel}</span>
         {p.sourcesButton && (
@@ -203,7 +202,7 @@ export function EnergyChart(p: EnergyChartProps) {
                   )}
                   {lit('consumption') && (
                     <span className={styles.value}>
-                      <span className={consSwatch} />
+                      <span className={styles.swatchCons} />
                       <span className={styles.what}>{p.consumptionLabel}</span>
                       <b>{point.consumption}</b>
                     </span>

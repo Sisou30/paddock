@@ -438,11 +438,3 @@ button.key:active {
 .fromGrid {
   --source: var(--pd-blue);
 }
-
-.coloured .cons {
-  stroke: var(--pd-text);
-}
-
-.neutral {
-  background: var(--pd-text);
-}
