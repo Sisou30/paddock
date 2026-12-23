@@ -43,6 +43,15 @@ final class HeatingRulesTests: XCTestCase {
         XCTAssertEqual(HeatingRules.reading(e("sensor.t", "20", ["unit_of_measurement": "°C"])), "20,0 °C")
     }
 
+    func testAThermostatThatSaysNothingIsHeatingBelowItsSetpoint() {
+        XCTAssertTrue(HeatingRules.isHeating(mode: "heat", action: nil, current: 19.9, target: 20))
+        XCTAssertFalse(HeatingRules.isHeating(mode: "heat", action: nil, current: 20, target: 20))
+        XCTAssertFalse(HeatingRules.isHeating(mode: "heat", action: "idle", current: 18, target: 20))
+        XCTAssertFalse(HeatingRules.isHeating(mode: "off", action: nil, current: 18, target: 20))
+        XCTAssertFalse(HeatingRules.isHeating(mode: "cool", action: nil, current: 18, target: 20))
+        XCTAssertFalse(HeatingRules.isHeating(mode: "heat", action: nil, current: nil, target: 20))
+    }
+
     func testTheHomeTileOffersTheThermostatModesAndOneNotice() {
         XCTAssertEqual(HeatingRules.thermostatModes(["off", "cool", "fan_only"]), ["cool", "off"])
         XCTAssertEqual(HeatingRules.thermostatModes([]), ["heat", "off", "auto"])

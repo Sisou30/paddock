@@ -16,7 +16,7 @@ struct ThermostatCard: View {
             let target = pendingTarget ?? c.double("temperature")
             // radiateurs sans sonde (Heatzy) : on affiche la température du bureau
             let current = c.double("current_temperature") ?? store.num(HomeConfig.tempBureau)
-            let heating = c.string("hvac_action") == "heating"
+            let heating = HeatingRules.isHeating(mode: c.state, action: c.string("hvac_action"), current: current, target: target)
             let cooling = c.string("hvac_action") == "cooling"
             // ce que le chauffage de paddock.yaml sait de ce thermostat
             let zone = HomeConfig.heating?.zones.first { $0.entity == HomeConfig.climate }
