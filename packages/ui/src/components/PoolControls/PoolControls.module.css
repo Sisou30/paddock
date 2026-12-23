@@ -1,0 +1,45 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+}
+
+.boost {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.step {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--pd-control);
+  color: var(--pd-text);
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.step:disabled {
+  opacity: 0.35;
+}
+
+.duration {
+  min-width: 48px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.action {
+  height: 44px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--pd-accent);
+  color: var(--pd-on-accent);
+  font-size: 16px;
+  font-weight: 700;
+}

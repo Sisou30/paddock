@@ -139,10 +139,18 @@ struct PaddockConfig: Decodable, Equatable {
         }
     }
 
-    struct Device: Decodable, Equatable { var entity: String; var name: String; var icon: String; var on: String?; var off: String?; var mode: String? }
+    struct Device: Decodable, Equatable {
+        var entity: String; var name: String; var icon: String; var on: String?; var off: String?; var mode: String?
+        // the pool pump only
+        var boost: String?; var program: String?; var remaining: String?; var labels: [String: String]?
+    }
+    struct Probe: Decodable, Equatable { var entity: String; var name: String }
     struct Outdoor: Decodable, Equatable {
         var pool: String?
+        var poolName: String?
+        var poolProbe: Probe?
         var poolDevice: Device?
+        var poolDevices: [Device]?
         @OrEmpty var devices: [Device]
     }
 

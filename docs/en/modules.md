@@ -131,6 +131,27 @@ automation fills, for example with an AI summary of the day. Paddock only displa
 it does not decide what they do. An automation of yours does: in *Auto* the pump follows its schedule, *On* and
 *Off* force it. The tile keeps showing whether the pump runs from `entity`.
 
+**A pool pump with its own controller.** Many pool boxes give Home Assistant the state of the filtration as a
+sensor, and its controls as selects. Use the sensor as `entity` and the selects as settings:
+
+```yaml
+outdoor:
+  poolDevice:
+    entity: binary_sensor.pool_filtration   # whether the pump really runs
+    name: Filtration
+    icon: valve
+    'on': Running
+    'off': Stopped
+    mode: select.pool_filtration_mode       # required when entity is a sensor: a sensor cannot be switched
+    boost: select.pool_filtration_boost     # options: off, 2h, 4h…
+    program: select.pool_filtration_program
+    remaining: sensor.pool_filtration_remaining_time
+    labels: { 'on': Run, 'off': Stop, schedule: Schedule }
+```
+
+The hours of the box's own schedule stay in the maker's app. A tile whose `entity` is a sensor is not offered to
+Paddock's schedules and modes; if one of them drove the pump's former switch, set it up again or delete it.
+
 **Trailer sound.** `gaming.trailerSound` raises the tablet's volume while a game trailer plays and puts it
 back afterwards. It needs the **Fully Kiosk Browser** integration (the tablet's `media_player`). Some tablets
 stutter when a video plays with sound; in that case leave it out.

@@ -43,6 +43,11 @@ const config = {
 const groups = { heating: 'Heating', scenes: 'Scenes', outdoor: 'Outdoor', cinema: 'Amplifier', gate: 'Entrance' }
 
 describe('automatableDevices', () => {
+  it('leaves out a pool pump whose tile only reads a sensor: it cannot be switched', () => {
+    const own = { ...config, outdoor: { poolDevice: { entity: 'binary_sensor.filtration', name: 'Pump', icon: 'valve', on: 'On', off: 'Off', mode: 'select.mode' }, devices: [] } } as PaddockConfig
+    expect(automatableDevices(own, groups).map((d) => d.entity)).not.toContain('binary_sensor.filtration')
+  })
+
   const devices = automatableDevices(config, groups)
 
   it('offers lights, shutters, scenes, outdoor devices and the amplifier', () => {

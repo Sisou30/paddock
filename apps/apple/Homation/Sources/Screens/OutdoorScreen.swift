@@ -11,10 +11,16 @@ struct OutdoorScreen: View {
             SectionHeader(title: "Piscine")
             Button { sheet = .pool } label: {
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) { Image(systemName: "figure.pool.swim").foregroundStyle(pal.blue); Text("Eau").font(.m(14, .bold)).foregroundStyle(pal.poolLabel) }
+                    HStack(spacing: 6) { Image(systemName: "figure.pool.swim").foregroundStyle(pal.blue); Text(HomeConfig.poolName).font(.m(14, .bold)).foregroundStyle(pal.poolLabel) }
                     HStack(alignment: .bottom) {
                         BigNumber(value: store.num(HomeConfig.tempPool), size: 72, color: pal.poolText)
                         Spacer()
+                        if let probe = HomeConfig.poolProbe {
+                            VStack(alignment: .trailing, spacing: 0) {
+                                Text(probe.name).font(.m(12, .bold))
+                                Text(store.num(probe.entity).map { $0.formatted(.number.precision(.fractionLength(1))) + "°" } ?? "—").font(.m(24, .medium))
+                            }.foregroundStyle(pal.poolText).padding(.trailing, 14).padding(.bottom, 8)
+                        }
                         HStack(spacing: 4) { Text("Historique"); Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)) }
                             .font(.m(13, .bold)).foregroundStyle(pal.poolLabel).padding(.bottom, 12)
                     }
@@ -22,28 +28,13 @@ struct OutdoorScreen: View {
                 .padding(18).frame(maxWidth: .infinity, alignment: .leading)
                 .background {
                     // ligne d'eau, agitée quand la pompe tourne
-                    ZStack { pal.pool; Water(stirred: store.isOn(HomeConfig.pump)) }
+                    ZStack { pal.pool; Water(stirred: store.isOn(HomeConfig.poolDevice?.entity ?? "")) }
                         .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
                 }
             }.buttonStyle(PressStyle(scale: 0.98))
             }
-            if let device = HomeConfig.poolDevice {
-                let pump = store.isOn(device.entity)
-                Button { store.toggleSwitch(device.entity) } label: {
-                    HStack(spacing: 12) {
-                        IconCircle(symbol: device.icon, size: 44, bg: pump ? pal.accent : pal.control, fg: pump ? pal.onAccent : pal.text)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(device.name).font(.m(16, .bold)).foregroundStyle(pal.text)
-                            Text(pump ? device.on : device.off).font(.m(13, .medium)).foregroundStyle(pump ? pal.onSub : pal.text2)
-                            // la place de la pastille (posée par-dessus, pour recevoir son propre appui)
-                            AutoBadge(entity: device.entity, compact: false).hidden().allowsHitTesting(false).padding(.top, 5)
-                        }
-                        Spacer(); PillToggle(on: pump)
-                    }
-                    .padding(12).background(pump ? pal.on : pal.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-                }.buttonStyle(PressStyle(scale: 0.98))
-                .overlay(alignment: .bottomLeading) { AutoBadge(entity: device.entity, compact: false).padding(.leading, 12 + 44 + 12).padding(.bottom, 12) }
-            }
+            if let device = HomeConfig.poolDevice { PoolPumpTile(device: device) }
+            ForEach(HomeConfig.poolDevices) { d in sw(d.icon, d.name, d.entity, on: d.on, off: d.off) }
 
             if !HomeConfig.outdoorDevices.isEmpty {
                 SectionHeader(title: "Extérieur")
@@ -75,4 +66,101 @@ struct OutdoorScreen: View {
         .overlay(alignment: .topTrailing) { AutoBadge(entity: id).padding(.top, 19).padding(.trailing, 12 + 48 + 8) }
     }
 
+}
+
+/// The pool pump: whether it runs and, when paddock.yaml names them, its mode, the way it is scheduled and its boost.
+private struct PoolPumpTile: View {
+    @Environment(HomeStore.self) private var store
+    @Environment(\.pal) private var pal
+    let device: HomeConfig.Device
+    @State private var chosen = 0
+
+    var body: some View {
+        let running = store.isOn(device.entity)
+        let boost = boostState
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                IconCircle(symbol: device.icon, size: 44, bg: running ? pal.accent : pal.control, fg: running ? pal.onAccent : pal.text)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(device.name).font(.m(16, .bold)).foregroundStyle(pal.text)
+                    Text(status(running: running, boost: boost?.running)).font(.m(13, .medium)).foregroundStyle(running ? pal.onSub : pal.text2)
+                }
+                Spacer()
+                if device.mode == nil && device.switchable {
+                    Button { store.toggleSwitch(device.entity) } label: { PillToggle(on: running) }.buttonStyle(PressStyle())
+                }
+            }
+            if let id = device.mode { choices(id) }
+            if let id = device.program { choices(id) }
+            if let id = device.boost, let boost {
+                if boost.running != nil {
+                    action("Arrêter le boost") { select(id, boost.stop) }.frame(maxWidth: .infinity, alignment: .trailing)
+                } else {
+                    let index = min(chosen, boost.durations.count - 1)
+                    HStack(spacing: 12) {
+                        Spacer()
+                        step("minus", enabled: index > 0) { chosen = index - 1 }
+                        Text(label(boost.durations[index])).font(.m(18, .bold)).foregroundStyle(pal.text).frame(minWidth: 48)
+                        step("plus", enabled: index < boost.durations.count - 1) { chosen = index + 1 }
+                        action("Boost") { select(id, boost.durations[index]) }
+                    }
+                }
+            }
+            if device.switchable { AutoBadge(entity: device.entity, compact: false) }
+        }
+        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+        .background(running ? pal.on : pal.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    /// The option that stops the boost, the durations, and the one running.
+    private var boostState: (stop: String, durations: [String], running: String?)? {
+        guard let id = device.boost, let entity = store.entities[id] else { return nil }
+        let options = entity.strings("options")
+        guard let stop = options.first(where: { ["off", "none", "stop", "aucun", "arrêt", "arret", "0"].contains($0.lowercased()) }) else { return nil }
+        let durations = options.filter { $0 != stop }
+        return durations.isEmpty ? nil : (stop, durations, durations.contains(entity.state) ? entity.state : nil)
+    }
+
+    private func label(_ option: String) -> String {
+        if let own = device.labels.first(where: { $0.key.lowercased() == option.lowercased() }) { return own.value }
+        return option.replacingOccurrences(of: "^([0-9]+)h$", with: "$1 h", options: .regularExpression)
+    }
+
+    private func status(running: Bool, boost: String?) -> String {
+        var parts = [running ? device.on : device.off]
+        if let boost { parts.append("boost " + label(boost)) }
+        if let id = device.remaining, let value = store.num(id) {
+            let minutes = Int((store.entities[id]?.string("unit_of_measurement") == "h" ? value * 60 : value).rounded())
+            if minutes >= 1 {
+                let h = minutes / 60, m = minutes % 60
+                parts.append((h == 0 ? "\(m) min" : m == 0 ? "\(h) h" : String(format: "%d h %02d", h, m)) + " restant")
+            }
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private func select(_ id: String, _ option: String) {
+        store.optimistic(id, state: option)
+        store.call(String(id.prefix(while: { $0 != "." })), "select_option", ["entity_id": id, "option": option])
+    }
+
+    @ViewBuilder private func choices(_ id: String) -> some View {
+        if let entity = store.entities[id], (2...5).contains(entity.strings("options").count) {
+            Segmented(items: entity.strings("options").map { (key: $0, label: label($0), symbol: nil) },
+                      selection: Binding(get: { entity.state }, set: { select(id, $0) }))
+        }
+    }
+
+    private func step(_ symbol: String, enabled: Bool, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            Image(systemName: symbol).font(.system(size: 16, weight: .bold)).foregroundStyle(pal.text)
+                .frame(width: 40, height: 40).background(pal.control, in: Circle())
+        }.buttonStyle(PressStyle()).disabled(!enabled).opacity(enabled ? 1 : 0.35)
+    }
+
+    private func action(_ title: String, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            Text(title).font(.m(15, .bold)).foregroundStyle(pal.onAccent).padding(.horizontal, 20).frame(height: 40).background(pal.accent, in: Capsule())
+        }.buttonStyle(PressStyle())
+    }
 }

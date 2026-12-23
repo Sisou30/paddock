@@ -166,7 +166,14 @@ Paddock's automations (schedules and modes) cannot act on the devices of this sc
 | Setting | | |
 |---|---|---|
 | `outdoor.pool` | optional | Pool temperature sensor. |
+| `outdoor.poolName` | optional | Name of that probe on the pool card (default: "Water"). |
+| `outdoor.poolProbe` | optional | `{ entity, name }`: a second water temperature, shown smaller on the pool card. |
 | `outdoor.poolDevice` | optional | Big tile under the pool: `entity`, `name`, `icon`, `on` and `off` (status texts, e.g. "Filtering" / "Stopped"). Optional: `mode`, a `select` or `input_select` with two to five options (e.g. On / Auto / Off), shown as one button with several states in place of the switch; see [modules.md](modules.md). |
+| `outdoor.poolDevice.boost` | optional | A `select` or `input_select` with an `off` option and durations (`2h`, `4h`…): − / + and a **Boost** button, then **Stop boost** while it runs. |
+| `outdoor.poolDevice.program` | optional | A `select` or `input_select` that chooses how the pump is scheduled: a second row of choices. |
+| `outdoor.poolDevice.remaining` | optional | Sensor with the minutes of filtration left (hours when its unit is `h`), shown under the name. |
+| `outdoor.poolDevice.labels` | optional | Shown names of the options of `mode` and `program`, e.g. `{ auto: Auto, schedule: Schedule }`. |
+| `outdoor.poolDevices[]` | optional | More tiles in the pool column, under the pump (e.g. the pool light). Same fields as `poolDevice` except the four above, one tile each. |
 | `outdoor.devices[]` | required, may be empty | Same fields, one tile each. |
 
 ## cleaning (optional block)

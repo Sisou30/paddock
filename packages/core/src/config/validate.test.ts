@@ -17,6 +17,11 @@ const minimal = () => ({
 })
 
 describe('validateConfig', () => {
+  it('accepts a pool pump with its boost, program, time left, names and a second probe', () => {
+    const pump = { entity: 'binary_sensor.filtration', name: 'Pump', icon: 'valve', on: 'On', off: 'Off', mode: 'select.mode', boost: 'select.boost', program: 'select.program', remaining: 'sensor.left', labels: { auto: 'Auto' } }
+    expect(validateConfig({ ...minimal(), outdoor: { poolName: 'Pool', poolProbe: { entity: 'sensor.probe', name: 'Plant room' }, poolDevice: pump, devices: [] } })).toEqual([])
+  })
+
   it('accepts a minimal configuration', () => {
     expect(validateConfig(minimal())).toEqual([])
   })

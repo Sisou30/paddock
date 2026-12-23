@@ -141,6 +141,10 @@ energy:
         left: sensor.rate_red_days_left
 outdoor:
   pool: sensor.pool_temperature
+  poolName: Pool
+  poolProbe:
+    entity: sensor.pool_plant_room_temperature
+    name: Plant room
   poolDevice:
     entity: switch.pool_pump
     name: Pump
@@ -148,6 +152,19 @@ outdoor:
     "on": Filtering
     "off": Stopped
     mode: input_select.pool_pump_mode
+    boost: select.pool_pump_boost
+    program: select.pool_pump_program
+    remaining: sensor.pool_pump_remaining
+    labels:
+      auto: Auto
+      schedule: Schedule
+      thermostatic: By temperature
+  poolDevices:
+    - entity: switch.pool_light
+      name: Pool light
+      icon: lightbulb
+      "on": "On"
+      "off": "Off"
   devices:
     - entity: switch.garden_lights
       name: Garden lights

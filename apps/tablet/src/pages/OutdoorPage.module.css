@@ -5,6 +5,11 @@
   gap: 14px;
 }
 
+/* every tile is a pool tile: no empty second column */
+.alone {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .column {
   border-radius: 30px;
   background: var(--pd-sunk);
@@ -23,7 +28,7 @@
 
 .pump {
   flex: none;
-  height: 150px;
+  min-height: 150px;
   display: grid;
 }
 
@@ -66,11 +71,18 @@
 :global([data-pd-layout='phone']) .pump,
 :global([data-pd-layout='phone']) .device {
   flex: none;
+  min-height: 132px;
+}
+
+:global([data-pd-layout='phone']) .device {
   height: 132px;
 }
 
 /* a tile with several states has one more line */
-:global([data-pd-layout='phone']) .pump:has([role='group']),
+:global([data-pd-layout='phone']) .pump:has([role='group']) {
+  min-height: 154px;
+}
+
 :global([data-pd-layout='phone']) .device:has([role='group']) {
   height: 154px;
 }

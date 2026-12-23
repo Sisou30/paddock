@@ -89,9 +89,12 @@ def allowed_entities(config: dict[str, Any] | None) -> dict[str, set[str]]:
     for cover in items(config.get("covers")):
         add(cover.get("entity"), "open", "close", "position")
     outdoor = block(config.get("outdoor"))
-    add(block(outdoor.get("poolDevice")).get("entity"), "on", "off")
-    for device in items(outdoor.get("devices")):
-        add(device.get("entity"), "on", "off")
+    pool_tiles = [block(outdoor.get("poolDevice")), *items(outdoor.get("poolDevices"))]
+    for device in [*pool_tiles, *items(outdoor.get("devices"))]:
+        entity = device.get("entity")
+        # a tile that only reads a state (a pump with its own mode) cannot be switched on or off
+        if isinstance(entity, str) and not entity.startswith(("sensor.", "binary_sensor.")):
+            add(entity, "on", "off")
     home = block(config.get("home"))
     add(block(home.get("cinema")).get("amplifier"), "on", "off")
     climate = block(home.get("climate")).get("entity")
