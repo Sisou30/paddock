@@ -117,5 +117,15 @@ const CURRENCIES: Record<string, string> = { '€': '€', EUR: '€', $: '$', U
 export function readingDigits(unit: string | undefined, value: number): { digits: number; unit: string | undefined } {
   const money = unit ? CURRENCIES[unit] : undefined
   if (money) return { digits: 2, unit: money }
-  return { digits: Number.isInteger(value) ? 0 : 1, unit }
+  return { digits: Number.isInteger(value) && !unit?.startsWith('°') ? 0 : 1, unit }
+}
+
+/**
+ * The cards of the Heating page (the rooms, and the machine's): three stay on one line unless the
+ * right column takes its place; tall cards only while they all fit on one line of the page.
+ */
+export function heatingLayout(rooms: number, machine: boolean, column: boolean): { three: boolean; large: boolean } {
+  const cards = rooms + (machine ? 1 : 0)
+  const three = machine && cards === 3 && !column
+  return { three, large: cards <= 2 || three }
 }

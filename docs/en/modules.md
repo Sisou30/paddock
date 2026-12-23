@@ -152,6 +152,61 @@ To check: *Developer tools → Statistics* lists the sensors that have statistic
 Three consumers are drawn at most (one colour each); a fourth is ignored and `pnpm config:check` says so, as it does
 for a sensor listed twice. The lines are details of the total consumption, not additions to it.
 
+## Heating: rooms and the machine heating the house
+
+The Heating page has one tile per room (`heating.zones`) and, if you want, one for the machine that heats
+the whole house: heat pump, boiler, air-to-water system (`heating.machine`). Everything is optional: add what your
+installation has, and the rest does not appear.
+
+```yaml
+heating:
+  machine:
+    name: Heat pump
+    icon: heat_pump
+    mode: select.heat_pump_mode          # what it does
+    labels: { heating: Heat, cooling: Cool }
+    stop: stop                           # this option is the power button
+    cooling: cooling                     # rooms then show their cooling temperatures
+    temperature: sensor.outdoor_temperature
+    temperatureName: Outdoor
+    readings:
+      - { name: Today, entity: sensor.heat_pump_energy_today }
+    error: sensor.heat_pump_error_code
+    absence:
+      entity: switch.heat_pump_absence
+      from: datetime.heat_pump_absence_from
+      to: datetime.heat_pump_absence_to
+      temperature: number.heat_pump_absence_temperature
+  zones:
+    - name: Living room
+      icon: thermostat
+      entity: climate.living_room
+      temperatures:
+        - { name: Comfort, entity: number.living_room_comfort, when: comfort }
+        - { name: Eco, entity: number.living_room_eco, when: eco }
+      profile: sensor.living_room_profile
+      override: { entity: switch.living_room_override, remaining: sensor.living_room_override_left }
+  actions: []
+```
+
+**Finding the entities.** `pnpm discover` does not sort these out yet: in Home Assistant, open
+Settings → Devices, then your heating system, and read its list of entities. The values of `stop`, `cooling` and
+`when` are the states as Home Assistant gives them (Developer tools → States), not their translated names.
+An option called `off` or `on` must be written between quotes.
+
+**What to know**
+
+- One machine per home. A second one can only be shown as a room or in `heating.mode`.
+- A change of mode acts on the whole house at once. Only stopping asks for a confirmation.
+- The power button starts the machine again in the last mode this screen saw it in; a screen that never saw
+  it running starts the first option that is not `stop`.
+- The room's "Mode" buttons are the thermostat's own. Many systems only offer the side the machine is on
+  (off and heat, or off and cool).
+- Paddock does not check that the return date is after the departure: your integration decides.
+- Three cards (the machine and two rooms) stay on one line when the right column is empty (`mode`, `actions`,
+  `readings`); otherwise they take two lines.
+- The iPhone, Apple TV and Mac apps do not show the machine, the temperatures or the override yet.
+
 ## Robots without a mode grid
 
 Most robot vacuums in Home Assistant work with only `entity` and `name`. What Paddock shows comes from the robot itself:

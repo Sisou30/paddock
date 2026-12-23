@@ -15,7 +15,7 @@ export const lastMode = () => {
     return null
   }
 }
-const remember = (mode: string) => {
+export const remember = (mode: string) => {
   try {
     localStorage.setItem(LAST, mode)
   } catch {
@@ -44,10 +44,10 @@ export const machine = {
     sendTimers[entity] = setTimeout(() => ha.call(numberCall(entity, value)), 600)
   },
   setDate(entity: string, value: string) {
-    const call = dateCall(entity, value)
-    if (!call) return
-    held.hold(`date:${entity}`, value, 4000)
-    ha.call(call)
+    // the field keeps what is being typed; only a complete, plausible date is sent
+    held.hold(`date:${entity}`, value, 8000)
+    const call = Number(value.slice(0, 4)) >= 2000 ? dateCall(entity, value) : null
+    if (call) ha.call(call)
   },
   turn(entity: string, on: boolean) {
     held.hold(`switch:${entity}`, on, 4000)

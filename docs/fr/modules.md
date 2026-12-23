@@ -156,6 +156,61 @@ Pour vérifier : *Outils de développement → Statistiques* liste les capteurs 
 Trois consommateurs au plus sont tracés (une couleur chacun) ; le quatrième est ignoré et `pnpm config:check` le signale,
 comme pour un capteur listé deux fois. Les lignes sont des détails de la consommation totale, pas des ajouts.
 
+## Chauffage : les pièces et la machine qui chauffe la maison
+
+La page Chauffage a une tuile par pièce (`heating.zones`) et, si vous le souhaitez, une pour la machine qui
+chauffe toute la maison : pompe à chaleur, chaudière, système air-eau (`heating.machine`). Tout est facultatif :
+ajoutez ce que votre installation possède, le reste n'apparaît pas.
+
+```yaml
+heating:
+  machine:
+    name: Pompe à chaleur
+    icon: heat_pump
+    mode: select.heat_pump_mode          # ce qu'elle fait
+    labels: { heating: Chauffage, cooling: Froid }
+    stop: stop                           # cette option est le bouton marche/arrêt
+    cooling: cooling                     # les pièces montrent alors leurs températures de froid
+    temperature: sensor.outdoor_temperature
+    temperatureName: Extérieur
+    readings:
+      - { name: Conso du jour, entity: sensor.heat_pump_energy_today }
+    error: sensor.heat_pump_error_code
+    absence:
+      entity: switch.heat_pump_absence
+      from: datetime.heat_pump_absence_from
+      to: datetime.heat_pump_absence_to
+      temperature: number.heat_pump_absence_temperature
+  zones:
+    - name: Salon
+      icon: thermostat
+      entity: climate.living_room
+      temperatures:
+        - { name: Confort, entity: number.living_room_comfort, when: comfort }
+        - { name: Éco, entity: number.living_room_eco, when: eco }
+      profile: sensor.living_room_profile
+      override: { entity: switch.living_room_override, remaining: sensor.living_room_override_left }
+  actions: []
+```
+
+**Trouver les entités.** `pnpm discover` ne les trie pas encore : dans Home Assistant, ouvrez
+Paramètres → Appareils, puis votre chauffage, et lisez la liste de ses entités. Les valeurs de `stop`, `cooling`
+et `when` sont les états tels que Home Assistant les donne (Outils de développement → États), pas leurs noms
+traduits. Une option nommée `off` ou `on` s'écrit entre guillemets.
+
+**À savoir**
+
+- Une seule machine par maison. Une seconde ne peut apparaître que comme pièce ou dans `heating.mode`.
+- Un changement de mode agit tout de suite sur toute la maison. Seul l'arrêt demande une confirmation.
+- Le bouton marche relance la machine dans le dernier mode que cet écran a vu ; un écran qui ne l'a jamais vue
+  en marche lance la première option qui n'est pas `stop`.
+- Les boutons « Mode » d'une pièce sont ceux du thermostat. Beaucoup de systèmes ne proposent que le côté où se
+  trouve la machine (arrêt et chauffage, ou arrêt et froid).
+- Paddock ne vérifie pas que la date de retour suit celle du départ : c'est votre intégration qui décide.
+- Trois cartes (la machine et deux pièces) tiennent sur une ligne quand la colonne de droite est vide (`mode`,
+  `actions`, `readings`) ; sinon elles occupent deux lignes.
+- Les applications iPhone, Apple TV et Mac n'affichent pas encore la machine, les températures ni la dérogation.
+
 ## Robots sans grille de modes
 
 La plupart des aspirateurs robots de Home Assistant fonctionnent avec seulement `entity` et `name`. Ce que Paddock montre vient du robot lui-même :

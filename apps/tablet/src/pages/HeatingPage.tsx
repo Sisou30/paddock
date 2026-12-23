@@ -1,5 +1,5 @@
 import { ReadingList, Segmented } from '@paddock/ui'
-import { isAvailable } from '@paddock/core'
+import { heatingLayout, isAvailable } from '@paddock/core'
 import { useShallow } from 'zustand/react/shallow'
 import { config } from '../config'
 import { t } from '../i18n'
@@ -29,10 +29,8 @@ export function HeatingPage() {
   const showMode = !!cfg.mode && !!mode && mode.options.length > 0
   // no action, no mode, no reading: the rooms take the whole page instead of leaving an empty column
   const column = showMode || cfg.actions.length > 0 || (cfg.readings?.length ?? 0) > 0
-  // one or two rooms: their tiles are tall, the temperature is centred and can be read from afar
-  const large = cfg.zones.length <= 2
-  // the machine and its rooms stay on one line while there are three cards or fewer
-  const three = !!cfg.machine && cfg.zones.length === 2
+  // tall tiles (one line of them): the temperature is centred and can be read from afar
+  const { three, large } = heatingLayout(cfg.zones.length, !!cfg.machine, column)
 
   return (
     <div className={column ? styles.page : `${styles.page} ${styles.alone}`}>

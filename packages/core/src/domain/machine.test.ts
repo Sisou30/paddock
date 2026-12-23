@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { HassEntity } from '../ha/types'
-import { activeTemperature, dateCall, faultCode, localInput, machinePowerCall, numberCall, readingDigits, steppedNumber, toMachine, toNumberSetting, toOverride } from './machine'
+import { activeTemperature, dateCall, faultCode, heatingLayout, localInput, machinePowerCall, numberCall, readingDigits, steppedNumber, toMachine, toNumberSetting, toOverride } from './machine'
 
 const entity = (entity_id: string, state: string, attributes: Record<string, unknown> = {}) => ({ entity_id, state, attributes }) as unknown as HassEntity
 
@@ -94,5 +94,21 @@ describe('readings', () => {
     expect(readingDigits('EUR', 1.081)).toEqual({ digits: 2, unit: '€' })
     expect(readingDigits('kWh', 5)).toEqual({ digits: 0, unit: 'kWh' })
     expect(readingDigits('°C', 6.25)).toEqual({ digits: 1, unit: '°C' })
+    // a temperature keeps its decimal even when it is round
+    expect(readingDigits('°C', 20)).toEqual({ digits: 1, unit: '°C' })
+  })
+})
+
+describe('the cards of the Heating page', () => {
+  it('are tall with one or two of them, or three on one line', () => {
+    expect(heatingLayout(2, false, true)).toEqual({ three: false, large: true })
+    expect(heatingLayout(1, true, true)).toEqual({ three: false, large: true })
+    expect(heatingLayout(2, true, false)).toEqual({ three: true, large: true })
+  })
+  it('are small as soon as they take two lines', () => {
+    // buttons or readings on the right: no room for three side by side
+    expect(heatingLayout(2, true, true)).toEqual({ three: false, large: false })
+    expect(heatingLayout(3, false, false)).toEqual({ three: false, large: false })
+    expect(heatingLayout(4, true, false)).toEqual({ three: false, large: false })
   })
 })

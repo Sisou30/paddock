@@ -1,10 +1,11 @@
+import { useEffect } from 'react'
 import { MachinePanel, MachineTile, Sheet } from '@paddock/ui'
 import { faultCode, isAvailable, localInput, numericState, steppedNumber, toMachine, toNumberSetting, type HeatingMachineConfig, type Machine } from '@paddock/core'
 import { useShallow } from 'zustand/react/shallow'
 import { config } from '../config'
 import { decimal, formatShortDate, t } from '../i18n'
 import { useHass } from '../stores/hass.store'
-import { machine } from '../stores/machine.store'
+import { machine, remember } from '../stores/machine.store'
 import { useUi } from '../stores/ui.store'
 import { readingValue } from './readings'
 import styles from './MachineWidgets.module.css'
@@ -61,6 +62,10 @@ function statusLine(cfg: HeatingMachineConfig, m: ReturnType<typeof useMachine>)
 
 export function MachineWidget({ cfg, large }: { cfg: HeatingMachineConfig; large: boolean }) {
   const m = useMachine(cfg)
+  // chosen elsewhere (another screen, the maker's app): the power button must start again in that mode too
+  useEffect(() => {
+    if (!m.state.off && m.state.mode && m.state.available) remember(m.state.mode)
+  }, [m.state.off, m.state.mode, m.state.available])
   return (
     <MachineTile
       name={cfg.name}
