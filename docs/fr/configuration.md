@@ -59,7 +59,7 @@
 |---|---|---|
 | `lighting.lights[]` | obligatoire, peut être vide | `id` (court, unique), `entity`, `name`, `room`, `icon` ; facultatifs : `presence` (capteur de présence affiché sur la tuile) et `dimmable: false` (simple interrupteur, même pour une lampe qui pourrait varier). `entity` est une `light`, ou un `switch` / `input_boolean` pour une lampe sur un simple relais : la tuile est alors un interrupteur, sans pourcentage. Une `light` que Home Assistant ne sait qu'allumer et éteindre est reconnue toute seule. Sans lumière ni scène, l'écran Éclairage est masqué. |
 | `lighting.scenes[]` | obligatoire, peut être vide | `id`, `entity` (`scene`), `name`, `icon`. |
-| `lighting.rows[]` | obligatoire | Disposition de la page, de haut en bas : `{ type: room, room: <nom> }` pour une rangée de lumières, `{ type: scenes }` pour la rangée des scènes et de « tout éteindre ». |
+| `lighting.rows[]` | obligatoire | Disposition de la page, de haut en bas : `{ type: room, room: <nom> }` pour une rangée de lumières, `{ type: scenes }` pour la rangée des scènes, absente quand il n'y a aucune scène. « Tout éteindre » est toujours dans une barre en haut, et une pièce d'au moins deux lumières a son propre bouton « Éteindre » sous son nom. |
 
 ## covers — les volets
 

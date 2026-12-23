@@ -313,7 +313,8 @@ final class HomeStore {
     func toggleLight(_ id: String) {
         let on = isOn(id)
         optimistic(id, state: on ? "off" : "on")
-        call("light", on ? "turn_off" : "turn_on", ["entity_id": id])
+        // "homeassistant": a lamp on a plain relay is a switch or an input_boolean
+        call("homeassistant", on ? "turn_off" : "turn_on", ["entity_id": id])
     }
 
     func setBrightness(_ id: String, pct: Double) {
@@ -328,10 +329,13 @@ final class HomeStore {
         call("homeassistant", on ? "turn_off" : "turn_on", ["entity_id": id])
     }
 
-    func allLightsOff() {
-        let ids = HomeConfig.lights.map(\.entity).filter { isOn($0) }
+    func allLightsOff() { lightsOff(HomeConfig.lights.map(\.entity)) }
+
+    /// Turns off those of these lamps that are on.
+    func lightsOff(_ entities: [String]) {
+        let ids = entities.filter { isOn($0) }
         ids.forEach { optimistic($0, state: "off") }
-        if !ids.isEmpty { call("light", "turn_off", ["entity_id": ids]) }
+        if !ids.isEmpty { call("homeassistant", "turn_off", ["entity_id": ids]) }
     }
 
     func cover(_ ids: [String], _ cmd: String) {

@@ -29,7 +29,7 @@ export interface SceneConfig {
   icon: string
 }
 
-/** One row of the Lighting page: a room of lights, or the scenes + "all off" row. */
+/** One row of the Lighting page: a room of lights, or the scenes. */
 export type LightingRow = { type: 'room'; room: string } | { type: 'scenes' }
 
 export interface PersonConfig {

@@ -2,14 +2,20 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 4px;
+  gap: 2px;
   padding-left: 4px;
+  min-width: 0;
+  min-height: 0;
 }
 
 .title {
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 600;
   letter-spacing: -0.02em;
+  /* a long room name stays on its line: the button below needs the height */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .subtitle,
@@ -25,8 +31,8 @@
 
 .action {
   align-self: flex-start;
-  height: 44px;
-  margin-top: 6px;
+  height: 36px;
+  margin-top: 4px;
   padding: 0 16px 0 12px;
   border-radius: 16px;
   background: var(--pd-surface);

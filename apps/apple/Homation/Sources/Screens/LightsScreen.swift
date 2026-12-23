@@ -7,43 +7,59 @@ struct LightsScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            let on = HomeConfig.lights.filter { store.isOn($0.entity) }.count
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Toute la maison").font(.m(16, .bold)).foregroundStyle(pal.text)
+                    Text(on == 0 ? "Tout est éteint" : Fmt.plural(on, "allumée", "allumées")).font(.m(13, .semibold)).foregroundStyle(pal.text2)
+                }
+                Spacer()
+                OffButton(title: "Tout éteindre") { store.allLightsOff() }
+            }
+            .padding(12).background(pal.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             ForEach(HomeConfig.lightRooms, id: \.self) { room in
                 let ls = HomeConfig.lights.filter { $0.room == room }
                 let n = ls.filter { store.isOn($0.entity) }.count
-                SectionHeader(title: room) {
-                    Text(n == 0 ? "Tout éteint" : Fmt.plural(n, "allumée", "allumées")).font(.m(13, .semibold)).foregroundStyle(n == 0 ? pal.text3 : pal.accentText)
+                SectionHeader(title: room, sub: n == 0 ? "Tout éteint" : Fmt.plural(n, "allumée", "allumées")) {
+                    // one lamp alone already has its own switch
+                    if ls.count > 1 { OffButton(title: "Éteindre") { store.lightsOff(ls.map(\.entity)) } }
                 }
                 LazyVGrid(columns: cols, spacing: 10) {
                     ForEach(ls) { LightTile(light: $0) }
                 }
             }
-            SectionHeader(title: "Ambiances")
-            LazyVGrid(columns: cols, spacing: 10) {
-                ForEach(HomeConfig.scenes, id: \.entity) { s in
-                    Button { store.call("scene", "turn_on", ["entity_id": s.entity]) } label: {
-                        VStack(alignment: .leading, spacing: 18) {
-                            IconCircle(symbol: s.icon, size: 44)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(s.name).font(.m(17, .bold)).foregroundStyle(pal.text)
-                                Text("Ambiance").font(.m(13, .medium)).foregroundStyle(pal.text2)
+            if !HomeConfig.scenes.isEmpty {
+                SectionHeader(title: "Ambiances")
+                LazyVGrid(columns: cols, spacing: 10) {
+                    ForEach(HomeConfig.scenes, id: \.entity) { s in
+                        Button { store.call("scene", "turn_on", ["entity_id": s.entity]) } label: {
+                            VStack(alignment: .leading, spacing: 18) {
+                                IconCircle(symbol: s.icon, size: 44)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(s.name).font(.m(17, .bold)).foregroundStyle(pal.text)
+                                    Text("Ambiance").font(.m(13, .medium)).foregroundStyle(pal.text2)
+                                }
                             }
-                        }
-                        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(pal.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-                    }.buttonStyle(PressStyle())
+                            .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                            .background(pal.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        }.buttonStyle(PressStyle())
+                    }
                 }
             }
-            let on = HomeConfig.lights.filter { store.isOn($0.entity) }.count
-            Button { store.allLightsOff() } label: {
-                HStack(spacing: 14) {
-                    IconCircle(symbol: "power", size: 44)
-                    Text("Tout éteindre").font(.m(16, .bold)).foregroundStyle(pal.text)
-                    Spacer()
-                    Text(on == 0 ? "Tout est éteint" : Fmt.plural(on, "allumée", "allumées")).font(.m(13, .semibold)).foregroundStyle(pal.text2)
-                }
-                .padding(12).background(pal.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            }.buttonStyle(PressStyle(scale: 0.98)).padding(.top, 4)
         }
+    }
+}
+
+private struct OffButton: View {
+    @Environment(\.pal) private var pal
+    let title: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Label(title, systemImage: "power").font(.m(14, .bold)).foregroundStyle(pal.text)
+                .padding(.horizontal, 14).frame(height: 40)
+                .background(pal.control, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }.buttonStyle(PressStyle(scale: 0.97))
     }
 }
 
