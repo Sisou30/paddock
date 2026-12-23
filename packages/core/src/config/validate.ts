@@ -54,6 +54,7 @@ const obj = (shape: Shape): Rule => ({ kind: 'object', shape })
 const opt = (rule: Rule): Rule => ({ kind: 'optional', rule })
 
 const device = obj({ entity: ent(), name: str, icon: str, on: str, off: str, mode: opt(ent('select', 'input_select')) })
+const poolPump = obj({ ...(device as Extract<Rule, { kind: 'object' }>).shape, boost: opt(ent('select', 'input_select')), program: opt(ent('select', 'input_select')), remaining: opt(ent('sensor')), labels: opt(map(str)) })
 const labelled = list(obj({ id: str, label: str, icon: opt(str) }))
 
 const SHAPE: Shape = {
@@ -181,7 +182,7 @@ const SHAPE: Shape = {
       ),
     }),
   ),
-  outdoor: opt(obj({ pool: opt(ent('sensor')), poolDevice: opt(device), devices: list(device) })),
+  outdoor: opt(obj({ pool: opt(ent('sensor')), poolName: opt(str), poolProbe: opt(obj({ entity: ent('sensor'), name: str })), poolDevice: opt(poolPump), poolDevices: opt(list(device)), devices: list(device) })),
   heating: opt(
     obj({
       zones: list(

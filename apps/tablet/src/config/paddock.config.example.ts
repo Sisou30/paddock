@@ -91,7 +91,22 @@ export const config: PaddockConfig = {
   },
   outdoor: {
     pool: 'sensor.pool_temperature',
-    poolDevice: { entity: 'switch.pool_pump', name: 'Pump', icon: 'valve', on: 'Filtering', off: 'Stopped', mode: 'input_select.pool_pump_mode' },
+    poolName: 'Pool',
+    poolProbe: { entity: 'sensor.pool_plant_room_temperature', name: 'Plant room' },
+    poolDevice: {
+      entity: 'switch.pool_pump',
+      name: 'Pump',
+      icon: 'valve',
+      on: 'Filtering',
+      off: 'Stopped',
+      mode: 'input_select.pool_pump_mode',
+      // optional: a boost, how the pump is scheduled, the minutes left, and the names of the options
+      boost: 'select.pool_pump_boost',
+      program: 'select.pool_pump_program',
+      remaining: 'sensor.pool_pump_remaining',
+      labels: { auto: 'Auto', schedule: 'Schedule', thermostatic: 'By temperature' },
+    },
+    poolDevices: [{ entity: 'switch.pool_light', name: 'Pool light', icon: 'lightbulb', on: 'On', off: 'Off' }],
     devices: [{ entity: 'switch.garden_lights', name: 'Garden lights', icon: 'park', on: 'On', off: 'Off' }],
   },
   heating: {

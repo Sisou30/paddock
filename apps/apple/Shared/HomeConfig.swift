@@ -41,11 +41,24 @@ enum HomeConfig {
     static var allCovers: [Cover] { coverGroups.flatMap(\.covers).filter { !$0.window } }
 
     /// A switch of the Outdoor screen, with its two status texts.
-    struct Device: Identifiable { let entity: String; let name: String; let icon: String; let on: String; let off: String; var id: String { entity } }
+    struct Device: Identifiable {
+        let entity: String; let name: String; let icon: String; let on: String; let off: String
+        var mode: String? = nil
+        var boost: String? = nil
+        var program: String? = nil
+        var remaining: String? = nil
+        var labels: [String: String] = [:]
+        var id: String { entity }
+        /// A sensor only says whether it runs: it cannot be switched.
+        var switchable: Bool { !entity.hasPrefix("sensor.") && !entity.hasPrefix("binary_sensor.") }
+    }
     private(set) static var poolDevice: Device?
+    private(set) static var poolDevices: [Device] = []
+    private(set) static var poolName = "Eau"
+    private(set) static var poolProbe: (entity: String, name: String)?
     private(set) static var outdoorDevices: [Device] = []
     /// The pool pump (or ""), then the first two outdoor devices: what the fixed widget actions drive.
-    static var pump: String { poolDevice?.entity ?? "" }
+    static var pump: String { poolDevice.flatMap { $0.switchable ? $0.entity : nil } ?? "" }
     static var trees: String { outdoorDevices.first?.entity ?? "" }
     static var plug: String { outdoorDevices.dropFirst().first?.entity ?? "" }
 
@@ -209,7 +222,7 @@ enum HomeConfig {
     static var hasLights: Bool { !lights.isEmpty || !scenes.isEmpty }
     static var hasCovers: Bool { !coverGroups.isEmpty }
     static var hasCleaning: Bool { !vacuumHouse.isEmpty || !vacuum.isEmpty }
-    static var hasOutdoor: Bool { !tempPool.isEmpty || poolDevice != nil || !outdoorDevices.isEmpty }
+    static var hasOutdoor: Bool { !tempPool.isEmpty || poolDevice != nil || !poolDevices.isEmpty || !outdoorDevices.isEmpty }
     static var hasCameras: Bool { !cameras.isEmpty }
     static var hasCinema: Bool { !cinema.isEmpty }
     static var hasGaming: Bool { !PS5.console.isEmpty }
@@ -232,10 +245,14 @@ enum HomeConfig {
         }
 
         func device(_ d: PaddockConfig.Device, _ fallback: String) -> Device {
-            Device(entity: d.entity, name: d.name, icon: Symbols.sf(d.icon, fallback), on: d.on ?? "", off: d.off ?? "")
+            Device(entity: d.entity, name: d.name, icon: Symbols.sf(d.icon, fallback), on: d.on ?? "", off: d.off ?? "",
+                   mode: d.mode, boost: d.boost, program: d.program, remaining: d.remaining, labels: d.labels ?? [:])
         }
         poolDevice = c.outdoor?.poolDevice.map { device($0, "drop.circle.fill") }
+        poolDevices = (c.outdoor?.poolDevices ?? []).map { device($0, "power") }
         outdoorDevices = (c.outdoor?.devices ?? []).map { device($0, "power") }
+        poolName = c.outdoor?.poolName ?? "Eau"
+        poolProbe = c.outdoor?.poolProbe.map { ($0.entity, $0.name) }
 
         let cine = c.home.cinema
         amp = cine?.amplifier ?? ""

@@ -1,5 +1,5 @@
 import { useShallow } from 'zustand/react/shallow'
-import { deviceMode, deviceModeCall, type DeviceConfig, type DeviceMode } from '@paddock/core'
+import { deviceMode, deviceModeCall, poolBoost, poolRemainingMinutes, type DeviceConfig, type DeviceMode, type PoolPumpConfig } from '@paddock/core'
 import { ha } from '../ha'
 import { useHass } from './hass.store'
 import { createHold } from './hold'
@@ -34,4 +34,25 @@ export function setDeviceMode(device: DeviceConfig, option: string) {
   if (!device.mode) return
   heldMode.hold(device.mode, option, 2500)
   ha.call(deviceModeCall(device.mode, option))
+}
+
+/** What the pool pump's tile offers besides its state: the boost, how it is scheduled, the minutes left. */
+export function usePoolPump(pump: PoolPumpConfig | undefined) {
+  const [boost, program, remaining] = useHass(useShallow((s) => [pump?.boost, pump?.program, pump?.remaining].map((id) => (id ? s.entities[id] : undefined))))
+  const overrides = heldMode.useAll()
+  // the choice just made shows at once, before Home Assistant reports it
+  const pending = <T extends typeof boost>(entity: T, id: string | undefined) => {
+    const state = id ? (overrides[id] as string | undefined) : undefined
+    return entity && state ? { ...entity, state } : entity
+  }
+  return {
+    boost: poolBoost(pending(boost, pump?.boost)),
+    program: program ? deviceMode(pending(program, pump?.program)) : null,
+    remaining: poolRemainingMinutes(remaining),
+  }
+}
+
+export function selectOption(entity: string, option: string) {
+  heldMode.hold(entity, option, 2500)
+  ha.call(deviceModeCall(entity, option))
 }

@@ -62,6 +62,11 @@
   display: none;
 }
 
+.footer {
+  width: 100%;
+  margin-top: 12px;
+}
+
 .iconCircle {
   flex: none;
   width: 48px;
@@ -134,7 +139,7 @@
 :global([data-pd-layout='phone']) .withModes {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: 'icon text' 'modes modes';
+  grid-template-areas: 'icon text' 'modes modes' 'footer footer';
   align-items: center;
   gap: 10px 12px;
   padding-top: 20px;
@@ -163,4 +168,9 @@
   min-width: 0;
   justify-content: center;
   padding: 0 6px;
+}
+
+:global([data-pd-layout='phone']) .withModes .footer {
+  grid-area: footer;
+  margin-top: 0;
 }

@@ -270,11 +270,29 @@ export interface DeviceConfig {
   mode?: string
 }
 
+/** The pool pump: a device tile that can also offer a boost, the way it is scheduled and the time left. All optional. */
+export interface PoolPumpConfig extends DeviceConfig {
+  /** A `select` with an "off" option and durations (2h, 4h…): the tile gets − / + and a Boost button */
+  boost?: string
+  /** A `select` or `input_select` that chooses how the pump is scheduled: shown as a second row of choices */
+  program?: string
+  /** Sensor with the minutes of filtration left (or hours, when its unit is h) */
+  remaining?: string
+  /** Shown names of the options of `mode` and `program`, e.g. { auto: Auto, schedule: Schedule } */
+  labels?: Record<string, string>
+}
+
 export interface OutdoorConfig {
   /** Pool water temperature */
   pool?: string
+  /** Name of that probe on the pool card (default: "Water") */
+  poolName?: string
+  /** A second water temperature (another probe), shown smaller on the pool card */
+  poolProbe?: { entity: string; name: string }
   /** Big tile under the pool (pump) */
-  poolDevice?: DeviceConfig
+  poolDevice?: PoolPumpConfig
+  /** More tiles in the pool column, under the pump (e.g. the pool light) */
+  poolDevices?: DeviceConfig[]
   devices: DeviceConfig[]
 }
 

@@ -439,7 +439,7 @@ struct AutoDevice: Identifiable, Equatable {
             }
         }
         out += HomeConfig.scenes.map { AutoDevice(entity: $0.entity, name: $0.name, long: $0.name, group: "Scènes", symbol: $0.icon, kind: .scene) }
-        for d in [HomeConfig.poolDevice].compactMap({ $0 }) + HomeConfig.outdoorDevices {
+        for d in ([HomeConfig.poolDevice].compactMap({ $0 }) + HomeConfig.poolDevices + HomeConfig.outdoorDevices).filter(\.switchable) {
             out.append(.init(entity: d.entity, name: d.name, long: d.name, group: "Extérieur", symbol: d.icon, kind: .device))
         }
         if !HomeConfig.amp.isEmpty { out.append(.init(entity: HomeConfig.amp, name: "Ampli", long: "Ampli", group: "Cinéma", symbol: "hifispeaker.fill", kind: .device)) }

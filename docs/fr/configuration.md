@@ -168,7 +168,14 @@ Les automatisations de Paddock (horaires et modes) ne peuvent pas agir sur les a
 | Réglage | | |
 |---|---|---|
 | `outdoor.pool` | facultatif | Capteur de température de la piscine. |
+| `outdoor.poolName` | facultatif | Nom de cette sonde sur la carte piscine (par défaut : « Eau »). |
+| `outdoor.poolProbe` | facultatif | `{ entity, name }` : une seconde température d'eau, affichée en plus petit sur la carte piscine. |
 | `outdoor.poolDevice` | facultatif | Grande tuile sous la piscine : `entity`, `name`, `icon`, `on` et `off` (textes d'état, par exemple « Filtration en cours » / « Arrêtée »). Facultatif : `mode`, un `select` ou `input_select` de deux à cinq options (par exemple Marche / Auto / Arrêt), affiché comme un bouton à plusieurs états à la place de l'interrupteur ; voir [modules.md](modules.md). |
+| `outdoor.poolDevice.boost` | facultatif | Un `select` ou `input_select` avec une option `off` et des durées (`2h`, `4h`…) : − / + et un bouton **Boost**, puis **Arrêter le boost** pendant qu'il tourne. |
+| `outdoor.poolDevice.program` | facultatif | Un `select` ou `input_select` qui choisit comment la pompe est programmée : une seconde rangée de choix. |
+| `outdoor.poolDevice.remaining` | facultatif | Capteur des minutes de filtration restantes (des heures quand son unité est `h`), affichées sous le nom. |
+| `outdoor.poolDevice.labels` | facultatif | Noms affichés des options de `mode` et `program`, par exemple `{ auto: Auto, schedule: Horaires }`. |
+| `outdoor.poolDevices[]` | facultatif | D'autres tuiles dans la colonne piscine, sous la pompe (par exemple le projecteur de la piscine). Mêmes champs que `poolDevice` sauf les quatre ci-dessus, une tuile chacun. |
 | `outdoor.devices[]` | obligatoire, peut être vide | Mêmes champs, une tuile chacun. |
 
 ## cleaning — le ménage (bloc facultatif)

@@ -158,8 +158,9 @@ export function automatableDevices(
   }
   for (const cover of config.covers) out.push({ entity: cover.entity, name: cover.name, group: cover.group, icon: 'blinds', kind: 'cover', choices: ['open', 'position', 'close'] })
   for (const scene of config.lighting.scenes) out.push({ entity: scene.entity, name: scene.name, group: groups.scenes, icon: scene.icon, kind: 'scene', choices: ['scene'] })
-  const outdoor = [...(config.outdoor?.poolDevice ? [config.outdoor.poolDevice] : []), ...(config.outdoor?.devices ?? [])]
-  for (const device of outdoor) out.push({ entity: device.entity, name: device.name, group: groups.outdoor, icon: device.icon, kind: 'switch', choices: ['on', 'off'] })
+  const outdoor = [...(config.outdoor?.poolDevice ? [config.outdoor.poolDevice] : []), ...(config.outdoor?.poolDevices ?? []), ...(config.outdoor?.devices ?? [])]
+  // a tile that only reads a state (a pump with its own mode) cannot be switched on or off
+  for (const device of outdoor.filter((d) => !/^(binary_)?sensor\./.test(d.entity))) out.push({ entity: device.entity, name: device.name, group: groups.outdoor, icon: device.icon, kind: 'switch', choices: ['on', 'off'] })
   const cinema = config.home.cinema
   if (cinema) out.push({ entity: cinema.amplifier, name: groups.cinema, group: groups.cinema, icon: 'speaker', kind: 'switch', choices: ['on', 'off'] })
   // every gate command leaves the other families: it can only be closed, and only a cover can be

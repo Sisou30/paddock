@@ -134,6 +134,34 @@ Home Assistant avec *Marche*, *Auto*, *Arrêt*. Paddock affiche les options en u
 mots, et y écrit le choix ; il ne décide pas de ce qu'elles font. C'est votre automatisation qui le fait : en *Auto*
 la pompe suit son horaire, *Marche* et *Arrêt* la forcent. La tuile continue d'indiquer si la pompe tourne d'après `entity`.
 
+**Une pompe de piscine avec son propre boîtier.** Beaucoup de boîtiers donnent à Home Assistant l'état de la
+filtration comme un capteur, et ses commandes comme des listes de choix. Mettez le capteur dans `entity` et les
+listes dans les réglages :
+
+```yaml
+outdoor:
+  poolDevice:
+    entity: binary_sensor.pool_filtration   # la pompe tourne-t-elle vraiment
+    name: Filtration
+    icon: valve
+    'on': En cours
+    'off': Arrêtée
+    mode: select.pool_filtration_mode       # obligatoire quand entity est un capteur : il ne se commute pas
+    boost: select.pool_filtration_boost     # options : off, 2h, 4h…
+    program: select.pool_filtration_program
+    remaining: sensor.pool_filtration_remaining_time
+    labels: { 'on': Marche, 'off': Arrêt, schedule: Horaires }
+```
+
+Les heures du programme du boîtier se règlent dans l'application du fabricant. Une tuile dont `entity` est un
+capteur n'est pas proposée aux programmations et aux modes de Paddock ; si l'une d'elles pilotait l'ancien
+interrupteur de la pompe, refaites-la ou supprimez-la.
+
+Les noms de `labels` sont reconnus quelle que soit leur casse. Tous ces réglages sont facultatifs. Sur l'app iPhone,
+la tuile reste courte : le mode est une rangée de choix, le programme et le boost sont deux menus, et choisir une
+durée lance le boost. Programmer les tuiles de `poolDevices` demande l'intégration Paddock 0.17.0 ou plus
+(redémarrez Home Assistant après sa mise à jour).
+
 **Son des bandes-annonces.** `gaming.trailerSound` monte le volume de la tablette pendant une bande-annonce de jeu
 et le remet ensuite. Il faut l'intégration **Fully Kiosk Browser** (le `media_player` de la tablette). Certaines
 tablettes saccadent quand une vidéo joue avec le son ; dans ce cas, laissez ce réglage de côté.
