@@ -91,6 +91,7 @@ function RoomsPanel({ cfg }: { cfg: RobotConfig }) {
             tone={tone(r)}
             state={stateLabel(r)}
             detail={detailLine(r, generic, readings, true)}
+            warn={!!r.error || readings.alerts.length > 0}
             mode={cfg.mode ? { label: mode, onPress: () => robots.nextMode(cfg, r) } : undefined}
           />
         </>

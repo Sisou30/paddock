@@ -29,17 +29,19 @@ export interface RobotStatusProps {
   tone: RobotTone
   state: string
   detail?: string
+  /** The line tells of an error or of something to look after: written in the alert colour. */
+  warn?: boolean
   mode?: { label: string; onPress: () => void }
 }
 
 /** Robot state in a card, with an optional mode switcher. */
-export function RobotStatus({ tone, state, detail, mode }: RobotStatusProps) {
+export function RobotStatus({ tone, state, detail, warn, mode }: RobotStatusProps) {
   return (
     <div className={styles.status}>
       <RobotIcon tone={tone} />
       <div className={styles.statusText}>
         <div className={styles.state}>{state}</div>
-        {detail && <div className={styles.detail}>{detail}</div>}
+        {detail && <div className={warn ? `${styles.detail} ${styles.detailWarn}` : styles.detail}>{detail}</div>}
       </div>
       {mode && (
         <button className={styles.mode} onClick={mode.onPress}>
