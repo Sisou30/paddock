@@ -11,7 +11,12 @@ struct OutdoorScreen: View {
             SectionHeader(title: "Piscine")
             Button { sheet = .pool } label: {
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) { Image(systemName: "figure.pool.swim").foregroundStyle(pal.blue); Text(HomeConfig.poolName).font(.m(14, .bold)).foregroundStyle(pal.poolLabel) }
+                    HStack(spacing: 6) {
+                        Image(systemName: "figure.pool.swim").foregroundStyle(pal.blue); Text(HomeConfig.poolName).font(.m(14, .bold)).foregroundStyle(pal.poolLabel)
+                        Spacer()
+                        HStack(spacing: 4) { Text("Historique"); Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)) }
+                            .font(.m(13, .bold)).foregroundStyle(pal.poolLabel)
+                    }
                     HStack(alignment: .bottom) {
                         BigNumber(value: store.num(HomeConfig.tempPool), size: 72, color: pal.poolText)
                         Spacer()
@@ -19,10 +24,8 @@ struct OutdoorScreen: View {
                             VStack(alignment: .trailing, spacing: 0) {
                                 Text(probe.name).font(.m(12, .bold))
                                 Text(store.num(probe.entity).map { $0.formatted(.number.precision(.fractionLength(1))) + "°" } ?? "—").font(.m(24, .medium))
-                            }.foregroundStyle(pal.poolText).padding(.trailing, 14).padding(.bottom, 8)
+                            }.foregroundStyle(pal.poolText).padding(.bottom, 8)
                         }
-                        HStack(spacing: 4) { Text("Historique"); Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)) }
-                            .font(.m(13, .bold)).foregroundStyle(pal.poolLabel).padding(.bottom, 12)
                     }
                 }
                 .padding(18).frame(maxWidth: .infinity, alignment: .leading)
@@ -34,7 +37,7 @@ struct OutdoorScreen: View {
             }.buttonStyle(PressStyle(scale: 0.98))
             }
             if let device = HomeConfig.poolDevice { PoolPumpTile(device: device) }
-            ForEach(HomeConfig.poolDevices) { d in sw(d.icon, d.name, d.entity, on: d.on, off: d.off) }
+            ForEach(HomeConfig.poolDevices) { d in row(d) }
 
             if !HomeConfig.outdoorDevices.isEmpty {
                 SectionHeader(title: "Extérieur")
@@ -48,6 +51,24 @@ struct OutdoorScreen: View {
                 }
             }
         }
+    }
+
+    /// A tile of the pool on one line: icon, name and state, switch.
+    private func row(_ d: HomeConfig.Device) -> some View {
+        let on = store.isOn(d.entity), av = store.avail(d.entity)
+        return Button { if av { store.toggleSwitch(d.entity) } } label: {
+            HStack(spacing: 12) {
+                IconCircle(symbol: d.icon, size: 44, bg: on ? pal.accent : pal.control, fg: on ? pal.onAccent : pal.text)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(d.name).font(.m(16, .bold)).foregroundStyle(pal.text).lineLimit(1)
+                    Text(!av ? "Hors ligne" : on ? d.on : d.off).font(.m(13, .medium)).foregroundStyle(!av ? pal.coralText : on ? pal.onSub : pal.text2)
+                }
+                Spacer()
+                PillToggle(on: on)
+            }
+            .padding(12).background(on ? pal.on : pal.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }.buttonStyle(PressStyle(scale: 0.98))
+        .overlay(alignment: .trailing) { AutoBadge(entity: d.entity).padding(.trailing, 12 + 48 + 8) }
     }
 
     private func sw(_ icon: String, _ name: String, _ id: String, on onTxt: String, off: String) -> some View {
@@ -73,7 +94,6 @@ private struct PoolPumpTile: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
     let device: HomeConfig.Device
-    @State private var chosen = 0
 
     var body: some View {
         let running = store.isOn(device.entity)
@@ -91,18 +111,24 @@ private struct PoolPumpTile: View {
                 }
             }
             if let id = device.mode { choices(id) }
-            if let id = device.program { choices(id) }
-            if let id = device.boost, let boost {
-                if boost.running != nil {
-                    action("Arrêter le boost") { select(id, boost.stop) }.frame(maxWidth: .infinity, alignment: .trailing)
-                } else {
-                    let index = min(chosen, boost.durations.count - 1)
-                    HStack(spacing: 12) {
-                        Spacer()
-                        step("minus", enabled: index > 0) { chosen = index - 1 }
-                        Text(label(boost.durations[index])).font(.m(18, .bold)).foregroundStyle(pal.text).frame(minWidth: 48)
-                        step("plus", enabled: index < boost.durations.count - 1) { chosen = index + 1 }
-                        action("Boost") { select(id, boost.durations[index]) }
+            if device.program != nil || boost != nil {
+                HStack(spacing: 8) {
+                    if let id = device.program, let entity = store.entities[id] {
+                        Menu {
+                            ForEach(entity.strings("options"), id: \.self) { option in Button(label(option)) { select(id, option) } }
+                        } label: { chip("calendar", label(entity.state)) }
+                        .menuStyle(.button).buttonStyle(.plain)
+                    }
+                    Spacer(minLength: 0)
+                    if let id = device.boost, let boost {
+                        if boost.running != nil {
+                            Button { select(id, boost.stop) } label: { chip("stop.fill", "Arrêter le boost", strong: true) }.buttonStyle(PressStyle())
+                        } else {
+                            Menu {
+                                ForEach(boost.durations, id: \.self) { duration in Button(label(duration)) { select(id, duration) } }
+                            } label: { chip("bolt.fill", "Boost") }
+                            .menuStyle(.button).buttonStyle(.plain)
+                        }
                     }
                 }
             }
@@ -151,16 +177,14 @@ private struct PoolPumpTile: View {
         }
     }
 
-    private func step(_ symbol: String, enabled: Bool, _ run: @escaping () -> Void) -> some View {
-        Button(action: run) {
-            Image(systemName: symbol).font(.system(size: 16, weight: .bold)).foregroundStyle(pal.text)
-                .frame(width: 40, height: 40).background(pal.control, in: Circle())
-        }.buttonStyle(PressStyle()).disabled(!enabled).opacity(enabled ? 1 : 0.35)
-    }
-
-    private func action(_ title: String, _ run: @escaping () -> Void) -> some View {
-        Button(action: run) {
-            Text(title).font(.m(15, .bold)).foregroundStyle(pal.onAccent).padding(.horizontal, 20).frame(height: 40).background(pal.accent, in: Capsule())
-        }.buttonStyle(PressStyle())
+    /// A small button of the second line: what it shows is what is chosen.
+    private func chip(_ symbol: String, _ title: String, strong: Bool = false) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: symbol).font(.system(size: 12, weight: .bold))
+            Text(title).font(.m(14, .bold)).lineLimit(1)
+        }
+        .foregroundStyle(strong ? pal.onAccent : pal.text)
+        .padding(.horizontal, 14).frame(height: 36)
+        .background(strong ? pal.accent : pal.control, in: Capsule())
     }
 }

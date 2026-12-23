@@ -152,6 +152,11 @@ outdoor:
 The hours of the box's own schedule stay in the maker's app. A tile whose `entity` is a sensor is not offered to
 Paddock's schedules and modes; if one of them drove the pump's former switch, set it up again or delete it.
 
+The labels are matched whatever their case. All these settings are optional. On the iPhone app the tile stays
+short: the mode is a row of choices, the schedule and the boost are two menus, and choosing a duration starts the
+boost. Scheduling the `poolDevices` tiles needs the Paddock integration 0.17.0 or later (restart Home Assistant
+after updating it).
+
 **Trailer sound.** `gaming.trailerSound` raises the tablet's volume while a game trailer plays and puts it
 back afterwards. It needs the **Fully Kiosk Browser** integration (the tablet's `media_player`). Some tablets
 stutter when a video plays with sound; in that case leave it out.

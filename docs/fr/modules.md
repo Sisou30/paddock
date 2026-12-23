@@ -157,6 +157,11 @@ Les heures du programme du boîtier se règlent dans l'application du fabricant.
 capteur n'est pas proposée aux programmations et aux modes de Paddock ; si l'une d'elles pilotait l'ancien
 interrupteur de la pompe, refaites-la ou supprimez-la.
 
+Les noms de `labels` sont reconnus quelle que soit leur casse. Tous ces réglages sont facultatifs. Sur l'app iPhone,
+la tuile reste courte : le mode est une rangée de choix, le programme et le boost sont deux menus, et choisir une
+durée lance le boost. Programmer les tuiles de `poolDevices` demande l'intégration Paddock 0.17.0 ou plus
+(redémarrez Home Assistant après sa mise à jour).
+
 **Son des bandes-annonces.** `gaming.trailerSound` monte le volume de la tablette pendant une bande-annonce de jeu
 et le remet ensuite. Il faut l'intégration **Fully Kiosk Browser** (le `media_player` de la tablette). Certaines
 tablettes saccadent quand une vidéo joue avec le son ; dans ce cas, laissez ce réglage de côté.
