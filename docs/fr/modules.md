@@ -156,6 +156,9 @@ Pour vérifier : *Outils de développement → Statistiques* liste les capteurs 
 Trois consommateurs au plus sont tracés (une couleur chacun) ; le quatrième est ignoré et `pnpm config:check` le signale,
 comme pour un capteur listé deux fois. Les lignes sont des détails de la consommation totale, pas des ajouts.
 
+L'écran Énergie de l'app iPhone Paddock trace les mêmes lignes sur son graphique du jour ; un appui sur un nom de la
+légende masque ou affiche sa ligne.
+
 ## Robots sans grille de modes
 
 La plupart des aspirateurs robots de Home Assistant fonctionnent avec seulement `entity` et `name`. Ce que Paddock montre vient du robot lui-même :
