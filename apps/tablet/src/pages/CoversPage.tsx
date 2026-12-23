@@ -1,4 +1,4 @@
-import { CoverGroupHeader, CoverTile, HouseCoversCard } from '@paddock/ui'
+import { CoverGroupHeader, CoverTile, HouseCard } from '@paddock/ui'
 import { bulkCovers, coverGroups, isOpen, type Cover } from '@paddock/core'
 import { t } from '../i18n'
 import { moveCovers, setCoverPosition, useCoverList } from '../stores/covers.store'
@@ -29,13 +29,13 @@ export function CoversPage() {
 
   return (
     <div className={styles.page} style={{ gridTemplateRows: `auto repeat(${groups.length}, minmax(0, 1fr))` }}>
-      <HouseCoversCard
+      <HouseCard
         title={t('covers.house')}
         summary={t('covers.houseOpen', { n: open, total: bulk.length })}
-        openLabel={t('covers.openAll')}
-        closeLabel={t('covers.closeAll')}
-        onOpen={() => moveCovers(bulk, 'up')}
-        onClose={() => moveCovers(bulk, 'down')}
+        actions={[
+          { icon: 'keyboard_double_arrow_up', label: t('covers.openAll'), onPress: () => moveCovers(bulk, 'up') },
+          { icon: 'keyboard_double_arrow_down', label: t('covers.closeAll'), onPress: () => moveCovers(bulk, 'down') },
+        ]}
       />
       {groups.map((group) => (
         <div key={group.name} className={styles.row}>

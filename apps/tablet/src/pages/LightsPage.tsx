@@ -1,4 +1,4 @@
-import { ActionTile, RowHeader, SceneButton } from '@paddock/ui'
+import { HouseCard, RowHeader, SceneButton } from '@paddock/ui'
 import { countLit, type LightConfig } from '@paddock/core'
 import { config } from '../config'
 import { t } from '../i18n'
@@ -19,12 +19,9 @@ function RoomRow({ room, lights }: { room: string; lights: LightConfig[] }) {
   )
 }
 
-/** Scenes + "turn everything off". */
 function ScenesRow() {
-  const lights = useLightList(config.lighting.lights)
   const activeScene = useLights((s) => s.activeScene)
-  const { applyScene, allOff } = useLights.getState()
-  const lit = countLit(lights)
+  const { applyScene } = useLights.getState()
   return (
     <div className={styles.row}>
       <RowHeader title={t('lights.scenes')} />
@@ -40,21 +37,24 @@ function ScenesRow() {
           />
         ))}
       </div>
-      <ActionTile
-        icon="power_settings_new"
-        title={t('lights.turnAllOff')}
-        subtitle={lit ? t('lights.countOn', { n: lit }) : t('lights.nothingOn')}
-        onPress={() => allOff(lights)}
-      />
     </div>
   )
 }
 
 export function LightsPage() {
-  const { rows, lights } = config.lighting
+  const { rows, lights, scenes } = config.lighting
+  const all = useLightList(lights)
+  const lit = countLit(all)
+  // a home without scenes leaves their row out
+  const shown = rows.filter((row) => row.type !== 'scenes' || scenes.length > 0)
   return (
-    <div className={styles.page} style={{ gridTemplateRows: `repeat(${rows.length}, minmax(0, 1fr))` }}>
-      {rows.map((row) =>
+    <div className={styles.page} style={{ gridTemplateRows: `auto repeat(${shown.length}, minmax(0, 1fr))` }}>
+      <HouseCard
+        title={t('covers.house')}
+        summary={lit ? t('lights.countOn', { n: lit }) : t('lights.nothingOn')}
+        actions={[{ icon: 'power_settings_new', label: t('lights.turnAllOff'), onPress: () => useLights.getState().allOff(all) }]}
+      />
+      {shown.map((row) =>
         row.type === 'scenes' ? (
           <ScenesRow key="scenes" />
         ) : (
