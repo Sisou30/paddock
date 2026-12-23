@@ -19,6 +19,8 @@ export interface ClimatePanelProps {
   /** "21,0°", undefined without a setpoint */
   target?: string
   targetCaption: string
+  /** Named after the caption and highlighted: the temperature in use ("Comfort"). */
+  targetProfile?: string
   onStep: (direction: 1 | -1) => void
   modesTitle: string
   modes: ClimateChoice[]
@@ -29,6 +31,10 @@ export interface ClimatePanelProps {
   presetTitle: string
   presets: ClimateChoice[]
   onPreset: (id: string) => void
+  /** Temperatures set from the panel (comfort, eco…), the one in use highlighted. */
+  temperatures?: { title: string; items: { id: string; label: string; value: string; active: boolean; onStep: (direction: 1 | -1) => void }[] }
+  /** A setpoint forced by hand, shown while it lasts. */
+  override?: { title: string; detail?: string; duration?: { value: string; onStep: (direction: 1 | -1) => void }; action: string; onPress: () => void }
   closeLabel: string
   onClose: () => void
 }
@@ -78,7 +84,15 @@ export function ClimatePanel(p: ClimatePanelProps) {
             </button>
             <div className={styles.setpoint}>
               <span className={styles.setValue}>{p.target}</span>
-              <span className={styles.setCaption}>{p.targetCaption}</span>
+              <span className={styles.setCaption}>
+                {p.targetCaption}
+                {p.targetProfile && (
+                  <>
+                    {' · '}
+                    <span className={styles.profile}>{p.targetProfile}</span>
+                  </>
+                )}
+              </span>
             </div>
             <button className={styles.round} onClick={() => p.onStep(1)} aria-label="+">
               <Icon name="add" size={28} />
@@ -95,6 +109,50 @@ export function ClimatePanel(p: ClimatePanelProps) {
           </section>
         ))}
       </div>
+
+      {p.temperatures && p.temperatures.items.length > 0 && (
+        <section className={styles.block}>
+          <span className={styles.title}>{p.temperatures.title}</span>
+          <div className={styles.temperatures}>
+            {p.temperatures.items.map((x) => (
+              <div key={x.id} className={x.active ? `${styles.temperature} ${styles.inUse}` : styles.temperature}>
+                <span className={styles.temperatureName}>{x.label}</span>
+                <button className={styles.small} onClick={() => x.onStep(-1)} aria-label={`${x.label} −`}>
+                  <Icon name="remove" size={22} />
+                </button>
+                <span className={styles.temperatureValue}>{x.value}</span>
+                <button className={styles.small} onClick={() => x.onStep(1)} aria-label={`${x.label} +`}>
+                  <Icon name="add" size={22} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {p.override && (
+        <section className={styles.override}>
+          {p.override.duration ? (
+            <div className={styles.temperature}>
+              <span className={styles.temperatureName}>{p.override.title}</span>
+              <button className={styles.small} onClick={() => p.override!.duration!.onStep(-1)} aria-label={`${p.override.title} −`}>
+                <Icon name="remove" size={22} />
+              </button>
+              <span className={styles.temperatureValue}>{p.override.duration.value}</span>
+              <button className={styles.small} onClick={() => p.override!.duration!.onStep(1)} aria-label={`${p.override.title} +`}>
+                <Icon name="add" size={22} />
+              </button>
+            </div>
+          ) : (
+            <span className={styles.title}>{p.override.title}</span>
+          )}
+          {p.override.detail && <span className={styles.left}>{p.override.detail}</span>}
+          <button className={`${styles.choice} ${styles.back}`} onClick={p.override.onPress}>
+            <Icon name="undo" size={20} />
+            {p.override.action}
+          </button>
+        </section>
+      )}
     </Sheet>
   )
 }

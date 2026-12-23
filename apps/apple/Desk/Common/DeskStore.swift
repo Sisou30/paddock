@@ -120,9 +120,10 @@ final class DeskStore {
         }
     }
 
-    private func optimistic(_ id: String, state: String) {
+    func optimistic(_ id: String, state: String, attrs: [String: Any] = [:]) {
         guard var e = entities[id] else { return }
         e.state = state
+        for (k, v) in attrs { e.attributes[k] = v }
         entities[id] = e
     }
 

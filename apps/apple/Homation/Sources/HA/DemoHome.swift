@@ -166,6 +166,7 @@ final class DemoHome {
             case "set_temperature": a["temperature"] = data["temperature"]
             case "set_preset_mode": a["preset_mode"] = data["preset_mode"]
             case "select_option": s = data["option"] as? String ?? s
+            case "set_value": s = "\(data["value"] ?? data["datetime"] ?? s)"
             case "media_play": s = "playing"
             case "media_pause": s = "paused"
             case "media_play_pause": s = s == "playing" ? "paused" : "playing"
@@ -286,11 +287,17 @@ final class DemoHome {
         case "media_player": return ("idle", with(["volume_level": 0.3]))
         case "sun": return ("above_horizon", with(["next_rising": HADate.iso(now.addingTimeInterval(14 * 3600)), "next_setting": HADate.iso(now.addingTimeInterval(4 * 3600))]))
         case "input_text": return ("Une journée calme : 14° dehors, rien de prévu ce soir.", a)
+        case "number", "input_number": return ("19.0", with(["min": 7, "max": 30, "step": 0.5]))
+        case "datetime", "input_datetime": return ("unknown", a)
+        case "select" where name.contains("heat_pump"), "input_select" where name.contains("heat_pump"):
+            return ("heating", with(["options": ["stop", "heating", "cooling"]]))
         case "select", "input_select": return ("normal", with(["options": ["normal", "eco", "away"]]))
         case "sensor":
             if name.contains("humidity") { return ("48", with(["unit_of_measurement": "%"])) }
             if name.contains("battery") && !name.contains("energy") { return ("64", with(["unit_of_measurement": "%"])) }
             if name.contains("temperature") || name.contains("setpoint") { return (String(format: "%.1f", 18.5 + Double(n % 5) * 1.3), with(["unit_of_measurement": "°C"])) }
+            if name.contains("error") { return ("0", a) }
+            if name.contains("profile") { return ("comfort", a) }
             if name.contains("energy") { return (String(format: "%.2f", 2.4 + Double(n % 4) * 1.7), with(["unit_of_measurement": "kWh"])) }
             if name.contains("power") { return ("640", with(["unit_of_measurement": "W"])) }
             if name.contains("rate") { return ("Blue", a) }

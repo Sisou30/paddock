@@ -29,7 +29,7 @@ struct TVRoot: View {
         Group {
             if store.isConfigured {
                 TabView(selection: $tab) {
-                    ForEach(DeskSection.allCases) { s in
+                    ForEach(DeskSection.visible) { s in
                         s.screen.tabItem { Label(s.title, systemImage: s.icon) }.tag(s.rawValue)
                     }
                     TVSettings().tabItem { Label("Réglages", systemImage: "gearshape.fill") }.tag("settings")

@@ -1,11 +1,13 @@
 import { ReadingList, Segmented } from '@paddock/ui'
-import { isAvailable, numericState } from '@paddock/core'
+import { heatingLayout, isAvailable } from '@paddock/core'
 import { useShallow } from 'zustand/react/shallow'
 import { config } from '../config'
-import { decimal, t } from '../i18n'
+import { t } from '../i18n'
 import { useHass } from '../stores/hass.store'
 import { heating, useHeatingActions, useHeatingMode, useHeatingZones } from '../stores/heating.store'
 import { HeatingActionWidget, HeatingZoneWidget } from '../widgets/HeatingWidgets'
+import { MachineWidget } from '../widgets/MachineWidgets'
+import { readingValue } from '../widgets/readings'
 import styles from './HeatingPage.module.css'
 
 function Readings() {
@@ -14,10 +16,7 @@ function Readings() {
   if (!list.length) return null
   const readings = list.map((r, i) => {
     const e = entities[i]
-    const n = numericState(e)
-    const unit = e?.attributes.unit_of_measurement as string | undefined
-    const value = !isAvailable(e) || e.state === 'unknown' ? '—' : n !== null ? `${decimal(n)}${unit ? ` ${unit}` : ''}` : e.state
-    return { label: r.name, value, icon: r.icon }
+    return { label: r.name, value: isAvailable(e) && e.state !== 'unknown' ? readingValue(e) : '—', icon: r.icon }
   })
   return <ReadingList title={t('heating.readings')} readings={readings} />
 }
@@ -30,12 +29,13 @@ export function HeatingPage() {
   const showMode = !!cfg.mode && !!mode && mode.options.length > 0
   // no action, no mode, no reading: the rooms take the whole page instead of leaving an empty column
   const column = showMode || cfg.actions.length > 0 || (cfg.readings?.length ?? 0) > 0
-  // one or two rooms: their tiles are tall, the temperature is centred and can be read from afar
-  const large = cfg.zones.length <= 2
+  // tall tiles (one line of them): the temperature is centred and can be read from afar
+  const { three, large } = heatingLayout(cfg.zones.length, !!cfg.machine, column)
 
   return (
     <div className={column ? styles.page : `${styles.page} ${styles.alone}`}>
-      <div className={styles.zones}>
+      <div className={three ? `${styles.zones} ${styles.three}` : styles.zones}>
+        {cfg.machine && <MachineWidget cfg={cfg.machine} large={large} />}
         {cfg.zones.map((z, i) => (
           <HeatingZoneWidget key={`${z.name}-${i}`} cfg={z} zone={zones[i]} large={large} />
         ))}

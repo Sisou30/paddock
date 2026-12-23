@@ -177,6 +177,63 @@
   font-size: 12px;
   font-weight: 700;
   color: var(--pd-text-3);
+  white-space: nowrap;
+}
+
+.profile {
+  color: var(--pd-accent-text);
+}
+
+/* what departs from the schedule: opaque, to stay readable over the fire */
+.notice {
+  position: relative;
+  /* the card squeezes its rows before it grows: this one keeps both its lines */
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 4px 4px 4px 18px;
+  border-radius: 26px;
+  background: var(--pd-seg);
+  color: var(--pd-text);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.noticeOpen .noticeText {
+  flex-basis: 0;
+}
+
+.noticeOpen {
+  flex-wrap: nowrap;
+  padding-right: 12px;
+}
+
+/* wide enough for the sentence: on a narrow card the button goes to the next line instead */
+.noticeText {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.noticeAction {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  margin-left: auto;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--pd-coral);
+  color: var(--pd-on-accent);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.noticeAction:active {
+  transform: scale(0.96);
 }
 
 /* Ruler */

@@ -108,6 +108,10 @@
   color: var(--pd-text-3);
 }
 
+.profile {
+  color: var(--pd-accent-text);
+}
+
 /* mode, preset and fan side by side while they fit, each as wide as its number of choices asks */
 .sections {
   display: flex;
@@ -157,6 +161,84 @@
   color: var(--pd-on-accent);
 }
 
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.temperatures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* a pill as wide as what it holds, not a bar across the panel */
+.temperature {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 18px;
+  border-radius: 999px;
+  background: var(--pd-surface);
+  font-weight: 700;
+}
+
+.inUse {
+  box-shadow: inset 0 0 0 2px var(--pd-accent);
+}
+
+.temperatureName {
+  flex: 1;
+  min-width: 0;
+  margin-right: 8px;
+  color: var(--pd-text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.temperatureValue {
+  min-width: 56px;
+  text-align: center;
+  font-size: 20px;
+}
+
+.small {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--pd-control);
+  display: grid;
+  place-items: center;
+}
+
+.small:active {
+  transform: scale(0.92);
+}
+
+.override {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.left {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--pd-text-3);
+}
+
+/* leaving the override is the one thing to notice: at the far end, in the warm colour */
+.back {
+  margin-left: auto;
+  background: var(--pd-coral);
+  color: var(--pd-on-accent);
+}
+
 /* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
 :global([data-pd-layout='phone']) .panel {
   padding: 12px 16px 28px;
@@ -179,6 +261,10 @@
   font-size: 48px;
 }
 
+
+:global([data-pd-layout='phone']) .temperature {
+  width: 100%;
+}
 
 :global([data-pd-layout='phone']) .choices {
   gap: 8px;

@@ -13,7 +13,8 @@
 }
 
 .thermostat {
-  height: 436px;
+  /* grows for the line saying what departs from the schedule */
+  min-height: 436px;
   display: grid;
 }
 

@@ -7,11 +7,13 @@ struct HeatingScreen: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
     @State private var panel: Int?
+    @State private var machinePanel = false
 
     var body: some View {
         let cfg = HomeConfig.heating
         VStack(alignment: .leading, spacing: 10) {
             if let cfg {
+                if let machine = cfg.machine { MachineTile(cfg: machine) { machinePanel = true } }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10, alignment: .top), GridItem(.flexible(), spacing: 10, alignment: .top)], spacing: 10) {
                     ForEach(Array(cfg.zones.enumerated()), id: \.offset) { i, z in ZoneTile(cfg: z) { panel = i } }
                 }
@@ -55,6 +57,12 @@ struct HeatingScreen: View {
                 }
             }
         }
+        .sheet(isPresented: $machinePanel) {
+            if let machine = cfg?.machine {
+                MachineSheet(cfg: machine).environment(\.pal, pal).environment(store)
+                    .presentationDetents([.medium, .large]).presentationBackground(pal.bg).presentationCornerRadius(32)
+            }
+        }
         .sheet(item: Binding(get: { panel.map(PanelID.init) }, set: { panel = $0?.id })) { p in
             if let z = cfg?.zones[safe: p.id] {
                 ZonePanel(cfg: z).environment(\.pal, pal).environment(store)
@@ -65,12 +73,7 @@ struct HeatingScreen: View {
 
     private struct PanelID: Identifiable { let id: Int }
 
-    private func reading(_ entity: String) -> String {
-        guard let e = store.e(entity), e.available else { return "—" }
-        let unit = e.string("unit_of_measurement").map { " \($0)" } ?? ""
-        if let n = Double(e.state) { return Heating.decimal(n) + unit }
-        return e.state
-    }
+    private func reading(_ entity: String) -> String { HeatingRules.reading(store.e(entity)) }
 }
 
 extension Array {
@@ -186,7 +189,9 @@ struct ZoneTile: View {
 
     var body: some View {
         let z = Heating(cfg, store: store)
-        Button { if z.hasPanel || (compact && z.adjustable) { open() } } label: {
+        let extra = cfg.temperatures?.isEmpty == false || cfg.override != nil
+        let inUse = z.off ? nil : temperaturesInUse(cfg, mode: z.mode, store: store).inUse
+        Button { if z.hasPanel || extra || (compact && z.adjustable) { open() } } label: {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 6) {
                     Image(systemName: Symbols.sf(cfg.icon, "thermometer.medium")).font(.system(size: 13, weight: .bold))
@@ -211,7 +216,9 @@ struct ZoneTile: View {
                         if z.adjustable && !compact { stepButton("minus") { step(z, -1) } }
                         VStack(spacing: 0) {
                             Text("\(Heating.decimal(t))°").font(.m(16, .bold)).foregroundStyle(z.off ? pal.text3 : pal.text).tnum()
-                            Text(cfg.setpoint != nil ? "calculée" : "consigne").font(.m(10, .semibold)).foregroundStyle(pal.text3)
+                            // la tuile est étroite : la température en cours prend la place du mot « consigne »
+                            Text(inUse ?? (cfg.setpoint != nil ? "calculée" : "consigne")).font(.m(10, .semibold))
+                                .foregroundStyle(inUse != nil ? pal.accentText : pal.text3).lineLimit(1)
                         }
                         .frame(maxWidth: .infinity)
                         if z.adjustable && !compact { stepButton("plus") { step(z, 1) } }
@@ -261,6 +268,8 @@ private struct ZonePanel: View {
 
     var body: some View {
         let z = Heating(cfg, store: store)
+        let temps = temperaturesInUse(cfg, mode: z.mode, store: store)
+        let forced = cfg.override.flatMap { store.e($0.entity) }?.state == "on"
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
@@ -281,7 +290,9 @@ private struct ZonePanel: View {
                         round("minus") { if let v = z.stepped(-1) { SetpointSender.shared.send(entity, v, store: store) } }
                         VStack(spacing: 0) {
                             Text("\(Heating.decimal(t))°").font(.m(30, .bold)).foregroundStyle(pal.text).tnum()
-                            Text("consigne").font(.m(12, .semibold)).foregroundStyle(pal.text3)
+                            (Text("consigne").foregroundStyle(pal.text3)
+                                + Text(z.off ? "" : temps.inUse.map { " · \($0)" } ?? "").foregroundStyle(pal.accentText))
+                                .font(.m(12, .semibold))
                         }.frame(maxWidth: .infinity)
                         round("plus") { if let v = z.stepped(1) { SetpointSender.shared.send(entity, v, store: store) } }
                     }
@@ -335,6 +346,31 @@ private struct ZonePanel: View {
                                     .padding(.horizontal, 16).frame(height: 40).background(on ? pal.accent : pal.control, in: Capsule())
                             }.buttonStyle(PressStyle())
                         }
+                    }
+                }
+                if !temps.items.isEmpty {
+                    Text("Températures").font(.m(13, .bold)).foregroundStyle(pal.text3)
+                    ForEach(temps.items, id: \.entity) { NumberRow(title: $0.name, entity: $0.entity, inUse: $0.inUse) }
+                }
+                if let o = cfg.override, forced {
+                    // comme sur la tablette : la durée en pastille, puis le temps restant et le retour en couleur chaude
+                    if let d = o.duration {
+                        NumberRow(title: "Durée de dérogation", entity: d, inUse: false, unit: "h")
+                    } else {
+                        Text("Dérogation").font(.m(13, .bold)).foregroundStyle(pal.text3)
+                    }
+                    HStack(spacing: 10) {
+                        if let left = o.remaining.flatMap(store.e), left.available {
+                            Text("\(HeatingRules.reading(left)) restant").font(.m(14, .bold)).foregroundStyle(pal.text3)
+                        }
+                        Spacer(minLength: 0)
+                        Button {
+                            store.optimistic(o.entity, state: "off")
+                            store.call("homeassistant", "turn_off", ["entity_id": o.entity])
+                        } label: {
+                            HStack(spacing: 6) { Image(systemName: "arrow.uturn.backward").font(.system(size: 13, weight: .bold)); Text("Revenir au programme").font(.m(15, .bold)) }
+                                .foregroundStyle(pal.onAccent).padding(.horizontal, 18).frame(height: 48).background(pal.coral, in: Capsule())
+                        }.buttonStyle(PressStyle())
                     }
                 }
             }

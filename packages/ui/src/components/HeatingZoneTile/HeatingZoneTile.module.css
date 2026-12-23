@@ -196,6 +196,10 @@
   color: var(--pd-text-3);
 }
 
+.profile {
+  color: var(--pd-accent-text);
+}
+
 /* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
 :global([data-pd-layout='phone']) .tile {
   padding: 14px 16px;

@@ -449,6 +449,18 @@ export interface HeatingZoneConfig {
    * When no room says so, the first rooms are shown.
    */
   home?: boolean
+  /** Temperatures you can set from the room's panel (comfort, eco, night…). */
+  temperatures?: HeatingTemperatureConfig[]
+  /** Sensor naming the temperature in use now (e.g. `comfort`): compared with each temperature's `when`. */
+  profile?: string
+  /** The same while cooling, when your installation has a second sensor for it. */
+  coolingProfile?: string
+  /**
+   * A setpoint forced by hand: `entity` is the switch that is on while it lasts (turning it off returns to
+   * the schedule), `remaining` a sensor giving the time left, `duration` the number setting how long it
+   * lasts. The panel only shows it while it is on.
+   */
+  override?: { entity: string; remaining?: string; duration?: string }
 }
 
 /** A button among the quick actions of the Home page (`home.actions`): a plug, a scene, a script… */
@@ -483,9 +495,51 @@ export interface HeatingActionConfig {
   home?: boolean
 }
 
+/** One temperature setting of a room. */
+export interface HeatingTemperatureConfig {
+  /** Shown name: "Comfort", "Eco"… */
+  name: string
+  /** number or input_number holding it. */
+  entity: string
+  /** The one used while the house cools (see `machine.cooling`). */
+  cooling?: string
+  /** Value of the room's `profile` sensor when this temperature is the one in use. */
+  when?: string
+}
+
+/** The machine that heats the whole house (heat pump, boiler…): its own tile, first on the Heating page. */
+export interface HeatingMachineConfig {
+  name: string
+  /** Material Symbols name, e.g. 'heat_pump', 'water_heater'. */
+  icon: string
+  /** select or input_select of what it does (heating, cooling, stopped…). */
+  mode: string
+  /** Shown name of each option, e.g. `{ heating: 'Heat', cooling: 'Cool' }`. */
+  labels?: Record<string, string>
+  /** The option that stops it: it becomes the power button. Without it, there is no power button. */
+  stop?: string
+  /** The option that cools: the rooms then show their cooling temperatures. */
+  cooling?: string
+  /** Sensor shown large on the tile (the outdoor temperature…). */
+  temperature?: string
+  /** What that number is: "Outdoor". */
+  temperatureName?: string
+  /** Values shown with it (today's consumption, cost, pressure…). */
+  readings?: { name: string; entity: string; icon?: string }[]
+  /** Fault code sensor, shown only when it reports a fault (anything but 0, none, ok). */
+  error?: string
+  /**
+   * Absence: `entity` switches it on; `from` and `to` are date entities, `temperature` (and
+   * `coolingTemperature`) what is kept meanwhile.
+   */
+  absence?: { entity: string; from?: string; to?: string; temperature?: string; coolingTemperature?: string }
+}
+
 export interface HeatingConfig {
   /** Rooms, one tile each, in this order. */
   zones: HeatingZoneConfig[]
+  /** The machine heating the whole house, if you want a tile for it. */
+  machine?: HeatingMachineConfig
   /** input_select or select of a house-wide mode (comfort, eco, away…), shown as a row of choices. */
   mode?: { entity: string; name: string; labels?: Record<string, string> }
   /** Buttons: airing a room, a boost, "going upstairs"… Can be empty. */

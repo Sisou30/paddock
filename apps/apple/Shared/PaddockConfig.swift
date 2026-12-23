@@ -151,10 +151,20 @@ struct PaddockConfig: Decodable, Equatable {
         var mode: Mode?
         @OrEmpty var actions: [Action]
         @OrEmpty var readings: [Reading]
+        var machine: Machine?
+        struct Machine: Decodable, Equatable {
+            var name: String; var icon: String; var mode: String; var labels: [String: String]?
+            var stop: String?; var cooling: String?; var temperature: String?; var temperatureName: String?
+            var readings: [Reading]?; var error: String?; var absence: Absence?
+            struct Absence: Decodable, Equatable { var entity: String; var from: String?; var to: String?; var temperature: String?; var coolingTemperature: String? }
+        }
+        struct Temperature: Decodable, Equatable { var name: String; var entity: String; var cooling: String?; var when: String? }
+        struct Override: Decodable, Equatable { var entity: String; var remaining: String?; var duration: String? }
         struct Zone: Decodable, Equatable {
             var name: String; var icon: String
             var entity: String?; var temperature: String?; var humidity: String?; var setpoint: String?
             var readOnly: Bool?; var modes: [String]?; var fanModes: [String: String]?; var home: Bool?
+            var temperatures: [Temperature]?; var profile: String?; var coolingProfile: String?; var override: Override?
         }
         struct Mode: Decodable, Equatable { var entity: String; var name: String; var labels: [String: String]? }
         struct Action: Decodable, Equatable { var entity: String; var name: String; var icon: String; var detail: String?; var home: Bool? }

@@ -108,9 +108,44 @@ export const config: PaddockConfig = {
         modes: ['off', 'heat', 'cool', 'fan_only'],
         fanModes: { low: 'Low', medium: 'Medium', high: 'High' },
       },
-      { name: 'Bedroom', icon: 'bed', entity: 'climate.bedroom_radiator' },
+      {
+        name: 'Bedroom',
+        icon: 'bed',
+        entity: 'climate.bedroom_radiator',
+        // Optional: temperatures set from the room's panel; `when` marks the one the profile sensor names
+        temperatures: [
+          { name: 'Comfort', entity: 'number.bedroom_comfort', cooling: 'number.bedroom_comfort_cooling', when: 'comfort' },
+          { name: 'Eco', entity: 'number.bedroom_eco', cooling: 'number.bedroom_eco_cooling', when: 'eco' },
+        ],
+        profile: 'sensor.bedroom_profile',
+        coolingProfile: 'sensor.bedroom_cooling_profile',
+        override: { entity: 'switch.bedroom_override', remaining: 'sensor.bedroom_override_left', duration: 'number.bedroom_override_duration' },
+      },
       { name: 'Attic', icon: 'roofing', temperature: 'sensor.attic_temperature' },
     ],
+    // Optional: the machine heating the house, with its own tile
+    machine: {
+      name: 'Heat pump',
+      icon: 'heat_pump',
+      mode: 'select.heat_pump_mode',
+      labels: { heating: 'Heat', cooling: 'Cool' },
+      stop: 'stop',
+      cooling: 'cooling',
+      temperature: 'sensor.outdoor_temperature',
+      temperatureName: 'Outdoor',
+      readings: [
+        { name: 'Today', entity: 'sensor.heat_pump_energy_today' },
+        { name: 'Cost', entity: 'sensor.heat_pump_cost_today' },
+      ],
+      error: 'sensor.heat_pump_error_code',
+      absence: {
+        entity: 'switch.heat_pump_absence',
+        from: 'datetime.heat_pump_absence_from',
+        to: 'datetime.heat_pump_absence_to',
+        temperature: 'number.heat_pump_absence_temperature',
+        coolingTemperature: 'number.heat_pump_absence_cooling_temperature',
+      },
+    },
     mode: { entity: 'input_select.heating_mode', name: 'Mode', labels: { comfort: 'Comfort', eco: 'Eco', away: 'Away' } },
     actions: [
       { entity: 'input_boolean.airing_bedroom', name: 'Airing the bedroom', icon: 'window', home: true },

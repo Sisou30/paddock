@@ -53,7 +53,7 @@ final class PaddockConfigTests: XCTestCase {
         return [prefix]
     }
     /// Dictionaries whose keys are the person's own words.
-    private static let freeKeys: Set<String> = ["heating.zones.fanModes", "heating.mode.labels", "cleaning.robots.modes.options", "cleaning.robots.modeLabels"]
+    private static let freeKeys: Set<String> = ["heating.zones.fanModes", "heating.mode.labels", "heating.machine.labels", "cleaning.robots.modes.options", "cleaning.robots.modeLabels"]
 
     /// The same paths, from what the model holds (nil left out).
     private static func paths(of mirror: Mirror, _ prefix: String = "") -> Set<String> {

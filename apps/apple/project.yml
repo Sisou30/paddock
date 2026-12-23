@@ -151,6 +151,7 @@ targets:
       - path: Shared/HALogin.swift
       - path: Shared/HARest.swift
       - path: Shared/HomeAction.swift
+      - path: Shared/HeatingRules.swift
       - path: Shared/HomeConfig.swift
       - path: Shared/PaddockConfig.swift
       - path: Shared/Symbols.swift
@@ -194,6 +195,7 @@ targets:
       - path: Shared/HALogin.swift
       - path: Shared/HARest.swift
       - path: Shared/HomeAction.swift
+      - path: Shared/HeatingRules.swift
       - path: Shared/HomeConfig.swift
       - path: Shared/PaddockConfig.swift
       - path: Shared/Symbols.swift
@@ -236,6 +238,7 @@ targets:
       - path: Tests/Fixtures
         buildPhase: resources
       - path: Shared/PaddockConfig.swift
+      - path: Shared/HeatingRules.swift
       - path: Shared/HomeConfig.swift
       - path: Shared/HAEntity.swift
       - path: Shared/BatteryFlow.swift

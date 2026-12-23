@@ -1,13 +1,16 @@
 import { ThermostatCard } from '@paddock/ui'
-import { availablePresets, HVAC_MODES, isHeating, RULER } from '@paddock/core'
+import { availablePresets, isCooling, isHeating, RULER, thermostatModes } from '@paddock/core'
 import { config } from '../config'
 import { decimal, t } from '../i18n'
 import { climate, useThermostat } from '../stores/climate.store'
+import { useHomeThermostat } from './HomeThermostat'
 import { PRESET_ICONS, presetName } from './presets'
 
-const MODE_ICONS: Record<string, string> = { heat: 'local_fire_department', off: 'power_settings_new', auto: 'schedule' }
+const MODE_ICONS: Record<string, string> = { heat: 'local_fire_department', cool: 'ac_unit', heat_cool: 'thermostat_auto', off: 'power_settings_new', auto: 'schedule' }
+
 export function ThermostatWidget() {
   const th = useThermostat()
+  const house = useHomeThermostat(th?.mode ?? 'off')
   if (!th) return null
   const heating = isHeating(th)
   const status = !th.available
@@ -16,6 +19,8 @@ export function ThermostatWidget() {
       ? t('climate.stopped')
       : heating
         ? t('climate.heating')
+        : isCooling(th)
+          ? t('climate.cooling')
         : th.usesPresets
           ? t('climate.idle')
           : t('climate.reached')
@@ -23,7 +28,7 @@ export function ThermostatWidget() {
   return (
     <ThermostatCard
       name={config.home.climate!.name}
-      modes={HVAC_MODES.map((m) => ({ id: m, label: t(`climate.${m}`), icon: MODE_ICONS[m], active: th.mode === m }))}
+      modes={thermostatModes(th).map((m) => ({ id: m, label: t(`climate.${m}`), icon: MODE_ICONS[m], active: th.mode === m }))}
       onMode={climate.setMode}
       current={th.current}
       target={th.target}
@@ -33,6 +38,8 @@ export function ThermostatWidget() {
       off={th.mode === 'off'}
       presetLabel={th.usesPresets ? presetName(th.preset) : undefined}
       setpointCaption={t(th.usesPresets ? 'climate.mode' : 'climate.setpoint')}
+      setpointProfile={th.mode === 'off' || th.usesPresets ? undefined : house.profile}
+      notice={house.notice}
       onStep={(dir) => climate.step(th, dir)}
       ruler={th.usesPresets ? undefined : { from: RULER.min, to: RULER.max, min: th.min, max: th.max, onChange: (v) => climate.setTarget(th, v) }}
       presets={

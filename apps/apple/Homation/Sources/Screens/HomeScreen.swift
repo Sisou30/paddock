@@ -154,6 +154,10 @@ struct AlertsRow: View {
             return ("battery.25percent", "Pile faible", "\(n) · \(Int(v)) %")
         }
         var all = offline + low
+        // la panne de ce qui chauffe la maison
+        if let house = HomeConfig.heating?.machine, let code = HeatingRules.fault(house.error.flatMap(store.e)) {
+            all.insert(("exclamationmark.circle.fill", house.name, "Erreur \(code)"), at: 0)
+        }
         // la sonnette, dans les deux minutes
         if store.ringing { all.insert(("bell.fill", "On sonne", "Sonnette"), at: 0) }
         // les portes restées ouvertes

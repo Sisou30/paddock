@@ -13,6 +13,8 @@ export interface HeatingZoneTileProps {
   target?: string
   /** Caption of the setpoint ("Setpoint", "Computed"). */
   targetCaption: string
+  /** Named after the caption and highlighted: the temperature in use ("Comfort"). */
+  targetProfile?: string
   /** "Heating", "Off", "Offline"… */
   status: string
   heating: boolean
@@ -75,7 +77,15 @@ export function HeatingZoneTile(p: HeatingZoneTileProps) {
             )}
             <div className={styles.setpoint}>
               <span className={p.off ? `${styles.setValue} ${styles.setOff}` : styles.setValue}>{p.target}</span>
-              <span className={styles.setCaption}>{p.targetCaption}</span>
+              <span className={styles.setCaption}>
+                {p.targetCaption}
+                {p.targetProfile && (
+                  <>
+                    {' · '}
+                    <span className={styles.profile}>{p.targetProfile}</span>
+                  </>
+                )}
+              </span>
             </div>
             {p.onStep && (
               <button className={styles.round} onClick={() => p.onStep!(1)} aria-label="+">

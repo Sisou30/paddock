@@ -1,0 +1,39 @@
+.modes {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+}
+
+.mode {
+  flex: 1;
+  min-width: 0;
+  height: 64px;
+  border-radius: 999px;
+  background: var(--pd-control);
+  color: var(--pd-text-2);
+  font-size: 17px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 10px;
+}
+
+.mode:active {
+  transform: scale(0.94);
+}
+
+.on {
+  background: var(--pd-accent);
+  color: var(--pd-on-accent);
+}
+
+.fault {
+  color: var(--pd-coral-text);
+}
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .mode {
+  height: 42px;
+  font-size: 15px;
+}

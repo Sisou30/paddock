@@ -1,5 +1,5 @@
 import { AlertBar, type AlertChip } from '@paddock/ui'
-import { buildAlerts, minutesOpen, rateAlerts, rateDays, type Alert } from '@paddock/core'
+import { buildAlerts, faultCode, minutesOpen, rateAlerts, rateDays, type Alert } from '@paddock/core'
 import { config } from '../config'
 import { t } from '../i18n'
 import { useCoverList } from '../stores/covers.store'
@@ -15,6 +15,7 @@ import { MIN_INTEGRATION } from '@paddock/core'
 const ICONS: Record<Alert['kind'], string> = {
   'gate-open': 'garage_door_open',
   offline: 'cloud_off',
+  fault: 'error',
   battery: 'battery_alert',
   vigilance: 'warning',
   rain: 'rainy',
@@ -30,6 +31,8 @@ function chip(a: Alert): AlertChip {
       return { icon, title: t('alert.gateOpen', { name: a.name }), detail: t('gate.since', { n: a.minutes }) }
     case 'offline':
       return { icon, title: t('alert.offline'), detail: a.name }
+    case 'fault':
+      return { icon, title: a.name, detail: t('heating.fault', { code: a.code }) }
     case 'battery':
       return { icon, title: t('alert.battery'), detail: `${a.name} · ${a.percent} %` }
     case 'vigilance':
@@ -55,6 +58,8 @@ const WATCHED = [...a.batteries, ...PEOPLE.map((p) => p.sensor), a.vigilance, a.
 export function AlertsWidget() {
   const watched = useHass(useShallow((s) => WATCHED.map((id) => s.entities[id])))
   const entities = Object.fromEntries(WATCHED.map((id, i) => [id, watched[i]]).filter(([, e]) => e))
+  const house = config.heating?.machine
+  const code = faultCode(useHass((s) => (house?.error ? s.entities[house.error] : undefined)))
   const lights = useLightList(config.lighting.lights)
   const covers = useCoverList()
   const now = useMinute() * 60000
@@ -72,6 +77,7 @@ export function AlertsWidget() {
     config: { ...config.home.alerts, people: PEOPLE },
     ringing,
     offline,
+    fault: house && code ? { name: house.name, code } : null,
     gates: gates.map((g) => ({
       name: g.name,
       openMinutes: g.state === 'open' && g.openSince !== null ? minutesOpen(g, now) : null,
