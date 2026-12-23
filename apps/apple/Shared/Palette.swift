@@ -45,6 +45,9 @@ extension Palette {
     /// Carte du chauffage pendant qu'il chauffe (coûteux) : fond chaud et contour, comme sur la tablette.
     var heat: Color { isDark ? Color(hex: 0x4A2416) : Color(hex: 0xFDE0CF) }
     var heatLine: Color { isDark ? Color(hex: 0x8C3E1F) : Color(hex: 0xF2A27F) }
+    /// Lignes d'un graphique à ne pas confondre avec les autres couleurs (`--pd-violet`, `--pd-pink` sur la tablette).
+    var violet: Color { isDark ? Color(hex: 0xB79CFF) : Color(hex: 0x6D4BD1) }
+    var pink: Color { isDark ? Color(hex: 0xFF8FC7) : Color(hex: 0xC02F7C) }
 }
 
 extension Color {
