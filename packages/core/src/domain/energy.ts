@@ -17,6 +17,10 @@ export interface EnergyDay {
   selfConsumption: number | null
   /** kWh per half hour of each consumer of `energy.consumers`, by entity */
   consumers?: Record<string, number[]>
+  /** kWh per half hour, only for the sensors paddock.yaml names: solar used on the spot, out of and into the battery */
+  green?: number[]
+  discharge?: number[]
+  charge?: number[]
 }
 
 /** A battery without capacity (a virtual one) still shows a level: against this many kWh, unless paddock.yaml says otherwise. */
@@ -83,6 +87,9 @@ export function energyDay(stats: Record<string, StatPoint[]>, cfg: EnergyConfig,
     autonomy: used > 0.05 ? ((total(green) + total(discharge)) / used) * 100 : null,
     selfConsumption: total(solar) > 0.05 ? Math.min(100, ((total(green) + total(charge)) / total(solar)) * 100) : null,
     consumers: Object.fromEntries((cfg.consumers ?? []).map((c) => [c.entity, slots(c.entity)])),
+    green: cfg.green ? green : undefined,
+    discharge: cfg.discharge ? discharge : undefined,
+    charge: cfg.charge ? charge : undefined,
   }
 }
 
@@ -150,6 +157,41 @@ export function chartPaths(day: EnergyDay | null, now: Date, width: number, heig
     solarNow: production[n - 1] || 0,
     gridNow: day ? (day.grid[n - 1] || 0) * 2 : 0,
   }
+}
+
+export type SourceId = 'sun' | 'fromBattery' | 'grid' | 'toBattery'
+
+/** One coloured area of the day chart, and what it adds up to today. */
+export interface SourceBand {
+  id: SourceId
+  path: string
+  kwh: number
+}
+
+/**
+ * Where the consumption comes from, stacked under its line (direct sun, then battery, then grid), and what goes into
+ * the battery, above the direct sun. Same box and scale as `chartPaths`. A source the home has no sensor for is left out.
+ */
+export function sourceBands(day: EnergyDay | null, now: Date, width: number, height: number, maxKw: number): SourceBand[] {
+  if (!day) return []
+  const n = currentSlot(now)
+  const zero = new Array<number>(SLOTS).fill(0)
+  const sun = day.green ?? zero
+  const out = day.discharge ?? zero
+  const add = (a: number[], b: number[]) => a.map((v, i) => v + b[i])
+  const point = (i: number, kwh: number) => `${((i / (SLOTS - 1)) * width).toFixed(1)} ${(height - ((kwh * 2) / maxKw) * height).toFixed(1)}`
+  const area = (low: number[], high: number[]) => {
+    const up = high.slice(0, n + 1).map((v, i) => `${i ? 'L' : 'M'}${point(i, v)}`)
+    const down = low.slice(0, n + 1).map((v, i) => `L${point(i, v)}`).reverse()
+    return `${up.join(' ')} ${down.join(' ')} Z`
+  }
+  const band = (id: SourceId, part: number[], low: number[]): SourceBand => ({ id, path: area(low, add(low, part)), kwh: total(part) })
+  return [
+    ...(day.charge ? [band('toBattery', day.charge, sun)] : []),
+    ...(day.green ? [band('sun', sun, zero)] : []),
+    ...(day.discharge ? [band('fromBattery', out, sun)] : []),
+    ...(total(day.grid) > 0 ? [band('grid', day.grid, add(sun, out))] : []),
+  ]
 }
 
 /**

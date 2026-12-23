@@ -63,8 +63,8 @@ button.key:active {
 
 .swatchProd {
   width: 12px;
-  height: 12px;
-  border-radius: 4px;
+  height: 3px;
+  border-radius: 2px;
   background: var(--pd-accent);
 }
 
@@ -373,4 +373,68 @@ button.key:active {
 
 :global([data-pd-layout='phone']) .bubble {
   padding: 9px 12px 10px;
+}
+
+.toggle {
+  padding: 5px 14px;
+  margin: -5px 0;
+  border-radius: 999px;
+  background: var(--pd-control);
+  color: var(--pd-text-2);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.toggle:active {
+  transform: scale(0.95);
+}
+
+.toggleOn {
+  background: var(--pd-accent);
+  color: var(--pd-on-accent);
+}
+
+/* Where the energy comes from. The battery keeps the colours of its card: green into it, coral out of it. */
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 26px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.patch {
+  width: 13px;
+  height: 13px;
+  border-radius: 5px;
+  background: var(--source);
+}
+
+.svg .band {
+  fill: var(--source);
+  opacity: 0.4;
+  stroke: none;
+}
+
+.sun {
+  --source: var(--pd-accent);
+}
+
+.toBattery {
+  --source: var(--pd-green);
+}
+
+.fromBattery {
+  --source: var(--pd-coral);
+}
+
+.fromGrid {
+  --source: var(--pd-blue);
 }

@@ -25,7 +25,19 @@ export interface EnergyChartExtra {
   color: string
 }
 
+/** A coloured area of the chart: where the energy comes from, or goes into the battery. */
+export interface EnergyChartSource {
+  id: 'sun' | 'fromBattery' | 'grid' | 'toBattery'
+  /** Name and total of the day: "From the grid 7.0 kWh" */
+  label: string
+  path: string
+}
+
 export interface EnergyChartProps {
+  /** Given: the areas are drawn, with their legend */
+  sources?: EnergyChartSource[]
+  /** Given: a button that shows or hides the coloured sources */
+  sourcesButton?: { label: string; on: boolean; onToggle: () => void }
   title: string
   /** Omit for a home without production: only consumption is drawn. */
   productionLabel?: string
@@ -95,6 +107,11 @@ export function EnergyChart(p: EnergyChartProps) {
   const extras = p.extras ?? []
   const off = new Set(p.hidden ?? [])
   const lit = (id: string) => !off.has(id)
+  // an area goes with its line: what is used with the consumption, what goes into the battery with the production
+  const sources = p.sources ?? []
+  const tone = (id: EnergyChartSource['id']) => (id === 'grid' ? styles.fromGrid : styles[id])
+  const bands = sources.filter((s) => (s.id === 'toBattery' ? !!p.productionLabel && lit('production') : lit('consumption')))
+  const coloured = sources.length > 0
   /** A legend entry: a button when the lines can be turned off. */
   const key = (id: string, label: string, swatch: string, color?: string) => {
     const mark = <span className={swatch} style={color ? ({ '--line': color } as CSSProperties) : undefined} />
@@ -125,7 +142,23 @@ export function EnergyChart(p: EnergyChartProps) {
         {key('consumption', p.consumptionLabel, styles.swatchCons)}
         {extras.map((x) => key(x.id, x.label, styles.swatchExtra, x.color))}
         <span className={styles.scale}>{p.scaleLabel}</span>
+        {p.sourcesButton && (
+          <button type="button" className={p.sourcesButton.on ? `${styles.toggle} ${styles.toggleOn}` : styles.toggle} aria-pressed={p.sourcesButton.on} onClick={p.sourcesButton.onToggle}>
+            {p.sourcesButton.label}
+          </button>
+        )}
       </div>
+      {coloured && (
+        <div className={styles.sources}>
+          {/* the areas of what is used first, then what goes into the battery */}
+          {[...sources].sort((a, b) => Number(a.id === 'toBattery') - Number(b.id === 'toBattery')).map((s) => (
+            <span key={s.id} className={styles.source}>
+              <span className={`${styles.patch} ${tone(s.id)}`} />
+              {s.label}
+            </span>
+          ))}
+        </div>
+      )}
       <div
         className={point ? `${styles.plot} ${styles.readable}` : styles.plot}
         {...(point
@@ -144,7 +177,8 @@ export function EnergyChart(p: EnergyChartProps) {
       >
         <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className={styles.svg}>
           <path d={`M0 0 H${width} M0 ${(height / 3).toFixed(1)} H${width} M0 ${((height * 2) / 3).toFixed(1)} H${width} M0 ${height} H${width}`} className={styles.grid} />
-          {p.productionLabel && lit('production') && <path d={p.area} className={styles.area} />}
+          {p.productionLabel && lit('production') && !coloured && <path d={p.area} className={styles.area} />}
+          {bands.map((s) => <path key={s.id} d={s.path} className={`${styles.band} ${tone(s.id)}`} />)}
           {p.productionLabel && lit('production') && <path d={p.production} pathLength={1} className={styles.prod} />}
           {lit('consumption') && <path d={p.consumption} pathLength={1} className={styles.cons} />}
           {extras.map((x) => lit(x.id) && <path key={x.id} d={x.path} pathLength={1} className={styles.extra} style={{ '--line': x.color } as CSSProperties} />)}

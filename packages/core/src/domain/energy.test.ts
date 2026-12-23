@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { batteryFlow, batteryFlowFromState, batteryLevel, chartPaths, lastDay, livePower, type EnergyDay } from './energy'
+import { batteryFlow, batteryFlowFromState, batteryLevel, chartPaths, lastDay, livePower, sourceBands, type EnergyDay } from './energy'
 
 describe('energy', () => {
   it('reads the direction the battery sensor gives, and nothing from a sensor that has no answer', () => {
@@ -101,5 +101,33 @@ describe('gas', () => {
   it('knows nothing without data', () => {
     expect(lastDay(undefined)).toBeNull()
     expect(lastDay([{ start: '2026-11-25T00:00:00Z', change: 0 }])).toBeNull()
+  })
+})
+
+describe('sources on the chart', () => {
+  const slots = (values: Record<number, number>) => Array.from({ length: 48 }, (_, i) => values[i] ?? 0)
+  const day: EnergyDay = {
+    solar: slots({ 1: 1 }),
+    grid: slots({ 1: 0.25 }),
+    consumption: slots({ 1: 1 }),
+    autonomy: null,
+    selfConsumption: null,
+    green: slots({ 1: 0.5 }),
+    discharge: slots({ 1: 0.25 }),
+    charge: slots({ 1: 0.5 }),
+  }
+  const noon = new Date(2026, 4, 16, 0, 40)
+
+  it('stacks the sun, the battery and the grid up to the consumption, and the charge above the sun', () => {
+    const bands = sourceBands(day, noon, 47, 100, 2)
+    expect(bands.map((b) => [b.id, b.kwh])).toEqual([['toBattery', 0.5], ['sun', 0.5], ['fromBattery', 0.25], ['grid', 0.25]])
+    const tops = Object.fromEntries(bands.map((b) => [b.id, b.path.split(' L')[1]]))
+    expect(tops).toEqual({ toBattery: '1.0 0.0', sun: '1.0 50.0', fromBattery: '1.0 25.0', grid: '1.0 0.0' })
+  })
+
+  it('leaves out what the home has no sensor for', () => {
+    const bands = sourceBands({ ...day, discharge: undefined, charge: undefined }, noon, 47, 100, 2)
+    expect(bands.map((b) => b.id)).toEqual(['sun', 'grid'])
+    expect(sourceBands(null, noon, 47, 100, 2)).toEqual([])
   })
 })
