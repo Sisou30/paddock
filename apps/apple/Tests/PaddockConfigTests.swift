@@ -23,6 +23,7 @@ final class PaddockConfigTests: XCTestCase {
         XCTAssertEqual(config.cleaning?.robots.first?.modes?.options?["both"]?["deep"], "Vacuum And Mop Deep")
         XCTAssertEqual(config.cameras?.doorbell?.camera, "camera.front_door")
         XCTAssertEqual(config.energy?.rate?.colours.map(\.tone), ["blue", "white", "red"])
+        XCTAssertFalse(config.energy?.consumers.isEmpty ?? true)
         XCTAssertEqual(config.outdoor?.poolDevice?.mode, "input_select.pool_pump_mode")
         XCTAssertEqual(config.people.map(\.name), ["Alex", "Sam"])
         XCTAssertEqual(config.automations?.sensors.first?.on, "Open")

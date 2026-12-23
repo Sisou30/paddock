@@ -28,6 +28,7 @@ struct EnergyDay {
     var consTotal: Double { cons.reduce(0, +) }
     var autonomy: Double?     // % du jour
     var selfUse: Double?
+    var consumers: [String: [Double]] = [:]   // par entité de energy.consumers, 48 demi-heures, kWh
 }
 
 struct PlaylistItem: Identifiable, Hashable {
