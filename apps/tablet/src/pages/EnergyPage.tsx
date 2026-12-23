@@ -12,10 +12,11 @@ import styles from './EnergyPage.module.css'
 /** Without a new reading for this long, the battery is no longer shown as moving */
 const FLOW_HOLD_MS = 10 * 60e3
 
-/** Colours of the consumer lines (the blue and the yellow are the consumption and the production). */
-const EXTRA_COLOURS = ['var(--pd-coral)', 'var(--pd-green)', 'var(--pd-text-2)']
-/** With the coloured sources, yellow, coral, green and blue each mean a source and white is the consumption. */
-const SOURCE_VIEW_COLOURS = ['var(--pd-violet)', 'var(--pd-pink)', 'var(--pd-text-3)']
+/**
+ * A colour per consumer line, the same with and without the sources: none of them is the blue, the yellow, the coral
+ * or the green, which stand for the consumption, the production and, with the sources, where the energy comes from.
+ */
+const EXTRA_COLOURS = ['var(--pd-violet)', 'var(--pd-pink)', 'var(--pd-text-2)']
 /** Each device remembers whether it shows the sources. */
 const SOURCES_KEY = 'paddock.energy.sources'
 
@@ -77,7 +78,7 @@ export function EnergyPage() {
   const extras = (cfg.consumers ?? []).slice(0, EXTRA_COLOURS.length).map((c, i) => ({
     id: c.entity,
     label: c.name,
-    color: (coloured ? SOURCE_VIEW_COLOURS : EXTRA_COLOURS)[i],
+    color: EXTRA_COLOURS[i],
     path: chart.consumers.find((x) => x.entity === c.entity)?.path ?? '',
   }))
   const sources = coloured
