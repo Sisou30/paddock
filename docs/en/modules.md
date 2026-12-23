@@ -152,6 +152,22 @@ To check: *Developer tools → Statistics* lists the sensors that have statistic
 Three consumers are drawn at most (one colour each); a fourth is ignored and `pnpm config:check` says so, as it does
 for a sensor listed twice. The lines are details of the total consumption, not additions to it.
 
+## Where the energy comes from
+
+With `energy.sources: true` the day chart colours, under the consumption line, where the energy was taken from, and
+what went into the battery above it. The legend gives today's totals.
+
+| Area | Colour | Sensor |
+|---|---|---|
+| Direct sun | yellow | `green` (solar used on the spot) |
+| From the battery | coral, as on the battery card | `discharge` |
+| From the grid | blue | `grid` |
+| Into the battery | green, as on the battery card | `charge` |
+
+A sensor you do not have leaves its area out, so a home with panels and no battery sees sun and grid. It works for a
+physical battery and for a virtual one. While it is on, the consumer lines start turned off (a tap on their name in the
+legend shows them). It is off by default, and only drawn on the tablet and in the browser.
+
 ## Robots without a mode grid
 
 Most robot vacuums in Home Assistant work with only `entity` and `name`. What Paddock shows comes from the robot itself:

@@ -246,6 +246,11 @@ export interface EnergyConfig {
    * kWh sensor. Already part of the total consumption, so the lines are details of it, not additions. Three at most are drawn.
    */
   consumers?: EnergyConsumerConfig[]
+  /**
+   * Optional, off unless `true`: the day chart colours where the consumption comes from (direct sun, battery, grid)
+   * and what goes into the battery, from `green`, `discharge`, `grid` and `charge`.
+   */
+  sources?: boolean
 }
 
 /** A line of the Energy page's day chart. */

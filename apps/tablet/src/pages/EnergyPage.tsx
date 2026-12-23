@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { BatteryCard, EnergyChart, ENERGY_CHART, PowerStat, RingGauge, useTween } from '@paddock/ui'
-import { batteryFlow, batteryFlowFromState, batteryLevel, chartPaths, livePower, numericState, sumKwh, type BatteryFlow } from '@paddock/core'
+import { batteryFlow, batteryFlowFromState, batteryLevel, chartPaths, livePower, numericState, sourceBands, sumKwh, type BatteryFlow } from '@paddock/core'
 import { config } from '../config'
 import { decimal, formatLongDate, formatTime, t } from '../i18n'
 import { useMinute } from '../stores/clock.store'
@@ -14,6 +14,8 @@ const FLOW_HOLD_MS = 10 * 60e3
 
 /** Colours of the consumer lines (the blue and the yellow are the consumption and the production). */
 const EXTRA_COLOURS = ['var(--pd-coral)', 'var(--pd-green)', 'var(--pd-text-2)']
+/** With the coloured sources, coral and green mean the battery: the consumer lines are greys. */
+const PLAIN_COLOURS = ['var(--pd-text-2)', 'var(--pd-text-3)', 'var(--pd-track)']
 
 export function EnergyPage() {
   const cfg = config.energy!
@@ -55,16 +57,20 @@ export function EnergyPage() {
     return () => clearTimeout(timer)
   }, [guessedFlow, battery])
   // lines turned off from the legend (kept while the page is open)
-  const [hidden, setHidden] = useState<string[]>([])
+  // with the coloured sources the consumer lines start turned off, so the areas can be read
+  const [hidden, setHidden] = useState<string[]>(() => (cfg.sources ? (cfg.consumers ?? []).map((c) => c.entity) : []))
   const toggle = (id: string) => setHidden((h) => (h.includes(id) ? h.filter((x) => x !== id) : [...h, id]))
   const chart = chartPaths(day, now, ENERGY_CHART.width, ENERGY_CHART.height, new Set(hidden))
   // the consumers of paddock.yaml, each with a colour of the design: three at most
   const extras = (cfg.consumers ?? []).slice(0, EXTRA_COLOURS.length).map((c, i) => ({
     id: c.entity,
     label: c.name,
-    color: EXTRA_COLOURS[i],
+    color: (cfg.sources ? PLAIN_COLOURS : EXTRA_COLOURS)[i],
     path: chart.consumers.find((x) => x.entity === c.entity)?.path ?? '',
   }))
+  const sources = cfg.sources
+    ? sourceBands(day, now, ENERGY_CHART.width, ENERGY_CHART.height, chart.maxKw).map((s) => ({ id: s.id, path: s.path, label: `${t(`energy.sources.${s.id}`)} ${decimal(s.kwh)} kWh` }))
+    : undefined
   // what a finger on the chart reads: the half hour and its two values
   const clock = (minutes: number) => formatTime(new Date(2000, 0, 1, 0, minutes))
   const points = chart.points.map((point, i) => ({
@@ -145,6 +151,7 @@ export function EnergyPage() {
         consumption={chart.consumption}
         now={chart.now}
         extras={extras}
+        sources={sources}
         hidden={hidden}
         onToggle={toggle}
         hours={['0 h', '6 h', '12 h', '18 h', '24 h']}

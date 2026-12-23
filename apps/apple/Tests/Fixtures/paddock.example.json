@@ -157,6 +157,7 @@
     "charge": "sensor.battery_charge_energy",
     "power": "sensor.grid_power",
     "gas": "sensor.gas_energy",
+    "sources": false,
     "consumers": [
       {
         "entity": "sensor.heat_pump_energy",

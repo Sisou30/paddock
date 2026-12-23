@@ -138,6 +138,23 @@ la pompe suit son horaire, *Marche* et *Arrêt* la forcent. La tuile continue d'
 et le remet ensuite. Il faut l'intégration **Fully Kiosk Browser** (le `media_player` de la tablette). Certaines
 tablettes saccadent quand une vidéo joue avec le son ; dans ce cas, laissez ce réglage de côté.
 
+## D'où vient l'énergie
+
+Avec `energy.sources: true`, le graphique du jour colore, sous la courbe de consommation, d'où l'énergie a été prise,
+et au-dessus ce qui est parti en batterie. La légende donne les totaux du jour.
+
+| Zone | Couleur | Capteur |
+|---|---|---|
+| Soleil direct | jaune | `green` (solaire consommé sur place) |
+| Pris dans la batterie | corail, comme sur la carte batterie | `discharge` |
+| Pris au réseau | bleu | `grid` |
+| Mis en batterie | vert, comme sur la carte batterie | `charge` |
+
+Sans le capteur, la zone n'apparaît pas : une maison avec des panneaux et sans batterie voit le soleil et le réseau.
+Cela vaut pour une batterie physique comme virtuelle. Quand c'est activé, les courbes des consommateurs sont masquées
+au départ (un appui sur leur nom dans la légende les affiche). C'est désactivé par défaut, et seulement sur la tablette
+et dans le navigateur.
+
 ## Consommateurs d'énergie
 
 `energy.consumers` trace une ligne de plus par pompe à chaleur, ballon d'eau chaude, borne de recharge… sur le graphique
