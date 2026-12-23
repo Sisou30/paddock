@@ -345,6 +345,9 @@ enum HomeConfig {
     // MARK: - kept on the device
 
     private static let cacheKey = "paddock.config"
+    /// The kept text the settings in use were read from, and whether they were applied without being kept (the demo home).
+    private static var applied: String?
+    private static var unkept = false
 
     /// What Home Assistant answered to `paddock/config`: applied when it can be read, and kept for the next start and for the widgets.
     /// False when the settings cannot be read (then nothing changes).
@@ -357,7 +360,11 @@ enum HomeConfig {
         let config: PaddockConfig
         do { config = try PaddockConfig.decode(json) } catch { throw SettingsError(explaining: error) }
         apply(config)
-        if keep { Keychain.set(cacheKey, String(data: json, encoding: .utf8)) }
+        unkept = !keep
+        if keep {
+            applied = String(data: json, encoding: .utf8)
+            Keychain.set(cacheKey, applied)
+        }
     }
 
     /// The screens stop showing a home (signed out, or the demo is left); what is kept on the device stays.
@@ -393,10 +400,18 @@ enum HomeConfig {
         }
     }
 
-    /// The settings last seen on this device. Call once at the start of the app, and of a widget or an intent
-    /// (they run in a process of their own).
+    /// The settings last seen on this device. Call at the start of the app, and of every run of a widget or an intent:
+    /// they run in a process of their own, which iOS may keep for days while the app keeps newer settings.
     static func restore() {
-        guard !loaded, let text = Keychain.get(cacheKey), let config = try? PaddockConfig.decode(Data(text.utf8)) else { return }
+        guard let text = Keychain.get(cacheKey), isStale(loaded: loaded, unkept: unkept, applied: applied, kept: text),
+              let config = try? PaddockConfig.decode(Data(text.utf8)) else { return }
         apply(config)
+        applied = text
+        unkept = false
+    }
+
+    /// Nothing loaded, or the app has kept something else since. The demo home, never kept, stays until it is left.
+    static func isStale(loaded: Bool, unkept: Bool, applied: String?, kept: String) -> Bool {
+        !loaded || (!unkept && applied != kept)
     }
 }
