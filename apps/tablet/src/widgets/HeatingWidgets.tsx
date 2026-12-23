@@ -1,11 +1,15 @@
 import { ClimatePanel, HeatingZoneTile, QuickAction, SwitchTile } from '@paddock/ui'
-import { hasZonePanel, type HeatingAction, type HeatingActionConfig, type HeatingZone, type HeatingZoneConfig } from '@paddock/core'
+import { activeTemperature, hasZonePanel, steppedNumber, toMachine, toNumberSetting, toOverride, type HeatingAction, type HeatingActionConfig, type HeatingZone, type HeatingZoneConfig } from '@paddock/core'
 import { config } from '../config'
 import { decimal, t } from '../i18n'
 import type { MessageKey } from '../i18n'
 import { heating, useHeatingZones, useStarted } from '../stores/heating.store'
 import { useUi } from '../stores/ui.store'
 import { PRESET_ICONS, presetName } from './presets'
+import { machine } from '../stores/machine.store'
+import { useHass } from '../stores/hass.store'
+import { useShallow } from 'zustand/react/shallow'
+import { MachineOverlay } from './MachineWidgets'
 
 const MODE_ICONS: Record<string, string> = {
   off: 'power_settings_new',
@@ -53,7 +57,7 @@ export function HeatingZoneWidget({ cfg, zone, compact = false, large = false }:
       compact={compact}
       large={large}
       // compact, the setpoint is changed in the panel: it opens for any adjustable room
-      onOpen={hasZonePanel(zone) || (compact && zone.adjustable) ? () => useUi.getState().open({ kind: 'zone', index: config.heating!.zones.indexOf(cfg) }) : undefined}
+      onOpen={hasZonePanel(zone) || (cfg.temperatures?.length ?? 0) > 0 || !!cfg.override || (compact && zone.adjustable) ? () => useUi.getState().open({ kind: 'zone', index: config.heating!.zones.indexOf(cfg) }) : undefined}
       openLabel={t('heating.openPanel')}
     />
   )
@@ -62,6 +66,19 @@ export function HeatingZoneWidget({ cfg, zone, compact = false, large = false }:
 /** The room's panel: setpoint, mode and fan speed (opened from its tile). */
 function ZonePanel({ cfg }: { cfg: HeatingZoneConfig }) {
   const [zone] = useHeatingZones([cfg])
+  const house = config.heating?.machine
+  const houseMode = useHass((s) => (house ? s.entities[house.mode] : undefined))
+  const cooling = zone.mode === 'cool' || (!!house && toMachine(house, houseMode).cooling)
+  const list = cfg.temperatures ?? []
+  const ids = list.map((x) => activeTemperature(x, cooling))
+  const found = useHass(useShallow((s) => ids.map((id) => s.entities[id])))
+  const holds = machine.useHeld()
+  const profileId = cooling && cfg.coolingProfile ? cfg.coolingProfile : cfg.profile
+  const profile = useHass((s) => (profileId ? s.entities[profileId]?.state : undefined))
+  const inUse = profile === undefined ? undefined : list.find((x) => x.when === profile)
+  const forced = useHass((s) => (cfg.override ? s.entities[cfg.override.entity] : undefined))
+  const left = useHass((s) => (cfg.override?.remaining ? s.entities[cfg.override.remaining] : undefined))
+  const override = toOverride(forced, left)
   const close = () => useUi.getState().open(null)
   return (
     <ClimatePanel
@@ -70,7 +87,7 @@ function ZonePanel({ cfg }: { cfg: HeatingZoneConfig }) {
       current={zone.current === null ? '—' : decimal(zone.current)}
       status={zoneStatus(cfg, zone)}
       target={zone.target === null ? undefined : `${decimal(zone.target)}°`}
-      targetCaption={t('climate.setpoint')}
+      targetCaption={inUse ? `${t('climate.setpoint')} · ${inUse.name}` : t('climate.setpoint')}
       onStep={(dir) => heating.step(cfg, zone, dir)}
       modesTitle={t('heating.modes')}
       modes={zone.modes.map((m) => ({ id: m, label: modeName(m), icon: MODE_ICONS[m] ?? 'thermostat', active: (zone.off ? 'off' : zone.mode) === m }))}
@@ -81,6 +98,33 @@ function ZonePanel({ cfg }: { cfg: HeatingZoneConfig }) {
       presetTitle={t('heating.presets')}
       presets={zone.presets.map((p) => ({ id: p, label: presetName(p), icon: PRESET_ICONS[p], active: zone.preset === p }))}
       onPreset={(p) => heating.setPreset(cfg, zone, p)}
+      temperatures={{
+        title: t('heating.temperatures'),
+        items: list.map((x, i) => {
+          const n = toNumberSetting(found[i])
+          const value = (holds[`number:${ids[i]}`] as number | undefined) ?? n.value
+          return {
+            id: ids[i],
+            label: x.name,
+            value: value === null ? '—' : `${decimal(value)}°`,
+            active: x === inUse,
+            onStep: (dir: 1 | -1) => {
+              const next = steppedNumber({ ...n, value }, dir)
+              if (next !== null) machine.setNumber(ids[i], next)
+            },
+          }
+        }),
+      }}
+      override={
+        cfg.override && override.active
+          ? {
+              title: t('heating.override'),
+              detail: override.left === null ? undefined : t('heating.overrideLeft', { time: override.left }),
+              action: t('heating.backToSchedule'),
+              onPress: () => machine.turn(cfg.override!.entity, false),
+            }
+          : undefined
+      }
       closeLabel={t('common.close')}
       onClose={close}
     />
@@ -90,6 +134,7 @@ function ZonePanel({ cfg }: { cfg: HeatingZoneConfig }) {
 export function HeatingZoneOverlay() {
   const overlay = useUi((s) => s.overlay)
   const cfg = overlay?.kind === 'zone' ? config.heating?.zones[overlay.index] : undefined
+  if (overlay?.kind === 'machine' || overlay?.kind === 'machineStop') return <MachineOverlay />
   return cfg ? <ZonePanel key={overlay!.kind === 'zone' ? overlay!.index : 0} cfg={cfg} /> : null
 }
 

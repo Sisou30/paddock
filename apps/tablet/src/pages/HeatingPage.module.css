@@ -19,6 +19,10 @@
   min-height: 0;
 }
 
+.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .column {
   border-radius: 30px;
   background: var(--pd-sunk);
@@ -67,7 +71,8 @@
 }
 
 /* one room per line, each its own height */
-:global([data-pd-layout='phone']) .zones {
+:global([data-pd-layout='phone']) .zones,
+:global([data-pd-layout='phone']) .three {
   grid-template-columns: minmax(0, 1fr);
   grid-auto-rows: 208px;
   gap: 10px;

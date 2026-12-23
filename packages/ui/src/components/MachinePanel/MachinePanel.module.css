@@ -1,0 +1,48 @@
+.absence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 20px;
+}
+
+.section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.date {
+  height: 52px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pd-surface);
+  color: var(--pd-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.rows {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+  border-top: 1px solid var(--pd-line);
+  padding: 14px 6px 0;
+  font-weight: 700;
+  color: var(--pd-text-3);
+}
+
+.row {
+  white-space: nowrap;
+}
+
+.fault {
+  color: var(--pd-coral-text);
+}
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .section {
+  flex-basis: 100%;
+}

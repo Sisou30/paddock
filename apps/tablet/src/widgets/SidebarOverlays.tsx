@@ -343,6 +343,9 @@ export function SidebarOverlays() {
       return <GameDetailOverlay id={overlay.id} title={overlay.title} image={overlay.image} />
     case 'zone':
       return null // HeatingZoneOverlay
+    case 'machine':
+    case 'machineStop':
+      return null // HeatingZoneOverlay
     case 'light':
       return null // LightOverlay
   }
