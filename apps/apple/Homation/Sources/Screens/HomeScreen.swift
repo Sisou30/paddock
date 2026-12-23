@@ -148,6 +148,7 @@ struct AlertsRow: View {
         let gateOffline = HomeConfig.gates.filter { !store.gateState($0).available }.map { ("wifi.slash", "Hors ligne", $0.name) }
         let down = HomeConfig.lights.map { ($0.entity, $0.name) } + HomeConfig.coverGroups.flatMap(\.covers).map { ($0.entity, $0.name) }
         let offline = gateOffline + down.filter { store.e($0.0)?.state == "unavailable" }.map { ("wifi.slash", "Hors ligne", $0.1) }
+            + store.silentOpenings.map { ("wifi.slash", "Hors ligne", $0) }
         let low = HomeConfig.batteries.compactMap { id -> (String, String, String)? in
             guard let e = store.e(id), let v = e.number, v <= HomeConfig.batteryLow else { return nil }
             let n = e.name.replacingOccurrences(of: " Batterie", with: "").replacingOccurrences(of: " Battery", with: "")
@@ -167,6 +168,9 @@ struct AlertsRow: View {
             let minutes = Int(Date().timeIntervalSince(since) / 60)
             if Double(minutes) >= g.alertAfter { all.insert(("door.garage.open", "\(g.name) ouvert", "depuis \(minutes) min"), at: 0) }
         }
+        // les portes et fenêtres ouvertes alors que personne n'est là
+        let leftOpen = store.leftOpen
+        if !leftOpen.isEmpty { all.insert(("window.vertical.open", "Resté ouvert", leftOpen.joined(separator: ", ")), at: 0) }
         // le tarif du jour, quand sa couleur demande une alerte
         for r in RateDays.alerts(store) { all.insert(("bolt.circle.fill", r.colour.name, r.day), at: 0) }
         // Météo-France : vigilance du département et pluie dans l'heure

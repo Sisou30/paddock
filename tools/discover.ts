@@ -85,6 +85,7 @@ const sections: { setting: string; note: string; found: Found[] }[] = [
   { setting: 'sidebar.indoor / outdoorTemperature / pool', note: 'Temperature sensors.', found: domain('sensor').filter((e) => e.deviceClass === 'temperature') },
   { setting: 'sidebar.indoor[].humidity / outdoorHumidity', note: 'Humidity sensors.', found: domain('sensor').filter((e) => e.deviceClass === 'humidity') },
   { setting: 'home.alerts.batteries', note: 'Battery levels watched for the "low battery" alert.', found: domain('sensor').filter((e) => e.deviceClass === 'battery') },
+  { setting: 'home.openings', note: 'Door and window contact sensors.', found: domain('binary_sensor').filter((e) => ['door', 'window', 'garage_door', 'opening'].includes(e.deviceClass)) },
   { setting: 'cameras.list', note: 'Cameras.', found: domain('camera') },
   { setting: 'cameras.list[].person', note: 'Person / occupancy / motion sensors (one per camera).', found: domain('binary_sensor').filter((e) => ['occupancy', 'motion'].includes(e.deviceClass) || /person/.test(e.entity)) },
   { setting: 'cameras.doorbell.event', note: 'Doorbell events.', found: domain('event').filter((e) => e.deviceClass === 'doorbell' || /doorbell|ring/.test(e.entity)) },

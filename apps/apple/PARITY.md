@@ -13,6 +13,7 @@ the same pull request:
 | Alarm | `packages/core/src/domain/alarm.ts` | `Homation/Sources/Store/Alarm.swift` |
 | Heating rooms | `packages/core/src/domain/heating.ts` | `Homation/Sources/Screens/HeatingScreen.swift` (`Heating`) |
 | Heating machine, room temperatures | `packages/core/src/domain/machine.ts` | `Shared/HeatingRules.swift` (iPhone, Apple TV and Mac); the Home tile’s lines and the fault alert: iPhone |
+| Doors and windows | `packages/core/src/domain/openings.ts` | `Shared/OpeningRules.swift`, `Homation/Sources/Screens/Openings.swift` |
 | Rate of the day | `packages/core/src/domain/rate.ts` | `Homation/Sources/Screens/RateCard.swift` |
 | The phone's tabs | `packages/core/src/domain/navigation.ts` (`bar: 'phone'`) | `Homation/Sources/App/Navigation.swift` (`PhoneBar`) |
 

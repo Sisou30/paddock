@@ -131,6 +131,13 @@ export interface CinemaConfig {
   player?: { name: string; media: string; remote: string }
 }
 
+/** A door or window contact sensor (on = open). Its device class says which of the two it is. */
+export interface OpeningConfig {
+  entity: string
+  /** Shown in the list: the room is usually enough. */
+  name: string
+}
+
 export interface AlertsConfig {
   batteries: string[]
   batteryLow: number
@@ -596,7 +603,12 @@ export interface PaddockConfig {
     /** Up to two are shown on the home page; all of them raise the alerts. Replaces `gate` when set. */
     gates?: GateEntryConfig[]
     cinema?: CinemaConfig
-    alerts: AlertsConfig
+    /**
+   * Doors and windows to keep an eye on. Something open shows at the top of the screen; with nobody home it is an
+   * alert. Nothing is shown when everything is closed.
+   */
+  openings?: OpeningConfig[]
+  alerts: AlertsConfig
     /** Buttons among the quick actions of the Home page (a plug, a scene…), before the heating ones; four places in all. */
     actions?: HomeActionConfig[]
   }

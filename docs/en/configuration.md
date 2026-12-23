@@ -27,6 +27,7 @@
 
 | Setting | | |
 |---|---|---|
+| `home.openings` | optional | List of `{ entity, name }` door and window contact sensors (`binary_sensor`, on = open). See [modules.md](modules.md#doors-and-windows). |
 | `home.summary` | optional | Entity whose state is a sentence shown as "summary of the day". Without it, the card is not shown. |
 | `home.climate.entity` | optional block | `climate` entity of the thermostat tile. |
 | `home.climate.name` | | Title of the tile. |

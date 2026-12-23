@@ -39,6 +39,10 @@ export const config: PaddockConfig = {
     },
     // Quick actions of the Home page: a plug the children must not turn on asks for a code, on the tablet only
     actions: [{ entity: 'switch.tv_plug', name: 'TV', icon: 'tv', detail: 'Living room', code: '1234', codeOn: ['tablet'] }],
+    openings: [
+      { entity: 'binary_sensor.front_door', name: 'Front door' },
+      { entity: 'binary_sensor.kitchen_window', name: 'Kitchen' },
+    ],
     alerts: {
       batteries: ['sensor.door_sensor_battery'],
       batteryLow: 10,

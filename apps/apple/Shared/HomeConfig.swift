@@ -168,6 +168,7 @@ enum HomeConfig {
     private(set) static var calendars: [String] = []
     private(set) static var batteries: [String] = []
     private(set) static var batteryLow = 10.0
+    private(set) static var openings: [(entity: String, name: String)] = []
 
     // MARK: cameras
     struct Camera: Identifiable { let id: String; let name: String; let person: String; var actions: [PaddockConfig.Cameras.Action] = [] }
@@ -279,6 +280,7 @@ enum HomeConfig {
         vigilance = c.home.alerts?.vigilance ?? ""; nextRain = c.home.alerts?.nextRain ?? ""
         summary = c.home.summary ?? ""
         batteries = c.home.alerts?.batteries ?? []; batteryLow = c.home.alerts?.batteryLow ?? 10
+        openings = c.home.openings.map { ($0.entity, $0.name) }
 
         automationsEnabled = c.automations?.enabled != false
         homeActions = c.home.actions

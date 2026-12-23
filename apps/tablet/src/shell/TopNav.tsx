@@ -4,6 +4,7 @@ import { barScreens } from '@paddock/core'
 import { t } from '../i18n'
 import { openMenu, useMenu, useNavigation } from '../stores/navigation.store'
 import { useUi } from '../stores/ui.store'
+import { OpeningsWidget } from '../widgets/OpeningsWidget'
 import { PresenceWidget } from '../widgets/PresenceWidget'
 import { TABS } from './tabs'
 import styles from './Shell.module.css'
@@ -52,6 +53,7 @@ export function TopNav() {
           )
         }
       />
+      <OpeningsWidget />
       <PresenceWidget />
     </header>
   )

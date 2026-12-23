@@ -89,6 +89,16 @@
         ]
       }
     ],
+    "openings": [
+      {
+        "entity": "binary_sensor.front_door",
+        "name": "Front door"
+      },
+      {
+        "entity": "binary_sensor.kitchen_window",
+        "name": "Kitchen"
+      }
+    ],
     "alerts": {
       "batteries": [
         "sensor.door_sensor_battery"

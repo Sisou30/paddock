@@ -1,0 +1,153 @@
+.chip {
+  flex: none;
+  margin-left: auto;
+  height: 52px;
+  padding: 0 18px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 2px solid var(--pd-accent);
+  background: var(--pd-surface);
+  color: var(--pd-text);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.chip:active {
+  transform: scale(0.97);
+}
+
+/* the number alone is for narrow screens: the label already says it */
+.count {
+  display: none;
+}
+
+.panel {
+  border-radius: 28px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: calc(100% - 108px);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.groups {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.groupHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.groupTitle {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.summary,
+.summaryOpen {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pd-text-3);
+}
+
+.summaryOpen {
+  color: var(--pd-accent);
+}
+
+.row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 16px;
+  border: 2px solid transparent;
+  background: var(--pd-surface);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.state {
+  font-size: 14px;
+  color: var(--pd-text-2);
+}
+
+.icon {
+  color: var(--pd-text-2);
+}
+
+.open {
+  border-color: var(--pd-accent);
+}
+
+.open .icon,
+.open .state {
+  color: var(--pd-accent);
+  font-weight: 800;
+}
+
+.unknown {
+  opacity: 0.6;
+}
+
+.closed {
+  border-color: transparent;
+}
+
+/* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
+:global([data-pd-layout='phone']) .chip {
+  height: 44px;
+  padding: 0 11px;
+  gap: 6px;
+}
+
+:global([data-pd-layout='phone']) .label {
+  display: none;
+}
+
+:global([data-pd-layout='phone']) .count {
+  display: inline;
+}
+
+:global([data-pd-layout='phone']) .groups {
+  grid-auto-flow: row;
+  overflow: visible;
+}
