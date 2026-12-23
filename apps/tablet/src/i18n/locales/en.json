@@ -62,6 +62,7 @@
   "lights.allOff": "All off",
   "lights.nothingOn": "Everything is off",
   "lights.turnAllOff": "Turn all off",
+  "lights.turnRoomOff": "Turn off",
   "lights.scenes": "Scenes",
   "scene.idle": "Scene",
   "scene.active": "Active",

@@ -62,6 +62,7 @@
   "lights.allOff": "すべてオフ",
   "lights.nothingOn": "すべてオフです",
   "lights.turnAllOff": "すべて消灯",
+  "lights.turnRoomOff": "消灯",
   "lights.scenes": "シーン",
   "scene.idle": "シーン",
   "scene.active": "有効",

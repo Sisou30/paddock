@@ -62,6 +62,7 @@
   "lights.allOff": "Alla släckta",
   "lights.nothingOn": "Allt är släckt",
   "lights.turnAllOff": "Släck alla",
+  "lights.turnRoomOff": "Släck",
   "lights.scenes": "Scener",
   "scene.idle": "Scen",
   "scene.active": "Aktiv",

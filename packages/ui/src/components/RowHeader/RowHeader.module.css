@@ -23,6 +23,26 @@
   color: var(--pd-accent-text);
 }
 
+.action {
+  align-self: flex-start;
+  height: 44px;
+  margin-top: 6px;
+  padding: 0 16px 0 12px;
+  border-radius: 16px;
+  background: var(--pd-surface);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.action:active {
+  background: var(--pd-control-press);
+  transform: scale(0.97);
+}
+
 /* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
 :global([data-pd-layout='phone']) .header {
   flex-direction: row;
@@ -34,4 +54,10 @@
 
 :global([data-pd-layout='phone']) .title {
   font-size: 22px;
+}
+
+:global([data-pd-layout='phone']) .action {
+  height: 40px;
+  margin: 0 0 0 auto;
+  align-self: center;
 }

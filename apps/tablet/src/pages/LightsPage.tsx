@@ -8,10 +8,17 @@ import styles from './LightsPage.module.css'
 
 /** A room: its name, how many lights are on, then one tile per light. */
 function RoomRow({ room, lights }: { room: string; lights: LightConfig[] }) {
-  const lit = countLit(useLightList(lights))
+  const states = useLightList(lights)
+  const lit = countLit(states)
   return (
     <div className={styles.row}>
-      <RowHeader title={room} subtitle={lit ? t('lights.countOn', { n: lit }) : t('lights.allOff')} highlight={lit > 0} />
+      <RowHeader
+        title={room}
+        subtitle={lit ? t('lights.countOn', { n: lit }) : t('lights.allOff')}
+        highlight={lit > 0}
+        // one light alone already has its own switch
+        action={lights.length > 1 ? { icon: 'power_settings_new', label: t('lights.turnRoomOff'), onPress: () => useLights.getState().allOff(states) } : undefined}
+      />
       {lights.map((cfg) => (
         <LightWidget key={cfg.id} cfg={cfg} />
       ))}

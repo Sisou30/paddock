@@ -65,6 +65,7 @@
   "lights.allOff": "Tout éteint",
   "lights.nothingOn": "Tout est éteint",
   "lights.turnAllOff": "Tout éteindre",
+  "lights.turnRoomOff": "Éteindre",
   "lights.scenes": "Ambiances",
   "scene.idle": "Ambiance",
   "scene.active": "Active",
