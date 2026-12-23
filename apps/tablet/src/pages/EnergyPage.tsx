@@ -16,7 +16,7 @@ const FLOW_HOLD_MS = 10 * 60e3
  * A colour per consumer line, the same with and without the sources: none of them is the blue, the yellow, the coral
  * or the green, which stand for the consumption, the production and, with the sources, where the energy comes from.
  */
-const EXTRA_COLOURS = ['var(--pd-violet)', 'var(--pd-pink)', 'var(--pd-text-2)']
+const EXTRA_COLOURS = ['var(--pd-brick)', 'var(--pd-caramel)', 'var(--pd-text-2)']
 /** Each device remembers whether it shows the sources. */
 const SOURCES_KEY = 'paddock.energy.sources'
 
