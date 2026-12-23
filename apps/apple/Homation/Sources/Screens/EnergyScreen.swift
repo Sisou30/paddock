@@ -4,6 +4,8 @@ import Charts
 struct EnergyScreen: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
+    /// Consumers whose line is hidden from the legend (kept while the screen is open).
+    @State private var hiddenConsumers: Set<String> = []
 
     var body: some View {
         let en = store.energy
@@ -120,7 +122,17 @@ struct EnergyScreen: View {
                 if !extras.isEmpty {
                     HStack(spacing: 14) {
                         ForEach(extras, id: \.offset) { index, consumer in
-                            HStack(spacing: 5) { Capsule().fill(extraColours[index % extraColours.count]).frame(width: 12, height: 3); Text(consumer.name) }
+                            // tap to show or hide this consumer's line (the scale follows the lines that are drawn)
+                            let off = hiddenConsumers.contains(consumer.entity)
+                            Button {
+                                if off { hiddenConsumers.remove(consumer.entity) } else { hiddenConsumers.insert(consumer.entity) }
+                            } label: {
+                                HStack(spacing: 5) { Capsule().fill(extraColours[index % extraColours.count]).frame(width: 12, height: 3); Text(consumer.name) }
+                                    .opacity(off ? 0.4 : 1)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(consumer.name)
+                            .accessibilityValue(off ? "masqué" : "affiché")
                         }
                     }.font(.m(12, .medium)).foregroundStyle(pal.text2)
                 }
@@ -134,11 +146,13 @@ struct EnergyScreen: View {
                             .foregroundStyle(pal.blue).lineStyle(StrokeStyle(lineWidth: 2)).interpolationMethod(.catmullRom)
                     }
                     ForEach(extras, id: \.offset) { index, consumer in
-                        let kwh = en?.consumers[consumer.entity] ?? []
-                        ForEach(0..<48, id: \.self) { i in
-                            LineMark(x: .value("h", d0.addingTimeInterval(Double(i) * 1800 + 900)), y: .value("kWh", (i < kwh.count ? kwh[i] : 0) * 2),
-                                     series: .value("s", "consumer\(index)"))
-                                .foregroundStyle(extraColours[index % extraColours.count]).lineStyle(StrokeStyle(lineWidth: 1.5)).interpolationMethod(.catmullRom)
+                        if !hiddenConsumers.contains(consumer.entity) {
+                            let kwh = en?.consumers[consumer.entity] ?? []
+                            ForEach(0..<48, id: \.self) { i in
+                                LineMark(x: .value("h", d0.addingTimeInterval(Double(i) * 1800 + 900)), y: .value("kWh", (i < kwh.count ? kwh[i] : 0) * 2),
+                                         series: .value("s", "consumer\(index)"))
+                                    .foregroundStyle(extraColours[index % extraColours.count]).lineStyle(StrokeStyle(lineWidth: 1.5)).interpolationMethod(.catmullRom)
+                            }
                         }
                     }
                     RuleMark(x: .value("now", Date())).foregroundStyle(pal.text3).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
