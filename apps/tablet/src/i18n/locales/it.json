@@ -36,6 +36,7 @@
   "heating.temperatures": "Temperature",
   "heating.override": "Setpoint manuale",
   "heating.overrideLeft": "{time} rimanenti",
+  "heating.overrideDuration": "Durata del setpoint manuale",
   "heating.backToSchedule": "Torna al programma",
   "heating.absence": "Modalità assenza",
   "heating.absenceOn": "Attiva",

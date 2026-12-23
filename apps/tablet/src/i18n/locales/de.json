@@ -36,6 +36,7 @@
   "heating.temperatures": "Temperaturen",
   "heating.override": "Manueller Sollwert",
   "heating.overrideLeft": "noch {time}",
+  "heating.overrideDuration": "Dauer der Übersteuerung",
   "heating.backToSchedule": "Zurück zum Zeitplan",
   "heating.absence": "Abwesenheit",
   "heating.absenceOn": "Ein",

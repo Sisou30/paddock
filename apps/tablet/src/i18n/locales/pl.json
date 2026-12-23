@@ -36,6 +36,7 @@
   "heating.temperatures": "Temperatury",
   "heating.override": "Ustawienie ręczne",
   "heating.overrideLeft": "zostało {time}",
+  "heating.overrideDuration": "Czas ustawienia ręcznego",
   "heating.backToSchedule": "Wróć do programu",
   "heating.absence": "Tryb nieobecności",
   "heating.absenceOn": "Włączony",

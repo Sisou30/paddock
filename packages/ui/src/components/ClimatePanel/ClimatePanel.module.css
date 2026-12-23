@@ -173,9 +173,9 @@
   gap: 10px;
 }
 
+/* a pill as wide as what it holds, not a bar across the panel */
 .temperature {
-  flex: 1;
-  min-width: min(100%, 260px);
+  flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -192,6 +192,7 @@
 .temperatureName {
   flex: 1;
   min-width: 0;
+  margin-right: 8px;
   color: var(--pd-text-2);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -222,8 +223,20 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 14px;
+}
+
+.left {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--pd-text-3);
+}
+
+/* leaving the override is the one thing to notice: at the far end, in the warm colour */
+.back {
+  margin-left: auto;
+  background: var(--pd-coral);
+  color: var(--pd-on-accent);
 }
 
 /* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
@@ -248,6 +261,10 @@
   font-size: 48px;
 }
 
+
+:global([data-pd-layout='phone']) .temperature {
+  width: 100%;
+}
 
 :global([data-pd-layout='phone']) .choices {
   gap: 8px;

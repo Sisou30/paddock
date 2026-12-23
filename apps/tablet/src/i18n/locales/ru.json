@@ -36,6 +36,7 @@
   "heating.temperatures": "Температуры",
   "heating.override": "Ручная уставка",
   "heating.overrideLeft": "осталось {time}",
+  "heating.overrideDuration": "Длительность ручной уставки",
   "heating.backToSchedule": "Вернуться к расписанию",
   "heating.absence": "Режим отсутствия",
   "heating.absenceOn": "Включён",

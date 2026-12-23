@@ -192,6 +192,7 @@ heating:
       override:
         entity: switch.bedroom_override
         remaining: sensor.bedroom_override_left
+        duration: number.bedroom_override_duration
     - name: Attic
       icon: roofing
       temperature: sensor.attic_temperature

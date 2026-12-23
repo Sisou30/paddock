@@ -457,9 +457,10 @@ export interface HeatingZoneConfig {
   coolingProfile?: string
   /**
    * A setpoint forced by hand: `entity` is the switch that is on while it lasts (turning it off returns to
-   * the schedule), `remaining` a sensor giving the time left. The panel only shows it while it is on.
+   * the schedule), `remaining` a sensor giving the time left, `duration` the number setting how long it
+   * lasts. The panel only shows it while it is on.
    */
-  override?: { entity: string; remaining?: string }
+  override?: { entity: string; remaining?: string; duration?: string }
 }
 
 /** A button among the quick actions of the Home page (`home.actions`): a plug, a scene, a script… */

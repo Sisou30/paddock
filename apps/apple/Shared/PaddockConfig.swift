@@ -159,7 +159,7 @@ struct PaddockConfig: Decodable, Equatable {
             struct Absence: Decodable, Equatable { var entity: String; var from: String?; var to: String?; var temperature: String?; var coolingTemperature: String? }
         }
         struct Temperature: Decodable, Equatable { var name: String; var entity: String; var cooling: String?; var when: String? }
-        struct Override: Decodable, Equatable { var entity: String; var remaining: String? }
+        struct Override: Decodable, Equatable { var entity: String; var remaining: String?; var duration: String? }
         struct Zone: Decodable, Equatable {
             var name: String; var icon: String
             var entity: String?; var temperature: String?; var humidity: String?; var setpoint: String?

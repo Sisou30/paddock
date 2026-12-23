@@ -86,6 +86,10 @@ function ZonePanel({ cfg }: { cfg: HeatingZoneConfig }) {
   const forced = useHass((s) => (cfg.override ? s.entities[cfg.override.entity] : undefined))
   const left = useHass((s) => (cfg.override?.remaining ? s.entities[cfg.override.remaining] : undefined))
   const override = toOverride(forced, left)
+  const durationId = cfg.override?.duration
+  const duration = toNumberSetting(useHass((s) => (durationId ? s.entities[durationId] : undefined)))
+  const lasting = durationId ? ((holds[`number:${durationId}`] as number | undefined) ?? duration.value) : null
+  const durationUnit = useHass((s) => (durationId ? (s.entities[durationId]?.attributes.unit_of_measurement as string | undefined) : undefined))
   const close = () => useUi.getState().open(null)
   return (
     <ClimatePanel
@@ -126,7 +130,16 @@ function ZonePanel({ cfg }: { cfg: HeatingZoneConfig }) {
       override={
         cfg.override && override.active
           ? {
-              title: t('heating.override'),
+              title: t(durationId ? 'heating.overrideDuration' : 'heating.override'),
+              duration: durationId
+                ? {
+                    value: lasting === null ? '—' : `${decimal(lasting, Number.isInteger(lasting) ? 0 : 1)}${durationUnit ? ` ${durationUnit}` : ''}`,
+                    onStep: (dir: 1 | -1) => {
+                      const next = steppedNumber({ ...duration, value: lasting }, dir)
+                      if (next !== null) machine.setNumber(durationId, next)
+                    },
+                  }
+                : undefined,
               detail: override.left === null ? undefined : t('heating.overrideLeft', { time: override.left }),
               action: t('heating.backToSchedule'),
               onPress: () => machine.turn(cfg.override!.entity, false),

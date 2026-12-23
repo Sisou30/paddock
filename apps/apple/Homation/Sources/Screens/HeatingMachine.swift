@@ -195,15 +195,17 @@ struct NumberRow: View {
     let title: String
     let entity: String
     let inUse: Bool
+    /// ce qui suit la valeur : « ° » pour une température, « h » pour une durée
+    var unit = "°"
 
     var body: some View {
         let n = NumberSetting(store.e(entity))
         HStack(spacing: 10) {
             Text(title).font(.m(15, .bold)).foregroundStyle(pal.text)
             Spacer()
-            round("minus", "\(title), moins chaud") { if let v = n.stepped(-1) { HeatingSender.shared.number(entity, v, store: store) } }
-            Text(n.value.map { "\(fmtOne($0))°" } ?? "—").font(.m(18, .bold)).foregroundStyle(pal.text).tnum().frame(minWidth: 56)
-            round("plus", "\(title), plus chaud") { if let v = n.stepped(1) { HeatingSender.shared.number(entity, v, store: store) } }
+            round("minus", "\(title), moins") { if let v = n.stepped(-1) { HeatingSender.shared.number(entity, v, store: store) } }
+            Text(n.value.map { unit == "°" ? "\(fmtOne($0))°" : "\(Heating.decimal($0)) \(unit)" } ?? "—").font(.m(18, .bold)).foregroundStyle(pal.text).tnum().frame(minWidth: 56)
+            round("plus", "\(title), plus") { if let v = n.stepped(1) { HeatingSender.shared.number(entity, v, store: store) } }
         }
         .padding(.leading, 16).padding(6)
         .background(pal.surface, in: Capsule())

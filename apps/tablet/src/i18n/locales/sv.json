@@ -36,6 +36,7 @@
   "heating.temperatures": "Temperaturer",
   "heating.override": "Manuellt börvärde",
   "heating.overrideLeft": "{time} kvar",
+  "heating.overrideDuration": "Tid för manuellt värde",
   "heating.backToSchedule": "Tillbaka till schemat",
   "heating.absence": "Bortaläge",
   "heating.absenceOn": "På",

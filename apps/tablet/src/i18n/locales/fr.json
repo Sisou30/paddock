@@ -36,6 +36,7 @@
   "heating.temperatures": "Températures",
   "heating.override": "Dérogation",
   "heating.overrideLeft": "{time} restant",
+  "heating.overrideDuration": "Durée de dérogation",
   "heating.backToSchedule": "Revenir au programme",
   "heating.absence": "Mode absence",
   "heating.absenceOn": "Activé",

@@ -36,6 +36,7 @@
   "heating.temperatures": "Temperatures",
   "heating.override": "Manual setpoint",
   "heating.overrideLeft": "{time} left",
+  "heating.overrideDuration": "Override duration",
   "heating.backToSchedule": "Back to schedule",
   "heating.absence": "Away mode",
   "heating.absenceOn": "On",

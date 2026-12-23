@@ -36,6 +36,7 @@
   "heating.temperatures": "温度",
   "heating.override": "手动设定",
   "heating.overrideLeft": "剩余 {time}",
+  "heating.overrideDuration": "手动设定时长",
   "heating.backToSchedule": "恢复时间表",
   "heating.absence": "离家模式",
   "heating.absenceOn": "开启",

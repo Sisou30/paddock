@@ -34,7 +34,7 @@ export interface ClimatePanelProps {
   /** Temperatures set from the panel (comfort, eco…), the one in use highlighted. */
   temperatures?: { title: string; items: { id: string; label: string; value: string; active: boolean; onStep: (direction: 1 | -1) => void }[] }
   /** A setpoint forced by hand, shown while it lasts. */
-  override?: { title: string; detail?: string; action: string; onPress: () => void }
+  override?: { title: string; detail?: string; duration?: { value: string; onStep: (direction: 1 | -1) => void }; action: string; onPress: () => void }
   closeLabel: string
   onClose: () => void
 }
@@ -132,11 +132,22 @@ export function ClimatePanel(p: ClimatePanelProps) {
 
       {p.override && (
         <section className={styles.override}>
-          <span className={styles.title}>
-            {p.override.title}
-            {p.override.detail && ` · ${p.override.detail}`}
-          </span>
-          <button className={styles.choice} onClick={p.override.onPress}>
+          {p.override.duration ? (
+            <div className={styles.temperature}>
+              <span className={styles.temperatureName}>{p.override.title}</span>
+              <button className={styles.small} onClick={() => p.override!.duration!.onStep(-1)} aria-label={`${p.override.title} −`}>
+                <Icon name="remove" size={22} />
+              </button>
+              <span className={styles.temperatureValue}>{p.override.duration.value}</span>
+              <button className={styles.small} onClick={() => p.override!.duration!.onStep(1)} aria-label={`${p.override.title} +`}>
+                <Icon name="add" size={22} />
+              </button>
+            </div>
+          ) : (
+            <span className={styles.title}>{p.override.title}</span>
+          )}
+          {p.override.detail && <span className={styles.left}>{p.override.detail}</span>}
+          <button className={`${styles.choice} ${styles.back}`} onClick={p.override.onPress}>
             <Icon name="undo" size={20} />
             {p.override.action}
           </button>

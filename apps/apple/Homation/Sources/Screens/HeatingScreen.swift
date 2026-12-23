@@ -355,6 +355,7 @@ private struct ZonePanel: View {
                 if let o = cfg.override, forced {
                     let left = o.remaining.flatMap(store.e)
                     Text("Dérogation" + (left.map { $0.available ? " · \(HeatingRules.reading($0)) restant" : "" } ?? "")).font(.m(13, .bold)).foregroundStyle(pal.text3)
+                    if let d = o.duration { NumberRow(title: "Durée", entity: d, inUse: false, unit: "h") }
                     Button {
                         store.optimistic(o.entity, state: "off")
                         store.call("homeassistant", "turn_off", ["entity_id": o.entity])

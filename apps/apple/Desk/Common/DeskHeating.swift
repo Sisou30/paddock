@@ -221,6 +221,14 @@ private struct ZoneCard: View {
                 NumberStep(title: t.name, entity: cooling ? t.cooling ?? t.entity : t.entity, highlighted: t.entity == inUse?.entity)
             }
             if let o = cfg.override, store.isOn(o.entity) {
+                if let d = o.duration {
+                    let n = NumberSetting(store.e(d))
+                    StepRow(title: "Durée de dérogation", value: n.value.map { "\(Int($0)) h" } ?? "—") { direction in
+                        guard let v = n.stepped(direction) else { return }
+                        store.optimistic(d, state: String(v))
+                        DeskSender.shared.send(d) { store.call(HeatingRules.numberDomain(d), "set_value", ["entity_id": d, "value": v]) }
+                    }
+                }
                 Pill(icon: "arrow.uturn.backward", title: "Revenir au programme") {
                     store.optimistic(o.entity, state: "off")
                     store.call("homeassistant", "turn_off", ["entity_id": o.entity])

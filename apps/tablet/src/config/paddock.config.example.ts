@@ -119,7 +119,7 @@ export const config: PaddockConfig = {
         ],
         profile: 'sensor.bedroom_profile',
         coolingProfile: 'sensor.bedroom_cooling_profile',
-        override: { entity: 'switch.bedroom_override', remaining: 'sensor.bedroom_override_left' },
+        override: { entity: 'switch.bedroom_override', remaining: 'sensor.bedroom_override_left', duration: 'number.bedroom_override_duration' },
       },
       { name: 'Attic', icon: 'roofing', temperature: 'sensor.attic_temperature' },
     ],

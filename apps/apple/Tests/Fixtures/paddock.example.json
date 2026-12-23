@@ -264,7 +264,8 @@
         "coolingProfile": "sensor.bedroom_cooling_profile",
         "override": {
           "entity": "switch.bedroom_override",
-          "remaining": "sensor.bedroom_override_left"
+          "remaining": "sensor.bedroom_override_left",
+          "duration": "number.bedroom_override_duration"
         }
       },
       {

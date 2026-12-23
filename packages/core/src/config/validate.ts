@@ -199,7 +199,7 @@ const SHAPE: Shape = {
           temperatures: opt(list(obj({ name: str, entity: ent('number', 'input_number'), cooling: opt(ent('number', 'input_number')), when: opt(str) }))),
           profile: opt(ent('sensor')),
           coolingProfile: opt(ent('sensor')),
-          override: opt(obj({ entity: ent('switch', 'input_boolean'), remaining: opt(ent('sensor')) })),
+          override: opt(obj({ entity: ent('switch', 'input_boolean'), remaining: opt(ent('sensor')), duration: opt(ent('number', 'input_number')) })),
         }),
       ),
       machine: opt(

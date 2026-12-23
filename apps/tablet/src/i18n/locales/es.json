@@ -36,6 +36,7 @@
   "heating.temperatures": "Temperaturas",
   "heating.override": "Consigna manual",
   "heating.overrideLeft": "quedan {time}",
+  "heating.overrideDuration": "Duración de la consigna manual",
   "heating.backToSchedule": "Volver al programa",
   "heating.absence": "Modo ausencia",
   "heating.absenceOn": "Activado",

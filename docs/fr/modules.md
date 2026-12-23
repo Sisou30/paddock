@@ -189,7 +189,7 @@ heating:
         - { name: Confort, entity: number.living_room_comfort, when: comfort }
         - { name: Éco, entity: number.living_room_eco, when: eco }
       profile: sensor.living_room_profile
-      override: { entity: switch.living_room_override, remaining: sensor.living_room_override_left }
+      override: { entity: switch.living_room_override, remaining: sensor.living_room_override_left, duration: number.living_room_override_duration }
   actions: []
 ```
 
