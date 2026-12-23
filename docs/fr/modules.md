@@ -209,7 +209,8 @@ traduits. Une option nommée `off` ou `on` s'écrit entre guillemets.
 - Paddock ne vérifie pas que la date de retour suit celle du départ : c'est votre intégration qui décide.
 - Trois cartes (la machine et deux pièces) tiennent sur une ligne quand la colonne de droite est vide (`mode`,
   `actions`, `readings`) ; sinon elles occupent deux lignes.
-- Les applications iPhone, Apple TV et Mac n'affichent pas encore la machine, les températures ni la dérogation.
+- Les applications iPhone et Mac affichent aussi la machine, les températures et la dérogation. L'Apple TV
+  également, mais les dates d'absence s'y lisent seulement (sa télécommande n'a pas de sélecteur de date).
 
 ## Robots sans grille de modes
 

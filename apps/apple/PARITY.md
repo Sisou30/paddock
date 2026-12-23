@@ -12,6 +12,7 @@ the same pull request:
 | Automations | `packages/core/src/domain/automations.ts` | `Homation/Sources/Store/Automations.swift` |
 | Alarm | `packages/core/src/domain/alarm.ts` | `Homation/Sources/Store/Alarm.swift` |
 | Heating rooms | `packages/core/src/domain/heating.ts` | `Homation/Sources/Screens/HeatingScreen.swift` (`Heating`) |
+| Heating machine, room temperatures | `packages/core/src/domain/machine.ts` | `Shared/HeatingRules.swift` (iPhone, Apple TV and Mac) |
 | Rate of the day | `packages/core/src/domain/rate.ts` | `Homation/Sources/Screens/RateCard.swift` |
 | The phone's tabs | `packages/core/src/domain/navigation.ts` (`bar: 'phone'`) | `Homation/Sources/App/Navigation.swift` (`PhoneBar`) |
 

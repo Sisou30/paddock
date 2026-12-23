@@ -205,7 +205,8 @@ An option called `off` or `on` must be written between quotes.
 - Paddock does not check that the return date is after the departure: your integration decides.
 - Three cards (the machine and two rooms) stay on one line when the right column is empty (`mode`, `actions`,
   `readings`); otherwise they take two lines.
-- The iPhone, Apple TV and Mac apps do not show the machine, the temperatures or the override yet.
+- The iPhone and Mac apps show the machine, the temperatures and the override too. So does the Apple TV, where
+  absence dates can only be read (its remote has no date picker).
 
 ## Robots without a mode grid
 

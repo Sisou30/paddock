@@ -1,13 +1,15 @@
 import SwiftUI
 
 enum DeskSection: String, CaseIterable, Identifiable {
-    case home, cameras, lights, covers, cinema
+    case home, cameras, lights, covers, heating, cinema
     var id: String { rawValue }
+    /// Les sections de cette maison : le chauffage seulement quand paddock.yaml le décrit.
+    @MainActor static var visible: [DeskSection] { allCases.filter { $0 != .heating || HomeConfig.hasHeating } }
     var title: String {
-        switch self { case .home: "Accueil"; case .cameras: "Caméras"; case .lights: "Lumières"; case .covers: "Volets"; case .cinema: "Cinéma" }
+        switch self { case .home: "Accueil"; case .cameras: "Caméras"; case .lights: "Lumières"; case .covers: "Volets"; case .heating: "Chauffage"; case .cinema: "Cinéma" }
     }
     var icon: String {
-        switch self { case .home: "house.fill"; case .cameras: "video.fill"; case .lights: "lightbulb.fill"; case .covers: "blinds.horizontal.closed"; case .cinema: "film.fill" }
+        switch self { case .home: "house.fill"; case .cameras: "video.fill"; case .lights: "lightbulb.fill"; case .covers: "blinds.horizontal.closed"; case .heating: "thermometer.medium"; case .cinema: "film.fill" }
     }
     @MainActor @ViewBuilder var screen: some View {
         switch self {
@@ -15,6 +17,7 @@ enum DeskSection: String, CaseIterable, Identifiable {
         case .cameras: CamerasDesk()
         case .lights: LightsDesk()
         case .covers: CoversDesk()
+        case .heating: HeatingDesk()
         case .cinema: CinemaDesk()
         }
     }

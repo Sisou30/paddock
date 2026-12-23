@@ -18,7 +18,7 @@ enum Symbols {
         "door_front": "door.left.hand.closed", "stairs": "stairs", "child_care": "figure.and.child.holdinghands",
         // outdoor and devices
         "park": "tree.fill", "forest": "tree.fill", "yard": "leaf.fill", "grass": "leaf.fill", "valve": "spigot.fill", "water_drop": "drop.fill", "pool": "figure.pool.swim",
-        "power": "power", "outlet": "powerplug.fill", "power_settings_new": "power", "mode_fan": "fan.fill", "air": "wind", "thermostat": "thermometer.medium",
+        "power": "power", "outlet": "powerplug.fill", "power_settings_new": "power", "mode_fan": "fan.fill", "air": "wind", "thermostat": "thermometer.medium", "heat_pump": "fan.fill", "water_heater": "drop.fill",
         "blinds": "blinds.horizontal.closed", "roller_shades": "blinds.horizontal.closed", "sprinkler": "sprinkler.and.droplets.fill", "ev_station": "ev.charger.fill",
         "adjust": "smallcircle.filled.circle", "volume_off": "speaker.slash.fill", "speed": "bolt.fill",
         // speakers: Apple's own devices keep Apple's own symbols in these apps

@@ -38,7 +38,7 @@ struct MacRoot: View {
         Group {
             if store.isConfigured {
                 NavigationSplitView {
-                    List(DeskSection.allCases, selection: Binding(get: { section }, set: { if let s = $0 { section = s } })) { s in
+                    List(DeskSection.visible, selection: Binding(get: { section }, set: { if let s = $0 { section = s } })) { s in
                         Label(s.title, systemImage: s.icon).font(.m(14, .semibold)).tag(s)
                     }
                     .navigationSplitViewColumnWidth(min: 180, ideal: 200)
