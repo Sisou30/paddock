@@ -77,13 +77,13 @@ enum HomeAction: String, AppEnum, CaseIterable {
             let call = g.service(opening: word == "closed" || word == "closing")
             try await HARest.call(call.domain, call.service, ["entity_id": g.command])
         case .allOff:
-            try await HARest.call("light", "turn_off", ["entity_id": HomeConfig.lights.map(\.entity)])
+            try await HARest.call("homeassistant", "turn_off", ["entity_id": HomeConfig.lights.map(\.entity)])
             try? await HARest.call("switch", "turn_off", ["entity_id": HomeConfig.amp])
         case .coversClose: try await HARest.call("cover", "close_cover", ["entity_id": HomeConfig.allCovers.map(\.entity)])
         case .coversOpen: try await HARest.call("cover", "open_cover", ["entity_id": HomeConfig.allCovers.map(\.entity)])
         case .officeClose: try await HARest.call("cover", "close_cover", ["entity_id": HomeConfig.office])
         case .cinema: try await HARest.call("input_boolean", "toggle", ["entity_id": HomeConfig.cinema])
-        case .lightSalon, .lightDesk, .hueScreens: try await HARest.call("light", "toggle", ["entity_id": stateEntity!])
+        case .lightSalon, .lightDesk, .hueScreens: try await HARest.call("homeassistant", "toggle", ["entity_id": stateEntity!])
         case .pump, .trees: try await HARest.call("switch", "toggle", ["entity_id": stateEntity!])
         case .music: try await HARest.call("media_player", "media_play_pause", ["entity_id": HomeConfig.defaultSpeaker])
         case .surveillance:

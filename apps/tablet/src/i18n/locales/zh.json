@@ -81,6 +81,7 @@
   "lights.allOff": "全部关闭",
   "lights.nothingOn": "全部已关闭",
   "lights.turnAllOff": "全部关闭",
+  "lights.turnRoomOff": "关灯",
   "lights.scenes": "场景",
   "scene.idle": "场景",
   "scene.active": "已启用",

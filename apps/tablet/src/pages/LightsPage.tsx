@@ -1,4 +1,4 @@
-import { ActionTile, RowHeader, SceneButton } from '@paddock/ui'
+import { HouseCard, RowHeader, SceneButton } from '@paddock/ui'
 import { countLit, type LightConfig } from '@paddock/core'
 import { config } from '../config'
 import { t } from '../i18n'
@@ -8,10 +8,17 @@ import styles from './LightsPage.module.css'
 
 /** A room: its name, how many lights are on, then one tile per light. */
 function RoomRow({ room, lights }: { room: string; lights: LightConfig[] }) {
-  const lit = countLit(useLightList(lights))
+  const states = useLightList(lights)
+  const lit = countLit(states)
   return (
     <div className={styles.row}>
-      <RowHeader title={room} subtitle={lit ? t('lights.countOn', { n: lit }) : t('lights.allOff')} highlight={lit > 0} />
+      <RowHeader
+        title={room}
+        subtitle={lit ? t('lights.countOn', { n: lit }) : t('lights.allOff')}
+        highlight={lit > 0}
+        // one light alone already has its own switch
+        action={lights.length > 1 ? { icon: 'power_settings_new', label: t('lights.turnRoomOff'), onPress: () => useLights.getState().allOff(states) } : undefined}
+      />
       {lights.map((cfg) => (
         <LightWidget key={cfg.id} cfg={cfg} />
       ))}
@@ -19,12 +26,9 @@ function RoomRow({ room, lights }: { room: string; lights: LightConfig[] }) {
   )
 }
 
-/** Scenes + "turn everything off". */
 function ScenesRow() {
-  const lights = useLightList(config.lighting.lights)
   const activeScene = useLights((s) => s.activeScene)
-  const { applyScene, allOff } = useLights.getState()
-  const lit = countLit(lights)
+  const { applyScene } = useLights.getState()
   return (
     <div className={styles.row}>
       <RowHeader title={t('lights.scenes')} />
@@ -40,21 +44,24 @@ function ScenesRow() {
           />
         ))}
       </div>
-      <ActionTile
-        icon="power_settings_new"
-        title={t('lights.turnAllOff')}
-        subtitle={lit ? t('lights.countOn', { n: lit }) : t('lights.nothingOn')}
-        onPress={() => allOff(lights)}
-      />
     </div>
   )
 }
 
 export function LightsPage() {
-  const { rows, lights } = config.lighting
+  const { rows, lights, scenes } = config.lighting
+  const all = useLightList(lights)
+  const lit = countLit(all)
+  // a home without scenes leaves their row out
+  const shown = rows.filter((row) => row.type !== 'scenes' || scenes.length > 0)
   return (
-    <div className={styles.page} style={{ gridTemplateRows: `repeat(${rows.length}, minmax(0, 1fr))` }}>
-      {rows.map((row) =>
+    <div className={styles.page} style={{ gridTemplateRows: `auto repeat(${shown.length}, minmax(0, 1fr))` }}>
+      <HouseCard
+        title={t('covers.house')}
+        summary={lit ? t('lights.countOn', { n: lit }) : t('lights.nothingOn')}
+        actions={[{ icon: 'power_settings_new', label: t('lights.turnAllOff'), onPress: () => useLights.getState().allOff(all) }]}
+      />
+      {shown.map((row) =>
         row.type === 'scenes' ? (
           <ScenesRow key="scenes" />
         ) : (

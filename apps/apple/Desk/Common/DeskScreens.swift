@@ -146,18 +146,26 @@ struct LightsDesk: View {
                 Pill(icon: "power", title: "Tout éteindre") { store.allLightsOff() }
             }
             ForEach(HomeConfig.lightRooms, id: \.self) { room in
-                SectionTitle(text: room)
+                let lamps = HomeConfig.lights.filter { $0.room == room }
+                HStack {
+                    SectionTitle(text: room)
+                    Spacer()
+                    // one lamp alone already has its own switch
+                    if lamps.count > 1 { Pill(icon: "power", title: "Éteindre") { store.lightsOff(lamps.map(\.entity)) } }
+                }
                 TileGrid(minWidth: m.tileMin, spacing: m.gap) {
-                    ForEach(HomeConfig.lights.filter { $0.room == room }) { l in
+                    ForEach(lamps) { l in
                         let e = store.e(l.entity)
                         Tile(icon: l.icon, title: l.name, status: status(e), on: e?.isOn ?? false, dimmed: !(e?.available ?? false)) { store.toggleLight(l.entity) }
                     }
                 }
             }
-            SectionTitle(text: "Scènes")
-            TileGrid(minWidth: m.tileMin, spacing: m.gap) {
-                ForEach(HomeConfig.scenes, id: \.entity) { s in
-                    Tile(icon: s.icon, title: s.name) { store.call("scene", "turn_on", ["entity_id": s.entity]) }
+            if !HomeConfig.scenes.isEmpty {
+                SectionTitle(text: "Scènes")
+                TileGrid(minWidth: m.tileMin, spacing: m.gap) {
+                    ForEach(HomeConfig.scenes, id: \.entity) { s in
+                        Tile(icon: s.icon, title: s.name) { store.call("scene", "turn_on", ["entity_id": s.entity]) }
+                    }
                 }
             }
         }

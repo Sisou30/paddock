@@ -2,14 +2,20 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 4px;
+  gap: 2px;
   padding-left: 4px;
+  min-width: 0;
+  min-height: 0;
 }
 
 .title {
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 600;
   letter-spacing: -0.02em;
+  /* a long room name stays on its line: the button below needs the height */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .subtitle,
@@ -23,6 +29,26 @@
   color: var(--pd-accent-text);
 }
 
+.action {
+  align-self: flex-start;
+  height: 36px;
+  margin-top: 4px;
+  padding: 0 16px 0 12px;
+  border-radius: 16px;
+  background: var(--pd-surface);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.action:active {
+  background: var(--pd-control-press);
+  transform: scale(0.97);
+}
+
 /* ---- Phone layout (stage 393 px wide, pages scroll) ---- */
 :global([data-pd-layout='phone']) .header {
   flex-direction: row;
@@ -34,4 +60,10 @@
 
 :global([data-pd-layout='phone']) .title {
   font-size: 22px;
+}
+
+:global([data-pd-layout='phone']) .action {
+  height: 40px;
+  margin: 0 0 0 auto;
+  align-self: center;
 }

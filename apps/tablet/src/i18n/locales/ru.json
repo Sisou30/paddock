@@ -81,6 +81,7 @@
   "lights.allOff": "Всё выключено",
   "lights.nothingOn": "Всё выключено",
   "lights.turnAllOff": "Выключить всё",
+  "lights.turnRoomOff": "Выключить",
   "lights.scenes": "Сцены",
   "scene.idle": "Сцена",
   "scene.active": "Активна",

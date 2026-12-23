@@ -59,7 +59,7 @@
 |---|---|---|
 | `lighting.lights[]` | required, can be empty | `id` (short, unique), `entity`, `name`, `room`, `icon`; optional `presence` (occupancy sensor shown on the tile) and `dimmable: false` (a plain switch, even for a lamp that could dim). `entity` is a `light`, or a `switch` / `input_boolean` for a lamp on a plain relay: the tile is then a switch, without a percentage. A `light` Home Assistant can only turn on and off is recognised by itself. Without lights or scenes, the Lighting screen is hidden. |
 | `lighting.scenes[]` | required, may be empty | `id`, `entity` (`scene`), `name`, `icon`. |
-| `lighting.rows[]` | required | Layout of the page, top to bottom: `{ type: room, room: <name> }` for a row of lights, `{ type: scenes }` for the scenes and "all off" row. |
+| `lighting.rows[]` | required | Layout of the page, top to bottom: `{ type: room, room: <name> }` for a row of lights, `{ type: scenes }` for the scenes row, left out when there is no scene. "Turn all off" is always in a bar at the top, and a room with two lights or more has its own "Turn off" button under its name. |
 
 ## covers — shutters
 
