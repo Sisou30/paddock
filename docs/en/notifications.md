@@ -26,6 +26,16 @@ Choose one per phone: ticking both for the same phone sends everything twice.
      ([alarm.md](alarm.md#the-homes-other-notifications)).
 4. **Send a test**, then **Save**.
 
+## What a tap opens (Paddock iPhone app)
+
+- **Someone seen by a camera:** the event of that detection, with its video, else its picture. A video still being
+  recorded appears as soon as it is ready. A button to the live view stays there.
+- **The doorbell:** the live view, to answer at once.
+
+It needs the folder of events (`cameras.eventsRoot`, see [modules.md](modules.md)); without it, or when nothing is
+found, the tap opens the live view. With the eufy integration, a camera **without a HomeBase** only has a video if an
+automation records it at the detection (the `eufy_home_security.record` action); otherwise the event shows the picture.
+
 ## When it does not work
 
 | What you see | Why, and what to do |

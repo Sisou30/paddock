@@ -27,6 +27,16 @@ Choisissez l'une ou l'autre pour un même téléphone : cocher les deux envoie t
      ([alarm.md](alarm.md#les-autres-notifications-de-la-maison)).
 4. **Envoyez un essai**, puis **Enregistrer**.
 
+## Ce qu'ouvre un appui (app iPhone Paddock)
+
+- **Quelqu'un vu par une caméra :** l'événement de cette détection, avec sa vidéo, sinon sa photo. Une vidéo
+  encore en cours d'enregistrement apparaît dès qu'elle est prête. Un bouton **Voir en direct** reste proposé.
+- **La sonnette :** le direct, pour répondre tout de suite.
+
+Il faut le dossier des événements (`cameras.eventsRoot`, voir [modules.md](modules.md)) ; sans lui, ou si rien n'est
+trouvé, l'appui ouvre le direct. Avec l'intégration eufy, une caméra **sans HomeBase** n'a de vidéo que si une
+automatisation l'enregistre à la détection (action `eufy_home_security.record`) ; sinon l'événement montre la photo.
+
 ## Quand ça ne marche pas
 
 | Ce que vous voyez | Pourquoi, et quoi faire |

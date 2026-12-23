@@ -86,6 +86,8 @@ final class HomeStore {
         didSet { if oldValue != nil && liveCamera == nil { camRefresh += 1 } }   // retour à la grille : nouvelles images
     }
     var camRefresh = 0
+    /// a detection a notification asked to see
+    var eventRequest: EventRequest?
     var ringAt: Date?                // dernière sonnerie reçue pendant que l'app est ouverte
     var securityHeld: (mode: String, until: Date)?
     @ObservationIgnored var mediaURLs: [String: (url: URL, exp: Date)] = [:]
