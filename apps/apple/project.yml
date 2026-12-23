@@ -240,6 +240,7 @@ targets:
       - path: Shared/HAEntity.swift
       - path: Shared/BatteryFlow.swift
       - path: Shared/Talk.swift
+      - path: Shared/Zoom.swift
       - path: Shared/RobotRules.swift
       - path: Shared/Symbols.swift
       - path: Shared/DayCurve.swift

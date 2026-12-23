@@ -27,6 +27,7 @@ a field it does not show must not be lost.
 | No microphone on the live view yet | Talking through a camera or a doorbell: `Shared/Talk.swift`, `TalkSession`, `TalkButton` (the eufy integration's `talkback/…` commands) |
 | Turned sideways, the whole page becomes the tablet layout | The app stays upright; only the live camera turns (picture full screen, buttons over it). `AppDelegate.orientations` and `UISupportedInterfaceOrientations` in `project.yml` |
 | Gate tiles: opening on foot, padlock, resting buttons (`home.gates`) | The same rules (`HomeStore`, `GateCard`); the Mac and Apple TV apps have none of them |
+| No zoom on a camera's picture | Pinch to zoom the live view and a recorded event, double tap to reset (`Zoomable`, `Shared/Zoom.swift`) |
 
 ## Known gaps
 
