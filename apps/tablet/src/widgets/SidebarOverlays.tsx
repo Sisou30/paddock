@@ -36,6 +36,7 @@ import { useUi, type Overlay } from '../stores/ui.store'
 import { useForecast } from '../stores/weather.store'
 import { GameOverlay } from './GamingWidget'
 import { GameDetailOverlay } from './GameDetailOverlay'
+import { OpeningsOverlay } from './OpeningsWidget'
 
 const close = () => useUi.getState().open(null)
 /** The history keeps the last range chosen. */
@@ -337,6 +338,8 @@ export function SidebarOverlays() {
       return <ClimateOverlay mode={overlay.mode} range={overlay.range} />
     case 'people':
       return <PresenceOverlay />
+    case 'openings':
+      return <OpeningsOverlay />
     case 'game':
       return config.gaming ? <GameOverlay /> : null
     case 'gameDetail':

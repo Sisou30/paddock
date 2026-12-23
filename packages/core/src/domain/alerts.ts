@@ -10,6 +10,8 @@ export type Alert =
   | { kind: 'rain'; minutes: number; text: string }
   | { kind: 'person'; camera: string }
   | { kind: 'doorbell' }
+  /** Doors and windows left open with nobody home. */
+  | { kind: 'openings'; names: string[] }
   /** A colour of the rate of the day that asked for an alert (`energy.rate`). */
   | { kind: 'rate'; day: 'today' | 'tomorrow'; name: string; tone: RateColourConfig['tone'] }
 
@@ -22,16 +24,20 @@ export interface AlertInputs {
   gates?: { name: string; openMinutes: number | null; alertAfter: number }[]
   /** Someone rang in the last 2 minutes */
   ringing?: boolean
+  /** Names of the doors and windows open while nobody is home (see `openingsStatus`). */
+  openings?: string[]
   /** Rate-of-day colours that ask for an alert (see `rateAlerts`) */
   rate?: { day: 'today' | 'tomorrow'; colour: RateColourConfig }[]
 }
 
 /** Everything worth a glance, most urgent first. */
-export function buildAlerts({ entities, config, offline, gates, ringing, rate }: AlertInputs): Alert[] {
+export function buildAlerts({ entities, config, offline, gates, ringing, rate, openings }: AlertInputs): Alert[] {
   const urgent: Alert[] = ringing ? [{ kind: 'doorbell' }] : []
   const rest: Alert[] = []
 
   for (const cam of config.people ?? []) if (entities[cam.sensor]?.state === 'on') urgent.push({ kind: 'person', camera: cam.name })
+
+  if (openings?.length) urgent.push({ kind: 'openings', names: openings })
 
   const vig = config.vigilance ? entities[config.vigilance] : undefined
   if (vig && ['Jaune', 'Orange', 'Rouge'].includes(vig.state)) {

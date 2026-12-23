@@ -46,6 +46,8 @@ struct PaddockConfig: Decodable, Equatable {
         var gates: [GateEntry]?
         var cinema: Cinema?
         var alerts: Alerts?
+        @OrEmpty var openings: [Opening]
+        struct Opening: Decodable, Equatable { var entity: String; var name: String }
         @OrEmpty var actions: [Action]
         /// A quick action of the Home page (`home.actions`): a plug, a scene… `code` (written as a number or a string)
         /// is asked first on the screens `codeOn` names (`tablet`, `phone`; both without it).

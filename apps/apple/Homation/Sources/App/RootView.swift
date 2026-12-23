@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum Sheet: String, Identifiable { case weather, agenda, climate, pool, settings, people; var id: String { rawValue } }
+enum Sheet: String, Identifiable { case weather, agenda, climate, pool, settings, people, openings; var id: String { rawValue } }
 
 struct RootView: View {
     @Environment(HomeStore.self) private var store
@@ -80,6 +80,7 @@ struct RootView: View {
                     case .pool: ClimateSheet(initial: .pool)
                     case .settings: SettingsSheet()
                     case .people: PeopleSheet()
+                    case .openings: OpeningsSheet()
                     }
                 }
                 .environment(\.pal, pal)
@@ -167,6 +168,8 @@ struct Header: View {
                 Text(title).font(.m(30, .bold)).foregroundStyle(pal.text).contentTransition(.opacity)
             }
             Spacer()
+            OpeningsButton { sheet = .openings }
+                .padding(.trailing, 6)
             Button { sheet = .people } label: {
                 HStack(spacing: -9) {
                     ForEach(HomeConfig.people, id: \.entity) { p in

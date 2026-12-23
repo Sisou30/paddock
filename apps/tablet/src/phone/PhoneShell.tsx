@@ -15,6 +15,7 @@ import { openMenu, useMenu } from '../stores/navigation.store'
 import { AutomationOverlays } from '../widgets/AutomationOverlays'
 import { CameraOverlays } from '../widgets/CameraOverlays'
 import { MovieOverlays } from '../widgets/MovieOverlays'
+import { OpeningsWidget } from '../widgets/OpeningsWidget'
 import { PresenceWidget } from '../widgets/PresenceWidget'
 import { SidebarOverlays } from '../widgets/SidebarOverlays'
 import { HeatingZoneOverlay } from '../widgets/HeatingWidgets'
@@ -58,6 +59,7 @@ export function PhoneShell() {
             </span>
             <h1 className={styles.title}>{t(tab?.label ?? 'tab.home')}</h1>
           </div>
+          <OpeningsWidget />
           <PresenceWidget />
           <button className={styles.theme} title={t('theme.toggle')} onClick={toggleTheme}>
             <Icon name="contrast" size={22} filled />

@@ -97,6 +97,7 @@ const SHAPE: Shape = {
         player: opt(obj({ name: str, media: ent('media_player'), remote: ent('remote') })),
       }),
     ),
+    openings: opt(list(obj({ entity: ent('binary_sensor'), name: str }))),
     alerts: obj({
       batteries: list(ent('sensor')),
       batteryLow: num,

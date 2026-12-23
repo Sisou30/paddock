@@ -64,6 +64,28 @@ What the buttons do:
 The padlock asks before holding. A switch that a press only pulses is not taken for a hold: it must stay on for two
 seconds. **Try the hold once in front of the gate**, to check that your motor stays open and what it does when released.
 
+## Doors and windows
+
+`home.openings` lists the contact sensors to keep an eye on:
+
+```yaml
+home:
+  openings:
+    - { entity: binary_sensor.front_door, name: Front door }
+    - { entity: binary_sensor.kitchen_window, name: Kitchen }
+```
+
+- **Everything closed:** nothing is shown.
+- **Something open:** a discreet indicator appears in the top bar. A tap lists every door and window.
+- **Open with nobody home:** the alert banner of the Home page names them instead. "Nobody home" means that every
+  person of `people` is known to be away; someone who cannot be located may be at home. The banner is on the screens;
+  no notification is sent to the phones.
+- **A sensor that does not answer** (flat battery, out of range) keeps the indicator there: it is never counted as closed.
+
+Windows are the sensors whose device class is `window`; every other one is listed with the doors. The device class can
+be changed in Home Assistant, in the entity's settings ("Show as"). `pnpm discover` lists the sensors it finds.
+The iPhone app shows the same; the Mac and Apple TV apps do not.
+
 ## Things that are specific
 
 **Camera security modes.** `cameras.security` lists `select` entities whose options are exactly

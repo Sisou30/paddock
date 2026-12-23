@@ -163,6 +163,9 @@ struct AlertsRow: View {
             let minutes = Int(Date().timeIntervalSince(since) / 60)
             if Double(minutes) >= g.alertAfter { all.insert(("door.garage.open", "\(g.name) ouvert", "depuis \(minutes) min"), at: 0) }
         }
+        // les portes et fenêtres ouvertes alors que personne n'est là
+        let leftOpen = store.leftOpen
+        if !leftOpen.isEmpty { all.insert(("window.vertical.open", "Resté ouvert", leftOpen.joined(separator: ", ")), at: 0) }
         // le tarif du jour, quand sa couleur demande une alerte
         for r in RateDays.alerts(store) { all.insert(("bolt.circle.fill", r.colour.name, r.day), at: 0) }
         // Météo-France : vigilance du département et pluie dans l'heure

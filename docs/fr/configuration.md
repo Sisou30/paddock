@@ -27,6 +27,7 @@
 
 | Réglage | | |
 |---|---|---|
+| `home.openings` | facultatif | Liste de capteurs de contact des portes et fenêtres `{ entity, name }` (`binary_sensor`, on = ouvert). Voir [modules.md](modules.md#portes-et-fenêtres). |
 | `home.summary` | facultatif | Entité dont l'état est une phrase, affichée comme « résumé du jour ». Sans ce réglage, la carte n'apparaît pas. |
 | `home.climate.entity` | bloc facultatif | Entité `climate` de la tuile du thermostat. |
 | `home.climate.name` | | Titre de la tuile. |

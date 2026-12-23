@@ -10,6 +10,7 @@ import { useLightList } from '../stores/lights.store'
 import { useClock, useMinute } from '../stores/clock.store'
 import { useCameras } from '../stores/cameras.store'
 import { useIntegration } from '../stores/integration.store'
+import { useOpenings } from './OpeningsWidget'
 import { MIN_INTEGRATION } from '@paddock/core'
 
 const ICONS: Record<Alert['kind'], string> = {
@@ -21,6 +22,7 @@ const ICONS: Record<Alert['kind'], string> = {
   person: 'person_alert',
   doorbell: 'doorbell',
   rate: 'event_upcoming',
+  openings: 'window',
 }
 
 function chip(a: Alert): AlertChip {
@@ -40,6 +42,8 @@ function chip(a: Alert): AlertChip {
       return { icon, title: t('alert.person'), detail: a.camera }
     case 'doorbell':
       return { icon, title: t('alert.doorbell'), detail: t('alert.doorbellDetail') }
+    case 'openings':
+      return { icon, title: t('alert.openings'), detail: a.names.join(', ') }
     case 'rate':
       return { icon, title: a.name, detail: t(a.day === 'today' ? 'alert.rateToday' : 'alert.rateTomorrow', { rate: config.energy?.rate?.name ?? '' }) }
   }
@@ -62,6 +66,8 @@ export function AlertsWidget() {
   const ringAt = useCameras((s) => s.ringAt)
   const ringing = useClock((s) => s.now - ringAt < 120e3)
 
+  const { alert: leftOpen } = useOpenings()
+
   const offline = [
     ...gates.filter((g) => !g.available).map((g) => g.name),
     ...lights.filter((l) => !l.available).map((l) => l.name),
@@ -71,6 +77,7 @@ export function AlertsWidget() {
     entities,
     config: { ...config.home.alerts, people: PEOPLE },
     ringing,
+    openings: leftOpen,
     offline,
     gates: gates.map((g) => ({
       name: g.name,
