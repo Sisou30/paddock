@@ -9,6 +9,8 @@ struct EnergyScreen: View {
     /// Le sens de la batterie déduit de son niveau, quand aucun capteur `batteryState` ne le dit
     @State private var guessedFlow = BatteryFlow.idle
     @State private var lastLevel: Double?
+    /// Consumers whose line is hidden from the legend (kept while the screen is open).
+    @State private var hiddenConsumers: Set<String> = []
 
     var body: some View {
         let en = store.energy
@@ -149,7 +151,17 @@ struct EnergyScreen: View {
                 if !extras.isEmpty {
                     HStack(spacing: 14) {
                         ForEach(extras, id: \.offset) { index, consumer in
-                            HStack(spacing: 5) { Capsule().fill(extraColours[index % extraColours.count]).frame(width: 12, height: 3); Text(consumer.name) }
+                            // tap to show or hide this consumer's line (the scale follows the lines that are drawn)
+                            let off = hiddenConsumers.contains(consumer.entity)
+                            Button {
+                                if off { hiddenConsumers.remove(consumer.entity) } else { hiddenConsumers.insert(consumer.entity) }
+                            } label: {
+                                HStack(spacing: 5) { Capsule().fill(extraColours[index % extraColours.count]).frame(width: 12, height: 3); Text(consumer.name) }
+                                    .opacity(off ? 0.4 : 1)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(consumer.name)
+                            .accessibilityValue(off ? "masqué" : "affiché")
                         }
                     }.font(.m(12, .medium)).foregroundStyle(pal.text2)
                 }
@@ -163,11 +175,13 @@ struct EnergyScreen: View {
                             .foregroundStyle(pal.blue).lineStyle(StrokeStyle(lineWidth: 2)).interpolationMethod(.catmullRom)
                     }
                     ForEach(extras, id: \.offset) { index, consumer in
-                        let kwh = en?.consumers[consumer.entity] ?? []
-                        ForEach(measured, id: \.slot) { p in
-                            LineMark(x: .value("h", d0.addingTimeInterval(p.at)), y: .value("kWh", (p.slot < kwh.count ? kwh[p.slot] : 0) / p.hours),
-                                     series: .value("s", "consumer\(index)"))
-                                .foregroundStyle(extraColours[index % extraColours.count]).lineStyle(StrokeStyle(lineWidth: 1.5)).interpolationMethod(.catmullRom)
+                        if !hiddenConsumers.contains(consumer.entity) {
+                            let kwh = en?.consumers[consumer.entity] ?? []
+                            ForEach(measured, id: \.slot) { p in
+                                LineMark(x: .value("h", d0.addingTimeInterval(p.at)), y: .value("kWh", (p.slot < kwh.count ? kwh[p.slot] : 0) / p.hours),
+                                         series: .value("s", "consumer\(index)"))
+                                    .foregroundStyle(extraColours[index % extraColours.count]).lineStyle(StrokeStyle(lineWidth: 1.5)).interpolationMethod(.catmullRom)
+                            }
                         }
                     }
                     RuleMark(x: .value("now", Date())).foregroundStyle(pal.text3).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
@@ -212,7 +226,7 @@ struct EnergyScreen: View {
                 HStack(spacing: 5) { Circle().fill(pal.accent).frame(width: 8, height: 8); Text("Production \(Fmt.n(en.solar[i] / point.hours)) kW") }
             }
             HStack(spacing: 5) { Circle().fill(pal.blue).frame(width: 8, height: 8); Text("Conso. \(Fmt.n(en.cons[i] / point.hours)) kW") }
-            ForEach(HomeConfig.consumers, id: \.entity) { consumer in
+            ForEach(HomeConfig.consumers.filter { !hiddenConsumers.contains($0.entity) }, id: \.entity) { consumer in
                 if let kwh = en.consumers[consumer.entity], i < kwh.count { Text("\(consumer.name) \(Fmt.n(kwh[i] / point.hours)) kW") }
             }
         }
