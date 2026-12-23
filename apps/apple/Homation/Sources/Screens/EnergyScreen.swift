@@ -10,7 +10,11 @@ struct EnergyScreen: View {
     @State private var guessedFlow = BatteryFlow.idle
     @State private var lastLevel: Double?
     /// Consumers whose line is hidden from the legend (kept while the screen is open).
-    @State private var hiddenConsumers: Set<String> = []
+    @State private var hiddenPlain: Set<String> = []
+    /// With the sources, kept apart: the consumers start off so that the areas can be read.
+    @State private var hiddenColoured = Set(HomeConfig.consumers.map(\.entity))
+    /// The coloured sources, off until asked for; the phone remembers.
+    @AppStorage("paddock.energy.sources") private var wantsSources = false
 
     var body: some View {
         let en = store.energy
@@ -141,21 +145,25 @@ struct EnergyScreen: View {
         // one line per consumer of energy.consumers, in the tablet's colours (brick red, caramel, then grey)
         let extras = Array(HomeConfig.consumers.enumerated())
         let extraColours = [pal.brick, pal.caramel, pal.text2]
+        let bands = coloured ? (en?.sources ?? []) : []
+        let hidden = hiddenConsumers
         return Card(padding: 16) {
             VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 14) {
+                HStack {
                     Text("Aujourd'hui").font(.m(15, .bold)).foregroundStyle(pal.text)
-                    HStack(spacing: 5) { RoundedRectangle(cornerRadius: 2).fill(pal.accent).frame(width: 10, height: 10); Text("Production") }
+                    Spacer()
+                    if canSources { sourcesButton(coloured) }
+                }
+                HStack(spacing: 14) {
+                    HStack(spacing: 5) { Capsule().fill(pal.accent).frame(width: 12, height: 3); Text("Production") }
                     HStack(spacing: 5) { Capsule().fill(pal.blue).frame(width: 12, height: 3); Text("Conso.") }
                 }.font(.m(13, .medium)).foregroundStyle(pal.text2)
                 if !extras.isEmpty {
                     HStack(spacing: 14) {
                         ForEach(extras, id: \.offset) { index, consumer in
                             // tap to show or hide this consumer's line (the scale follows the lines that are drawn)
-                            let off = hiddenConsumers.contains(consumer.entity)
-                            Button {
-                                if off { hiddenConsumers.remove(consumer.entity) } else { hiddenConsumers.insert(consumer.entity) }
-                            } label: {
+                            let off = hidden.contains(consumer.entity)
+                            Button { toggle(consumer.entity) } label: {
                                 HStack(spacing: 5) { Capsule().fill(extraColours[index % extraColours.count]).frame(width: 12, height: 3); Text(consumer.name) }
                                     .opacity(off ? 0.4 : 1)
                             }
@@ -165,17 +173,26 @@ struct EnergyScreen: View {
                         }
                     }.font(.m(12, .medium)).foregroundStyle(pal.text2)
                 }
+                // after every line of the legend, and apart: the areas are not one more consumer
+                if !bands.isEmpty {
+                    Rectangle().fill(pal.line).frame(height: 1)
+                    sourcesLegend(bands)
+                }
                 Chart {
+                    // the areas first, under the lines
+                    sourceAreas(bands, measured, from: d0)
                     ForEach(pts, id: \.0) { p in
-                        AreaMark(x: .value("h", p.0), y: .value("kWh", p.1), series: .value("s", "prod"))
-                            .foregroundStyle(pal.accent.opacity(0.28)).interpolationMethod(.catmullRom)
+                        if !coloured {
+                            AreaMark(x: .value("h", p.0), y: .value("kWh", p.1), series: .value("s", "prod"))
+                                .foregroundStyle(pal.accent.opacity(0.28)).interpolationMethod(.catmullRom)
+                        }
                         LineMark(x: .value("h", p.0), y: .value("kWh", p.1), series: .value("s", "prod"))
                             .foregroundStyle(pal.accent).lineStyle(StrokeStyle(lineWidth: 2.5)).interpolationMethod(.catmullRom)
                         LineMark(x: .value("h", p.0), y: .value("kWh", p.2), series: .value("s", "cons"))
                             .foregroundStyle(pal.blue).lineStyle(StrokeStyle(lineWidth: 2)).interpolationMethod(.catmullRom)
                     }
                     ForEach(extras, id: \.offset) { index, consumer in
-                        if !hiddenConsumers.contains(consumer.entity) {
+                        if !hidden.contains(consumer.entity) {
                             let kwh = en?.consumers[consumer.entity] ?? []
                             ForEach(measured, id: \.slot) { p in
                                 LineMark(x: .value("h", d0.addingTimeInterval(p.at)), y: .value("kWh", (p.slot < kwh.count ? kwh[p.slot] : 0) / p.hours),
@@ -200,12 +217,78 @@ struct EnergyScreen: View {
                 .chartXScale(domain: d0...d0.addingTimeInterval(86400))
                 .chartXAxis {
                     AxisMarks(values: [0, 6, 12, 18, 24].map { d0.addingTimeInterval(Double($0) * 3600) }) { v in
-                        AxisValueLabel { if let d = v.as(Date.self) { Text("\(Int(d.timeIntervalSince(d0) / 3600)) h").font(.m(11, .semibold)).foregroundStyle(pal.text3) } }
+                        // the last label ends at the right edge: starting there, it would not fit and iOS leaves it out
+                        if let d = v.as(Date.self) {
+                            let hour = Int(d.timeIntervalSince(d0) / 3600)
+                            AxisValueLabel(anchor: hour == 24 ? .topTrailing : .topLeading, collisionResolution: .disabled) {
+                                Text("\(hour) h").font(.m(11, .semibold)).foregroundStyle(pal.text3)
+                            }
+                        }
                     }
                 }
                 .chartYAxis { AxisMarks(position: .leading) { _ in AxisGridLine().foregroundStyle(pal.line) } }
                 .frame(height: 180)
                 Text("Puissance moyenne en kW par demi-heure").font(.m(11, .medium)).foregroundStyle(pal.text3)
+            }
+        }
+    }
+
+    /// Only a home that uses its sun or a battery has something to tell.
+    private var canSources: Bool { !(HomeConfig.green + HomeConfig.discharge + HomeConfig.charge).isEmpty }
+    private var coloured: Bool { canSources && wantsSources }
+
+    /// The consumers whose line is off, with or without the sources.
+    private var hiddenConsumers: Set<String> {
+        coloured ? hiddenColoured : hiddenPlain
+    }
+
+    private func toggle(_ id: String) {
+        if coloured { hiddenColoured.formSymmetricDifference([id]) }
+        else { hiddenPlain.formSymmetricDifference([id]) }
+    }
+
+    private func sourcesButton(_ on: Bool) -> some View {
+        Button { wantsSources.toggle() } label: {
+            Text("Provenance").font(.m(13, .bold)).foregroundStyle(on ? pal.onAccent : pal.text2)
+                .padding(.horizontal, 14).frame(height: 32)
+                .background(on ? pal.accent : pal.control, in: Capsule())
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityValue(on ? "affiché" : "masqué")
+    }
+
+    /// The colours of the tablet: the battery keeps those of its card, green into it, coral out of it.
+    private func colour(_ id: EnergySources.ID) -> Color {
+        switch id {
+        case .sun: pal.accent
+        case .toBattery: pal.green
+        case .fromBattery: pal.coral
+        case .grid: pal.blue
+        }
+    }
+
+    private func sourcesLegend(_ bands: [EnergySources.Band]) -> some View {
+        let names: [EnergySources.ID: String] = [.sun: "Soleil direct", .fromBattery: "Pris dans la batterie", .grid: "Pris au réseau", .toBattery: "Mis en batterie"]
+        // what is used first, then what goes into the battery
+        let ordered = bands.filter { $0.id != .toBattery } + bands.filter { $0.id == .toBattery }
+        return LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: 6) {
+            ForEach(ordered, id: \.id) { band in
+                HStack(spacing: 6) {
+                    RoundedRectangle(cornerRadius: 4).fill(colour(band.id)).frame(width: 11, height: 11)
+                    Text("\(names[band.id] ?? "") \(Fmt.n(band.kwh)) kWh").lineLimit(1).minimumScaleFactor(0.8)
+                }
+            }
+        }
+        .font(.m(12, .bold)).foregroundStyle(pal.text2)
+    }
+
+    @ChartContentBuilder
+    private func sourceAreas(_ bands: [EnergySources.Band], _ measured: [DayCurve.Point], from d0: Date) -> some ChartContent {
+        ForEach(bands, id: \.id) { band in
+            ForEach(measured, id: \.slot) { p in
+                AreaMark(x: .value("h", d0.addingTimeInterval(p.at)), yStart: .value("kWh", band.low[p.slot] / p.hours),
+                         yEnd: .value("kWh", band.high[p.slot] / p.hours), series: .value("s", band.id.rawValue))
+                    .foregroundStyle(colour(band.id).opacity(0.4)).interpolationMethod(.catmullRom)
             }
         }
     }

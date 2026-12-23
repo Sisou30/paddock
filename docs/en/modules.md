@@ -220,7 +220,7 @@ to set.
 
 A sensor you do not have leaves its area out, so a home with panels and no battery sees sun and grid. It works for a
 physical battery and for a virtual one. While it is on, the consumer lines start turned off (a tap on their name in the
-legend shows them). Tablet and browser only.
+legend shows them). On the tablet, in a browser and in the iPhone app.
 
 ## Heating: rooms and the machine heating the house
 
