@@ -39,10 +39,14 @@
 .detail {
   font-size: 14px;
   font-weight: 600;
-  color: var(--pd-coral-text);
+  color: var(--pd-text-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.detailWarn {
+  color: var(--pd-coral-text);
 }
 
 .mode {
