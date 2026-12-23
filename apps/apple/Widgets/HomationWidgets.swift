@@ -7,47 +7,57 @@ struct HomationWidgets: WidgetBundle {
     var body: some Widget { ButtonsWidget(); CarWidget(); DoorbellWidget() }
 }
 
-/// Choix des 4 boutons (appui long sur le widget → Modifier le widget).
+/// Choix des 4 boutons (appui long sur le widget → Modifier le widget), parmi ce que `paddock.yaml` nomme.
 struct ButtonsConfig: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Boutons Paddock"
     static var description = IntentDescription("Quatre commandes de la maison sur l'écran d'accueil.")
-    @Parameter(title: "Bouton 1", default: .gate) var b1: HomeAction
-    @Parameter(title: "Bouton 2", default: .allOff) var b2: HomeAction
-    @Parameter(title: "Bouton 3", default: .coversClose) var b3: HomeAction
-    @Parameter(title: "Bouton 4", default: .cinema) var b4: HomeAction
-    var actions: [HomeAction] { [b1, b2, b3, b4] }
+    @Parameter(title: "Bouton 1") var slot1: WidgetChoice?
+    @Parameter(title: "Bouton 2") var slot2: WidgetChoice?
+    @Parameter(title: "Bouton 3") var slot3: WidgetChoice?
+    @Parameter(title: "Bouton 4") var slot4: WidgetChoice?
+    var chosen: [String?] { [slot1?.id, slot2?.id, slot3?.id, slot4?.id] }
+    /// What a place left alone shows, when the home has it.
+    static let preferred = ["gate:", "allOff", "coversClose", "cinema"]
 }
 
 struct ButtonsEntry: TimelineEntry {
     let date: Date
-    let actions: [HomeAction]
+    let items: [WidgetItem?]
     let states: [String: HAEntity]
     let error: String?
 }
 
 struct ButtonsProvider: AppIntentTimelineProvider {
-    func placeholder(in context: Context) -> ButtonsEntry {
-        ButtonsEntry(date: .now, actions: [.gate, .allOff, .coversClose, .cinema], states: [:], error: nil)
+    func placeholder(in context: Context) -> ButtonsEntry { sampleEntry() }
+    func snapshot(for c: ButtonsConfig, in context: Context) async -> ButtonsEntry {
+        await buttonsEntry(c.chosen, ButtonsConfig.preferred, live: !context.isPreview)
     }
-    func snapshot(for configuration: ButtonsConfig, in context: Context) async -> ButtonsEntry {
-        await MainActor.run { HomeConfig.restore() }
-        return context.isPreview ? placeholder(in: context) : await entry(configuration)
+    func timeline(for c: ButtonsConfig, in context: Context) async -> Timeline<ButtonsEntry> {
+        Timeline(entries: [await buttonsEntry(c.chosen, ButtonsConfig.preferred)], policy: .after(.now.addingTimeInterval(15 * 60)))
     }
-    func timeline(for configuration: ButtonsConfig, in context: Context) async -> Timeline<ButtonsEntry> {
-        await MainActor.run { HomeConfig.restore() }
-        return Timeline(entries: [await entry(configuration)], policy: .after(.now.addingTimeInterval(15 * 60)))
-    }
-    private func entry(_ c: ButtonsConfig) async -> ButtonsEntry { await buttonsEntry(c.actions) }
+}
+
+/// Before the home is read, and in the gallery of a phone that never signed in.
+func sampleEntry() -> ButtonsEntry {
+    let samples: [(String, String, WidgetItem.Kind)] = [("Portail", "door.garage.closed", .allOff), ("Tout éteindre", "power", .allOff),
+                                                         ("Fermer volets", "blinds.horizontal.closed", .coversClose), ("Cinéma", "film.fill", .cinema)]
+    return ButtonsEntry(date: .now, items: samples.enumerated().map { WidgetItem(id: "sample\($0.offset)", name: $0.element.0, symbol: $0.element.1, kind: $0.element.2) },
+                        states: [:], error: nil)
 }
 
 /// États des boutons lus dans Home Assistant (commun aux widgets à boutons).
-func buttonsEntry(_ actions: [HomeAction]) async -> ButtonsEntry {
-    let ids = actions.compactMap(\.stateEntity)
-    if Keychain.get("ha.token") == nil {
-        return ButtonsEntry(date: .now, actions: actions, states: [:], error: HARest.Err.notConfigured.errorDescription)
+func buttonsEntry(_ chosen: [String?], _ preferred: [String], live: Bool = true) async -> ButtonsEntry {
+    let items = await MainActor.run { HomeConfig.restore(); return WidgetItem.slots(chosen: chosen, preferred: preferred) }
+    // no home read yet: the sample buttons, which press nothing, and why
+    if items.allSatisfy({ $0 == nil }) {
+        return ButtonsEntry(date: .now, items: sampleEntry().items, states: [:], error: Keychain.get("ha.token") == nil ? HARest.Err.notConfigured.errorDescription : nil)
     }
-    let states = await HARest.states(ids)
-    return ButtonsEntry(date: .now, actions: actions, states: states, error: !ids.isEmpty && states.isEmpty ? "Hors de portée de la maison" : nil)
+    if Keychain.get("ha.token") == nil {
+        return ButtonsEntry(date: .now, items: items, states: [:], error: HARest.Err.notConfigured.errorDescription)
+    }
+    let ids = items.compactMap { $0?.stateEntity }
+    let states = live ? await HARest.states(ids) : [:]
+    return ButtonsEntry(date: .now, items: items, states: states, error: live && !ids.isEmpty && states.isEmpty ? "Hors de portée de la maison" : nil)
 }
 
 struct ButtonsWidget: Widget {
@@ -93,25 +103,29 @@ struct ButtonsView: View {
     }
 
     @ViewBuilder private func cell(_ i: Int) -> some View {
-        let a = entry.actions[i]
-        let e = a.stateEntity.flatMap { entry.states[$0] }
-        let on = a.isActive(e)
-        // what disarms the house asks for the iPhone to be unlocked (lock screen, StandBy, CarPlay)
-        if a.needsUnlock {
-            Button(intent: RunProtectedHomeAction(a)) { face(a, e, on) }.buttonStyle(.plain)
+        if i < entry.items.count, let a = entry.items[i] {
+            let e = a.stateEntity.flatMap { entry.states[$0] }
+            let on = a.isActive(e)
+            // what disarms the house asks for the iPhone to be unlocked (lock screen, StandBy, CarPlay)
+            if a.needsUnlock {
+                Button(intent: RunProtectedWidgetItem(a.id)) { face(a, e, on) }.buttonStyle(.plain)
+            } else {
+                Button(intent: RunWidgetItem(a.id)) { face(a, e, on) }.buttonStyle(.plain)
+            }
         } else {
-            Button(intent: RunHomeAction(a)) { face(a, e, on) }.buttonStyle(.plain)
+            // a home with fewer than four things to press
+            Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
-    private func face(_ a: HomeAction, _ e: HAEntity?, _ on: Bool) -> some View {
+    private func face(_ a: WidgetItem, _ e: HAEntity?, _ on: Bool) -> some View {
             VStack(alignment: family == .systemSmall ? .center : .leading, spacing: family == .systemSmall ? 3 : 6) {
                 Image(systemName: a.symbol)
                     .font(.system(size: family == .systemSmall ? 17 : 15, weight: .semibold))
                     .foregroundStyle(on ? pal.onAccent : pal.text)
                     .frame(width: family == .systemSmall ? nil : 30, height: family == .systemSmall ? nil : 30)
                     .background { if family != .systemSmall { Circle().fill(on ? pal.onAccent.opacity(0.12) : pal.control) } }
-                Text(a.label).font(.m(family == .systemSmall ? 10 : 12, .bold)).foregroundStyle(on ? pal.onAccent : pal.text)
+                Text(a.name).font(.m(family == .systemSmall ? 10 : 12, .bold)).foregroundStyle(on ? pal.onAccent : pal.text)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 if family != .systemSmall {
                     Text(a.status(e)).font(.m(10, .semibold)).foregroundStyle(on ? pal.onAccent.opacity(0.7) : pal.text3).lineLimit(1)
@@ -129,24 +143,21 @@ struct ButtonsView: View {
 struct CarConfig: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Voiture Paddock"
     static var description = IntentDescription("Portail, volets et surveillance, pensés pour la voiture.")
-    @Parameter(title: "Bouton 1", default: .gate) var b1: HomeAction
-    @Parameter(title: "Bouton 2", default: .coversClose) var b2: HomeAction
-    @Parameter(title: "Bouton 3", default: .officeClose) var b3: HomeAction
-    @Parameter(title: "Bouton 4", default: .surveillance) var b4: HomeAction
-    var actions: [HomeAction] { [b1, b2, b3, b4] }
+    @Parameter(title: "Bouton 1") var slot1: WidgetChoice?
+    @Parameter(title: "Bouton 2") var slot2: WidgetChoice?
+    @Parameter(title: "Bouton 3") var slot3: WidgetChoice?
+    @Parameter(title: "Bouton 4") var slot4: WidgetChoice?
+    var chosen: [String?] { [slot1?.id, slot2?.id, slot3?.id, slot4?.id] }
+    static let preferred = ["gate:", "coversClose", "coversOpen", "surveillance"]
 }
 
 struct CarProvider: AppIntentTimelineProvider {
-    func placeholder(in context: Context) -> ButtonsEntry {
-        ButtonsEntry(date: .now, actions: [.gate, .coversClose, .officeClose, .surveillance], states: [:], error: nil)
-    }
+    func placeholder(in context: Context) -> ButtonsEntry { sampleEntry() }
     func snapshot(for c: CarConfig, in context: Context) async -> ButtonsEntry {
-        await MainActor.run { HomeConfig.restore() }
-        return context.isPreview ? placeholder(in: context) : await buttonsEntry(c.actions)
+        await buttonsEntry(c.chosen, CarConfig.preferred, live: !context.isPreview)
     }
     func timeline(for c: CarConfig, in context: Context) async -> Timeline<ButtonsEntry> {
-        await MainActor.run { HomeConfig.restore() }
-        return Timeline(entries: [await buttonsEntry(c.actions)], policy: .after(.now.addingTimeInterval(15 * 60)))
+        Timeline(entries: [await buttonsEntry(c.chosen, CarConfig.preferred)], policy: .after(.now.addingTimeInterval(15 * 60)))
     }
 }
 

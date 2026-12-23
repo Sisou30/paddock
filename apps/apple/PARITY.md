@@ -31,7 +31,7 @@ a field it does not show must not be lost.
 ## Known gaps
 
 - Languages: the iPhone app is in French only (the tablet follows `locale`).
-- Widgets and Siri actions: a fixed list, not built from `paddock.yaml` yet.
+- Button widgets: built from `paddock.yaml` ("Edit widget"). Siri and Shortcuts actions: still a fixed list.
 - The alarm's full-screen alert with the keypad is only shown while the app is open; closed, the phone gets a
   notification through the relay (docs/en/notifications.md).
 - Mini player on Home.

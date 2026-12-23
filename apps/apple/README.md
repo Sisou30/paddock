@@ -5,8 +5,8 @@ shows in CarPlay, and a notification extension), an Apple TV app and a Mac app.
 
 **State: work in progress.** These apps were written for one home and are being opened up. They now read the home
 from `paddock.yaml`, served by the Paddock integration, like the tablet: lights, shutters, outdoor devices, cameras,
-energy, robots. A screen or tab whose block is missing is not shown. Not done yet: widgets set from the settings,
-and translations (texts are still French in the code).
+energy, robots. A screen or tab whose block is missing is not shown. Not done yet: Siri and Shortcuts
+actions set from the settings, and translations (texts are still French in the code).
 
 App identifier: `how.pad.paddock` (widgets `.widgets`, notifications `.notifications`, Apple TV `.tv`, Mac `.mac`;
 shared keychain group `<team>.how.pad.paddock.shared`).
