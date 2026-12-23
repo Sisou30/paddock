@@ -120,14 +120,16 @@ struct Pill: View {
     let icon: String
     let title: String
     var accent = false
+    /// la couleur chaude, pour ce qui défait un réglage forcé
+    var warm = false
     let action: () -> Void
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: icon)
                 .font(.m(m.body, .bold))
-                .foregroundStyle(accent ? pal.onAccent : pal.text)
+                .foregroundStyle(accent || warm ? pal.onAccent : pal.text)
                 .padding(.horizontal, m.gap * 0.8).padding(.vertical, m.gap * 0.4)
-                .background(accent ? pal.accent : pal.control, in: Capsule())
+                .background(warm ? pal.coral : accent ? pal.accent : pal.control, in: Capsule())
         }
         .deskButton()
     }

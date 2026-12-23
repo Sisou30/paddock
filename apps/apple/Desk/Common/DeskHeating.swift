@@ -221,20 +221,44 @@ private struct ZoneCard: View {
                 NumberStep(title: t.name, entity: cooling ? t.cooling ?? t.entity : t.entity, highlighted: t.entity == inUse?.entity)
             }
             if let o = cfg.override, store.isOn(o.entity) {
-                if let d = o.duration {
-                    let n = NumberSetting(store.e(d))
-                    StepRow(title: "Durée de dérogation", value: n.value.map { "\(Int($0)) h" } ?? "—") { direction in
-                        guard let v = n.stepped(direction) else { return }
-                        store.optimistic(d, state: String(v))
-                        DeskSender.shared.send(d) { store.call(HeatingRules.numberDomain(d), "set_value", ["entity_id": d, "value": v]) }
+                // comme sur la tablette : durée, temps restant et retour sur une ligne quand elle tient
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: m.gap * 0.7) { overrideDuration(o); overrideLeft(o); Spacer(minLength: 0); overrideBack(o) }
+                    VStack(alignment: .leading, spacing: m.gap * 0.5) {
+                        overrideDuration(o)
+                        HStack { overrideLeft(o); Spacer(minLength: 0); overrideBack(o) }
                     }
-                }
-                Pill(icon: "arrow.uturn.backward", title: "Revenir au programme") {
-                    store.optimistic(o.entity, state: "off")
-                    store.call("homeassistant", "turn_off", ["entity_id": o.entity])
                 }
             }
         }
+    }
+
+    @ViewBuilder private func overrideDuration(_ o: PaddockConfig.Heating.Override) -> some View {
+        if let d = o.duration {
+            let n = NumberSetting(store.e(d))
+            StepRow(title: "Durée de dérogation", value: n.value.map { "\(Int($0)) h" } ?? "—") { direction in
+                guard let v = n.stepped(direction) else { return }
+                store.optimistic(d, state: String(v))
+                DeskSender.shared.send(d) { store.call(HeatingRules.numberDomain(d), "set_value", ["entity_id": d, "value": v]) }
+            }
+            .padding(.leading, m.gap * 0.8).padding(m.gap * 0.3)
+            .background(pal.control.opacity(0.5), in: Capsule())
+            .fixedSize(horizontal: true, vertical: false)
+        }
+    }
+
+    @ViewBuilder private func overrideLeft(_ o: PaddockConfig.Heating.Override) -> some View {
+        if let left = o.remaining.flatMap(store.e), left.available {
+            Text("\(HeatingRules.reading(left)) restant").font(.m(m.body, .bold)).foregroundStyle(pal.text3).fixedSize()
+        }
+    }
+
+    private func overrideBack(_ o: PaddockConfig.Heating.Override) -> some View {
+        Pill(icon: "arrow.uturn.backward", title: "Revenir au programme", warm: true) {
+            store.optimistic(o.entity, state: "off")
+            store.call("homeassistant", "turn_off", ["entity_id": o.entity])
+        }
+        .fixedSize()
     }
 
     private func step(_ target: Double, _ direction: Double) {

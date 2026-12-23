@@ -353,16 +353,25 @@ private struct ZonePanel: View {
                     ForEach(temps.items, id: \.entity) { NumberRow(title: $0.name, entity: $0.entity, inUse: $0.inUse) }
                 }
                 if let o = cfg.override, forced {
-                    let left = o.remaining.flatMap(store.e)
-                    Text("Dérogation" + (left.map { $0.available ? " · \(HeatingRules.reading($0)) restant" : "" } ?? "")).font(.m(13, .bold)).foregroundStyle(pal.text3)
-                    if let d = o.duration { NumberRow(title: "Durée", entity: d, inUse: false, unit: "h") }
-                    Button {
-                        store.optimistic(o.entity, state: "off")
-                        store.call("homeassistant", "turn_off", ["entity_id": o.entity])
-                    } label: {
-                        HStack(spacing: 6) { Image(systemName: "arrow.uturn.backward").font(.system(size: 12, weight: .bold)); Text("Revenir au programme").font(.m(14, .bold)) }
-                            .foregroundStyle(pal.text).padding(.horizontal, 16).frame(height: 40).background(pal.control, in: Capsule())
-                    }.buttonStyle(PressStyle())
+                    // comme sur la tablette : la durée en pastille, puis le temps restant et le retour en couleur chaude
+                    if let d = o.duration {
+                        NumberRow(title: "Durée de dérogation", entity: d, inUse: false, unit: "h")
+                    } else {
+                        Text("Dérogation").font(.m(13, .bold)).foregroundStyle(pal.text3)
+                    }
+                    HStack(spacing: 10) {
+                        if let left = o.remaining.flatMap(store.e), left.available {
+                            Text("\(HeatingRules.reading(left)) restant").font(.m(14, .bold)).foregroundStyle(pal.text3)
+                        }
+                        Spacer(minLength: 0)
+                        Button {
+                            store.optimistic(o.entity, state: "off")
+                            store.call("homeassistant", "turn_off", ["entity_id": o.entity])
+                        } label: {
+                            HStack(spacing: 6) { Image(systemName: "arrow.uturn.backward").font(.system(size: 13, weight: .bold)); Text("Revenir au programme").font(.m(15, .bold)) }
+                                .foregroundStyle(pal.onAccent).padding(.horizontal, 18).frame(height: 48).background(pal.coral, in: Capsule())
+                        }.buttonStyle(PressStyle())
+                    }
                 }
             }
             .padding(20)
