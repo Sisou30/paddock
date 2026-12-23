@@ -38,10 +38,24 @@ function zoneStatus(cfg: HeatingZoneConfig, zone: HeatingZone): string {
   return t('climate.reached')
 }
 
+/** The temperature settings of a room (cooling ones while the house cools) and the one in use now. */
+function useTemperatureInUse(cfg: HeatingZoneConfig, zone: HeatingZone) {
+  const house = config.heating?.machine
+  const houseMode = useHass((s) => (house ? s.entities[house.mode] : undefined))
+  const cooling = zone.mode === 'cool' || (!!house && toMachine(house, houseMode).cooling)
+  const list = cfg.temperatures ?? []
+  const profileId = cooling && cfg.coolingProfile ? cfg.coolingProfile : cfg.profile
+  const profile = useHass((s) => (profileId ? s.entities[profileId]?.state : undefined))
+  const inUse = profile === undefined ? undefined : list.find((x) => x.when === profile)
+  return { list, ids: list.map((x) => activeTemperature(x, cooling)), inUse }
+}
+
 /** One room: Heating page, and Home page when there is no thermostat tile. */
 export function HeatingZoneWidget({ cfg, zone, compact = false, large = false }: { cfg: HeatingZoneConfig; zone: HeatingZone; compact?: boolean; large?: boolean }) {
+  const { inUse } = useTemperatureInUse(cfg, zone)
   return (
     <HeatingZoneTile
+      targetProfile={zone.off ? undefined : inUse?.name}
       name={cfg.name}
       icon={cfg.icon}
       current={zone.current === null ? '—' : decimal(zone.current)}
@@ -66,16 +80,9 @@ export function HeatingZoneWidget({ cfg, zone, compact = false, large = false }:
 /** The room's panel: setpoint, mode and fan speed (opened from its tile). */
 function ZonePanel({ cfg }: { cfg: HeatingZoneConfig }) {
   const [zone] = useHeatingZones([cfg])
-  const house = config.heating?.machine
-  const houseMode = useHass((s) => (house ? s.entities[house.mode] : undefined))
-  const cooling = zone.mode === 'cool' || (!!house && toMachine(house, houseMode).cooling)
-  const list = cfg.temperatures ?? []
-  const ids = list.map((x) => activeTemperature(x, cooling))
+  const { list, ids, inUse } = useTemperatureInUse(cfg, zone)
   const found = useHass(useShallow((s) => ids.map((id) => s.entities[id])))
   const holds = machine.useHeld()
-  const profileId = cooling && cfg.coolingProfile ? cfg.coolingProfile : cfg.profile
-  const profile = useHass((s) => (profileId ? s.entities[profileId]?.state : undefined))
-  const inUse = profile === undefined ? undefined : list.find((x) => x.when === profile)
   const forced = useHass((s) => (cfg.override ? s.entities[cfg.override.entity] : undefined))
   const left = useHass((s) => (cfg.override?.remaining ? s.entities[cfg.override.remaining] : undefined))
   const override = toOverride(forced, left)
