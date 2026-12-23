@@ -66,7 +66,7 @@ struct HouseVacuumCard: View {
         let busy = ["cleaning", "returning", "paused"].contains(s)
         let mode = store.e(HomeConfig.vacuumHouseMode)
         let offered = mode?.strings("options") ?? []
-        let err = store.e(HomeConfig.vacuumHouseError)?.state
+        let err = RobotRules.error(store.e(HomeConfig.vacuumHouseError)?.state)
         // en cours de nettoyage : le mode réel du robot ; sinon celui préparé pour le prochain passage
         let choice: VacuumMode.Choice? = busy ? VacuumMode.choice(of: mode?.state) : VacuumMode.fix(next ?? VacuumMode.preset, offered: offered)
         let zone = HomeConfig.vacuumZones.first { Set($0.rooms) == rooms }
@@ -79,7 +79,7 @@ struct HouseVacuumCard: View {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(HomeConfig.vacuumHouseName).font(.m(13, .medium)).foregroundStyle(pal.text2)
                             Text(s == "docked" && (battery(v) ?? 100) < 100 ? "En charge" : VacuumText.state(s)).font(.m(20, .bold)).foregroundStyle(s == "error" ? pal.coralText : pal.text)
-                            if let err, err != "no_error", err != "unknown", err != "unavailable" {
+                            if let err {
                                 Text(err.replacingOccurrences(of: "_", with: " ").capitalizedFirst).font(.m(12, .semibold)).foregroundStyle(pal.coralText)
                             }
                         }

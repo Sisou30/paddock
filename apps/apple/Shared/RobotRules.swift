@@ -2,6 +2,13 @@ import Foundation
 
 /// What a robot without a `modes` grid offers, as the tablet reads it (`cleaning.ts`).
 enum RobotRules {
+    /// The error code a robot reports, nil when none: the rule of `toRobot` in packages/core/src/domain/cleaning.ts.
+    /// The Roborock error sensor says "none" when all is well.
+    static func error(_ state: String?) -> String? {
+        guard let state, !["none", "no_error", "unknown", "unavailable", ""].contains(state) else { return nil }
+        return state
+    }
+
     /// The levels of suction: the robot's `fan_speed_list`. "off" is no suction at all, not a cleaning level.
     static func levels(_ fanSpeeds: [String]) -> [String] { fanSpeeds.filter { $0 != "off" } }
 
