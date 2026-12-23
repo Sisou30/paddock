@@ -296,6 +296,32 @@ La plupart des aspirateurs robots de Home Assistant fonctionnent avec seulement 
 Un choix fait pendant que le robot est au repos est préparé et envoyé quand vous appuyez sur démarrer ; pendant qu'il
 travaille, il est envoyé tout de suite. Si vous avez écrit une grille `modes`, elle sert comme avant et `kinds` est ignoré.
 
+## Widgets de l'iPhone
+
+L'app iPhone Paddock a deux widgets de quatre boutons : **Commandes maison** (écran d'accueil) et **Voiture** (aussi
+dans CarPlay). Il n'y a rien à ajouter à `paddock.yaml` : les boutons proposés viennent de ce qu'il nomme déjà.
+
+Pour les choisir, restez appuyé sur le widget, puis **Modifier le widget**, et choisissez chacun des quatre boutons :
+
+- portails et portes de garage ;
+- chaque lumière, et tout éteindre ;
+- chaque volet, et tout ouvrir ou tout fermer ;
+- la pompe de la piscine et les appareils extérieurs qui se commandent (une pompe seulement lue par un capteur ne se
+  commande pas) ;
+- cinéma, musique ;
+- surveillance, absent et maison.
+
+Un bouton non choisi prend un appareil que votre maison possède : il n'y a pas de bouton mort. Le même widget peut
+être posé plusieurs fois avec des boutons différents.
+
+- **Désactiver la surveillance** (bouton Surveillance et bouton Maison) demande de déverrouiller l'iPhone.
+- **Un bouton de portail ou de garage agit tout de suite**, même iPhone verrouillé, pour servir depuis la voiture. N'en
+  placez un sur un widget que si cela vous convient.
+- Les widgets lisent les derniers réglages reçus par l'app : après un changement de `paddock.yaml`, ouvrez l'app une fois.
+- Après la mise à jour depuis une version à liste de boutons figée, choisissez à nouveau les boutons de vos widgets.
+
+Un troisième widget, **Sonnette**, montre la dernière image de la sonnette quand il y en a une configurée.
+
 ## Films : plex-info et le script de lecture
 
 L'écran Films lit votre bibliothèque Plex à travers un petit service, pour que votre jeton Plex n'arrive jamais sur la tablette.

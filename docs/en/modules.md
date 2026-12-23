@@ -289,6 +289,32 @@ Most robot vacuums in Home Assistant work with only `entity` and `name`. What Pa
 A choice made while the robot rests is prepared and sent when you press start; while it works, it is sent at once.
 If you wrote a `modes` grid, it is used as before and `kinds` is ignored.
 
+## iPhone widgets
+
+The Paddock iPhone app has two widgets with four buttons each: **Commandes maison** (home screen) and **Voiture**
+(also in CarPlay). Their texts are in French, as the rest of the app. There is nothing to add to `paddock.yaml`: the
+buttons are offered from what it already names.
+
+To choose them, hold the widget, then **Edit Widget**, and pick each of the four buttons:
+
+- gates and garage doors;
+- each light, and turning them all off;
+- each shutter, and opening or closing them all;
+- the pool pump and the outdoor devices that can be switched (a pump only read by a sensor cannot);
+- cinema, music;
+- surveillance, away and home.
+
+A button left unchosen takes something your home has, so there is no dead button. You can add the same widget several
+times with different buttons.
+
+- **Turning surveillance off** (the surveillance button and the home button) asks to unlock the iPhone.
+- **A gate or garage button acts at once**, even with the iPhone locked, so that it works from the car. Put one on a
+  widget only if that suits you.
+- The widgets read the settings the app last received: after changing `paddock.yaml`, open the app once.
+- After updating from a version with a fixed list of buttons, choose the buttons of your widgets again.
+
+A third widget, **Sonnette**, shows the last picture of the doorbell when one is configured.
+
 ## Films: plex-info and the play script
 
 The Films screen reads your Plex library through a small service, so that your Plex token never reaches the tablet.

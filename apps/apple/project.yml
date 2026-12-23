@@ -247,6 +247,7 @@ targets:
       - path: Shared/EventMatch.swift
       - path: Shared/OpeningRules.swift
       - path: Shared/RobotRules.swift
+      - path: Shared/WidgetItem.swift
       - path: Shared/Symbols.swift
       - path: Shared/DayCurve.swift
       - path: Shared/Keychain.swift
