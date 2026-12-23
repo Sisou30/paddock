@@ -39,7 +39,7 @@ function zoneStatus(cfg: HeatingZoneConfig, zone: HeatingZone): string {
 }
 
 /** The temperature settings of a room (cooling ones while the house cools) and the one in use now. */
-function useTemperatureInUse(cfg: HeatingZoneConfig, zone: HeatingZone) {
+export function useTemperatureInUse(cfg: HeatingZoneConfig, zone: Pick<HeatingZone, 'mode'>) {
   const house = config.heating?.machine
   const houseMode = useHass((s) => (house ? s.entities[house.mode] : undefined))
   const cooling = zone.mode === 'cool' || (!!house && toMachine(house, houseMode).cooling)

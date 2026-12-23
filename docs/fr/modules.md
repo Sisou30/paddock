@@ -212,6 +212,15 @@ traduits. Une option nommée `off` ou `on` s'écrit entre guillemets.
 - Les applications iPhone et Mac affichent aussi la machine, les températures et la dérogation. L'Apple TV
   également, mais les dates d'absence s'y lisent seulement (sa télécommande n'a pas de sélecteur de date).
 
+**Sur la page d'accueil.** La tuile du thermostat (`home.climate`) propose les modes qu'a le thermostat. Quand son
+entité est aussi celle d'une zone de `heating.zones`, elle ajoute, sans autre réglage :
+
+- la température en cours à côté de la consigne (`temperatures`, `profile`) ;
+- une ligne avec le temps restant et le retour au programme pendant une dérogation (`override`).
+
+Avec une `machine`, cette même ligne signale l'absence de la maison (`absence` ; elle prend la place de la
+dérogation et ouvre la fenêtre de la machine), et une panne (`error`) rejoint les alertes en haut de la page.
+
 ## Robots sans grille de modes
 
 La plupart des aspirateurs robots de Home Assistant fonctionnent avec seulement `entity` et `name`. Ce que Paddock montre vient du robot lui-même :

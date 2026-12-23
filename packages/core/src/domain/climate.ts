@@ -21,6 +21,20 @@ export interface Thermostat {
 /** Presets shown, in this order, when the thermostat supports them. */
 export const PRESET_ORDER = ['away', 'eco', 'comfort', 'boost'] as const
 export const HVAC_MODES = ['heat', 'off', 'auto'] as const
+/** Modes a thermostat tile can show, in this order; fan and dry modes are not heating. */
+const SHOWN_MODES = ['heat', 'cool', 'heat_cool', 'off', 'auto'] as const
+export type ShownMode = (typeof SHOWN_MODES)[number]
+/** The buttons of the tile: the modes the thermostat has, or the usual ones while it has not said. */
+export function thermostatModes(t: Thermostat): ShownMode[] {
+  const own = SHOWN_MODES.filter((m) => t.modes.includes(m))
+  return own.length ? own : [...HVAC_MODES]
+}
+
+export function isCooling(t: Thermostat): boolean {
+  if (t.mode === 'off') return false
+  if (t.action) return t.action === 'cooling'
+  return t.mode === 'cool' && t.current !== null && t.current > t.target + 0.05
+}
 /** Range of the temperature ruler. */
 export const RULER = { min: 16, max: 26, step: 0.5 }
 
@@ -49,6 +63,7 @@ export function toThermostat(entity: HassEntity | undefined, sensor?: HassEntity
 export function isHeating(t: Thermostat): boolean {
   if (t.mode === 'off') return false
   if (t.action) return t.action === 'heating'
+  if (t.mode === 'cool') return false
   return t.current !== null && t.current < t.target - 0.05
 }
 

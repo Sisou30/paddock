@@ -28,6 +28,10 @@ export interface ThermostatCardProps {
   /** Preset-only thermostat: label of the current preset instead of a temperature. */
   presetLabel?: string
   setpointCaption: string
+  /** The temperature in use (Comfort, Eco…), named beside the caption. */
+  setpointProfile?: string
+  /** One line about what departs from the schedule (absence, forced setpoint). */
+  notice?: { icon: string; text: string; action?: { label: string; onPress: () => void }; onOpen?: () => void }
   onStep: (direction: 1 | -1) => void
   /** Temperature ruler (thermostats with a target temperature). */
   ruler?: { from: number; to: number; min: number; max: number; onChange: (value: number) => void }
@@ -90,13 +94,18 @@ export function ThermostatCard(p: ThermostatCardProps) {
             >
               {p.presetLabel ?? `${p.format(target.value)}°`}
             </span>
-            <span className={styles.setCaption}>{p.setpointCaption}</span>
+            <span className={styles.setCaption}>
+              {p.setpointCaption}
+              {p.setpointProfile && <b className={styles.profile}> · {p.setpointProfile}</b>}
+            </span>
           </div>
           <button className={styles.round} onClick={() => p.onStep(1)} aria-label="+">
             <Icon name="add" size={28} />
           </button>
         </div>
       </div>
+
+      {p.notice && <Notice {...p.notice} />}
 
       {p.ruler && <Ruler {...p.ruler} target={target.value} current={p.current ?? target.value} off={p.off} format={p.format} />}
 
@@ -114,6 +123,33 @@ export function ThermostatCard(p: ThermostatCardProps) {
             </button>
           ))}
         </div>
+      )}
+    </div>
+  )
+}
+
+function Notice({ icon, text, action, onOpen }: NonNullable<ThermostatCardProps['notice']>) {
+  const content = (
+    <>
+      <Icon name={icon} size={20} />
+      <span className={styles.noticeText}>{text}</span>
+    </>
+  )
+  if (onOpen)
+    return (
+      <button className={`${styles.notice} ${styles.noticeOpen}`} onClick={onOpen}>
+        {content}
+        <Icon name="chevron_right" size={24} />
+      </button>
+    )
+  return (
+    <div className={styles.notice}>
+      {content}
+      {action && (
+        <button className={styles.noticeAction} onClick={action.onPress}>
+          <Icon name="undo" size={20} />
+          {action.label}
+        </button>
       )}
     </div>
   )

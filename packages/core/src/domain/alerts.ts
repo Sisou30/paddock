@@ -5,6 +5,7 @@ import { numericState, type HassEntities } from '../ha/types'
 export type Alert =
   | { kind: 'gate-open'; name: string; minutes: number }
   | { kind: 'offline'; name: string }
+  | { kind: 'fault'; name: string; code: string }
   | { kind: 'battery'; name: string; percent: number }
   | { kind: 'vigilance'; level: string; risks: string[] }
   | { kind: 'rain'; minutes: number; text: string }
@@ -24,10 +25,12 @@ export interface AlertInputs {
   ringing?: boolean
   /** Rate-of-day colours that ask for an alert (see `rateAlerts`) */
   rate?: { day: 'today' | 'tomorrow'; colour: RateColourConfig }[]
+  /** What heats the house reports a fault. */
+  fault?: { name: string; code: string } | null
 }
 
 /** Everything worth a glance, most urgent first. */
-export function buildAlerts({ entities, config, offline, gates, ringing, rate }: AlertInputs): Alert[] {
+export function buildAlerts({ entities, config, offline, gates, ringing, rate, fault }: AlertInputs): Alert[] {
   const urgent: Alert[] = ringing ? [{ kind: 'doorbell' }] : []
   const rest: Alert[] = []
 
@@ -40,6 +43,8 @@ export function buildAlerts({ entities, config, offline, gates, ringing, rate }:
       .map(([k]) => k.replace(/-/g, ' ').toLowerCase())
     urgent.push({ kind: 'vigilance', level: vig.state.toLowerCase(), risks })
   }
+
+  if (fault) urgent.push({ kind: 'fault', ...fault })
 
   for (const r of rate ?? []) urgent.push({ kind: 'rate', day: r.day, name: r.colour.name, tone: r.colour.tone })
 

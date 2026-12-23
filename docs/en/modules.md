@@ -208,6 +208,15 @@ An option called `off` or `on` must be written between quotes.
 - The iPhone and Mac apps show the machine, the temperatures and the override too. So does the Apple TV, where
   absence dates can only be read (its remote has no date picker).
 
+**On the Home page.** The thermostat tile (`home.climate`) offers the modes the thermostat has. When its entity
+is also one of `heating.zones`, it adds, without any other setting:
+
+- the temperature in use beside the setpoint (`temperatures`, `profile`);
+- a line with the time left and the way back to the schedule while a setpoint is forced (`override`).
+
+With a `machine`, the same line says the house is away (`absence`; it takes the place of the override and opens
+the machine's window), and a fault (`error`) joins the alerts at the top of the page.
+
 ## Robots without a mode grid
 
 Most robot vacuums in Home Assistant work with only `entity` and `name`. What Paddock shows comes from the robot itself:

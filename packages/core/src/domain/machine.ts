@@ -129,3 +129,6 @@ export function heatingLayout(rooms: number, machine: boolean, column: boolean):
   const three = machine && cards === 3 && !column
   return { three, large: cards <= 2 || three }
 }
+
+/** The one line the Home page adds under the thermostat: the absence of the house covers a forced setpoint. */
+export const homeNotice = (absent: boolean, forced: boolean): 'absence' | 'override' | null => (absent ? 'absence' : forced ? 'override' : null)
