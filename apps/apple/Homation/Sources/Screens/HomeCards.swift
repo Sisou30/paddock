@@ -5,8 +5,9 @@ struct ThermostatCard: View {
     @Environment(\.pal) private var pal
     @State private var pendingTarget: Double?
     @State private var commit: Task<Void, Never>?
+    @State private var machinePanel = false
 
-    private let modeLabels: [(String, String, String)] = [("heat", "Chauffe", "flame.fill"), ("off", "Arrêt", "power"), ("auto", "Auto", "clock.fill")]
+    private let modeLabels: [(String, String, String)] = [("heat", "Chauffe", "flame.fill"), ("cool", "Froid", "snowflake"), ("heat_cool", "Chaud/Froid", "thermometer.medium"), ("off", "Arrêt", "power"), ("auto", "Auto", "clock.fill")]
     private let presetLabels: [(String, String)] = [("away", "Hors-gel"), ("eco", "Éco"), ("comfort", "Confort"), ("boost", "Boost")]
 
     var body: some View {
@@ -16,22 +17,27 @@ struct ThermostatCard: View {
             // radiateurs sans sonde (Heatzy) : on affiche la température du bureau
             let current = c.double("current_temperature") ?? store.num(HomeConfig.tempBureau)
             let heating = c.string("hvac_action") == "heating"
+            let cooling = c.string("hvac_action") == "cooling"
+            // ce que le chauffage de paddock.yaml sait de ce thermostat
+            let zone = HomeConfig.heating?.zones.first { $0.entity == HomeConfig.climate }
+            let inUse = zone.flatMap { temperaturesInUse($0, mode: c.state, store: store).inUse }
+            let shown = HeatingRules.thermostatModes(modes)
             let usesTemp = c.double("temperature") != nil || ((c.int("supported_features") ?? 0) & 1) == 1
             Card(bg: heating ? pal.heat : nil, padding: 16) {
                 VStack(spacing: 14) {
                     HStack {
-                        Text(c.name).font(.m(16, .bold)).foregroundStyle(pal.text)
+                        Text(HomeConfig.climateName.isEmpty ? c.name : HomeConfig.climateName).font(.m(16, .bold)).foregroundStyle(pal.text)
                         Spacer()
                         HStack(spacing: 5) {
-                            Image(systemName: heating ? "flame.fill" : c.state == "off" ? "power" : "pause.circle")
+                            Image(systemName: heating ? "flame.fill" : cooling ? "snowflake" : c.state == "off" ? "power" : "pause.circle")
                                 .symbolEffect(.pulse, options: .repeating, isActive: heating)
-                            Text(heating ? "Chauffe en cours" : c.state == "off" ? "Arrêté" : "Au repos")
+                            Text(heating ? "Chauffe en cours" : cooling ? "Refroidit" : c.state == "off" ? "Arrêté" : "Au repos")
                         }
                         .font(.m(13, .semibold)).foregroundStyle(heating ? pal.coralText : pal.text2)
                     }
                     // modes
                     HStack(spacing: 4) {
-                        ForEach(modeLabels.filter { modes.isEmpty || modes.contains($0.0) }, id: \.0) { m in
+                        ForEach(modeLabels.filter { shown.contains($0.0) }, id: \.0) { m in
                             let a = c.state == m.0
                             Button { store.climate(hvac: m.0) } label: {
                                 HStack(spacing: 6) { Image(systemName: m.2).font(.system(size: 12, weight: .bold)); Text(m.1).font(.m(15, .bold)) }
@@ -50,18 +56,24 @@ struct ThermostatCard: View {
                             HStack(spacing: 10) {
                                 SquareButton(symbol: "minus", size: 46, bg: pal.control) { bump(-0.5, from: target) }.clipShape(Circle())
                                 VStack(spacing: 0) {
-                                    Text(target.map { Fmt.n($0) + "°" } ?? "—").font(.m(22, .bold)).foregroundStyle(pal.text).tnum()
+                                    Text(target.map { Fmt.n($0) + "°" } ?? "—").font(.m(22, .bold)).foregroundStyle(pal.text).tnum().lineLimit(1).fixedSize()
                                     Text("consigne").font(.m(12, .medium)).foregroundStyle(pal.text3)
+                                    // la température en cours, sur sa ligne : la tuile n'est pas assez large pour les deux
+                                    if c.state != "off", let inUse {
+                                        Text(inUse).font(.m(12, .bold)).foregroundStyle(pal.accentText).lineLimit(1)
+                                    }
                                 }
                                 SquareButton(symbol: "plus", size: 46, bg: pal.control) { bump(0.5, from: target) }.clipShape(Circle())
                             }
                         }
+                        notice(zone)
                         Ruler(current: current, target: target)
                     } else {
                         HStack(alignment: .center) {
                             BigNumber(value: current, size: 54)
                             Spacer()
                         }
+                        notice(zone)
                         let presets = c.strings("preset_modes")
                         HStack(spacing: 6) {
                             ForEach(presetLabels.filter { presets.contains($0.0) }, id: \.0) { p in
@@ -86,6 +98,51 @@ struct ThermostatCard: View {
                 if heating { RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(pal.heatLine, lineWidth: 2) }
             }
             .animation(.easeOut(duration: 0.4), value: heating)
+            .sheet(isPresented: $machinePanel) {
+                if let machine = HomeConfig.heating?.machine {
+                    MachineSheet(cfg: machine).environment(\.pal, pal).environment(store)
+                }
+            }
+        }
+    }
+
+    /// L'absence de la maison, sinon la dérogation de la pièce ; rien le reste du temps.
+    @ViewBuilder private func notice(_ zone: PaddockConfig.Heating.Zone?) -> some View {
+        let house = HomeConfig.heating?.machine.map { MachineReader(cfg: $0, store: store) }
+        let forced = zone?.override.map { store.e($0.entity)?.state == "on" } ?? false
+        switch HeatingRules.homeNotice(absent: house?.absent ?? false, forced: forced) {
+        case .absence:
+            Button { machinePanel = true } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "suitcase.fill")
+                    Text(house?.back.map { "Absence jusqu’au \($0.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "fr_FR"))))" } ?? "Absence")
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundStyle(pal.text3)
+                }
+                .font(.m(14, .bold)).foregroundStyle(pal.text)
+                .padding(.horizontal, 16).frame(height: 48).background(pal.seg, in: Capsule())
+            }.buttonStyle(PressStyle())
+        case .override:
+            if let o = zone?.override {
+                let left = o.remaining.flatMap(store.e)
+                let text = "Dérogation" + (left.map { $0.available ? " · \(HeatingRules.reading($0)) restant" : "" } ?? "")
+                let words = Text(text).font(.m(14, .bold)).foregroundStyle(pal.text).lineLimit(1).fixedSize()
+                let back = Button {
+                    store.optimistic(o.entity, state: "off")
+                    store.call("homeassistant", "turn_off", ["entity_id": o.entity])
+                } label: {
+                    HStack(spacing: 6) { Image(systemName: "arrow.uturn.backward"); Text("Revenir au programme") }
+                        .font(.m(14, .bold)).foregroundStyle(pal.onAccent).fixedSize()
+                        .padding(.horizontal, 16).frame(height: 40).background(pal.coral, in: Capsule())
+                }.buttonStyle(PressStyle())
+                // sur une ligne quand elle tient, sinon le bouton passe dessous
+                ViewThatFits(in: .horizontal) {
+                    HStack { words; Spacer(); back }.padding(.leading, 16).padding(4).background(pal.seg, in: Capsule())
+                    VStack(spacing: 8) { words; back }.frame(maxWidth: .infinity).padding(10).background(pal.seg, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                }
+            }
+        case nil:
+            EmptyView()
         }
     }
 

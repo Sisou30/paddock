@@ -81,6 +81,16 @@ enum HeatingRules {
         return ("datetime", "set_value", ["entity_id": entity, "datetime": HADate.iso(d)])
     }
 
+    /// Les boutons de la tuile d'accueil : les modes qu'a le thermostat (les usuels tant qu'il n'a rien dit).
+    static func thermostatModes(_ own: [String]) -> [String] {
+        let shown = ["heat", "cool", "heat_cool", "off", "auto"].filter(own.contains)
+        return shown.isEmpty ? ["heat", "off", "auto"] : shown
+    }
+
+    /// La seule ligne sous le thermostat de l'accueil : l'absence de la maison passe avant une dérogation.
+    enum HomeNotice: Equatable { case absence, override }
+    static func homeNotice(absent: Bool, forced: Bool) -> HomeNotice? { absent ? .absence : forced ? .override : nil }
+
     static func numberDomain(_ entity: String) -> String { entity.hasPrefix("input_number.") ? "input_number" : "number" }
 
     /// La ligne sous le grand chiffre de la machine : la panne d'abord, puis l'absence, sinon ce qu'est le chiffre et les relevés.

@@ -42,4 +42,12 @@ final class HeatingRulesTests: XCTestCase {
         XCTAssertEqual(HeatingRules.reading(e("sensor.k", "5", ["unit_of_measurement": "kWh"])), "5 kWh")
         XCTAssertEqual(HeatingRules.reading(e("sensor.t", "20", ["unit_of_measurement": "°C"])), "20,0 °C")
     }
+
+    func testTheHomeTileOffersTheThermostatModesAndOneNotice() {
+        XCTAssertEqual(HeatingRules.thermostatModes(["off", "cool", "fan_only"]), ["cool", "off"])
+        XCTAssertEqual(HeatingRules.thermostatModes([]), ["heat", "off", "auto"])
+        XCTAssertEqual(HeatingRules.homeNotice(absent: true, forced: true), .absence)
+        XCTAssertEqual(HeatingRules.homeNotice(absent: false, forced: true), .override)
+        XCTAssertNil(HeatingRules.homeNotice(absent: false, forced: false))
+    }
 }
