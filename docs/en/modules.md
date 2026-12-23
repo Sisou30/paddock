@@ -320,7 +320,9 @@ To choose them, hold the widget, then **Edit Widget**, and pick each of the four
 - each shutter, and opening or closing them all;
 - the pool pump and the outdoor devices that can be switched (a pump only read by a sensor cannot);
 - cinema, music;
-- surveillance, away and home.
+- surveillance, away and home;
+- the Paddock alarm, **shown only**: disarmed, armed, going off. A press opens the app, where it is armed and disarmed.
+  It needs the Paddock integration 0.19.0 or later, and an alarm with at least one sensor.
 
 A button left unchosen takes something your home has, so there is no dead button. You can add the same widget several
 times with different buttons.

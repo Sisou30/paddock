@@ -75,6 +75,15 @@ async def test_it_starts_disarmed_as_a_trial_and_never_shows_a_code(hass, hass_w
     assert "4321" not in str(view) and "hash" not in str(view)
 
 
+async def test_its_state_is_published_once_it_has_a_sensor(hass, hass_ws_client, home):
+    client = await hass_ws_client(hass)
+    assert hass.states.get("paddock.alarm") is None
+    assert (await ask(client, "save", settings={"sensors": [ROOM], "exit": 0}))["success"]
+    assert hass.states.get("paddock.alarm").state == "disarmed"
+    assert (await ask(client, "arm"))["success"]
+    assert hass.states.get("paddock.alarm").state == "armed"
+
+
 async def test_only_sensors_of_paddock_yaml_and_nothing_to_arm_without_one(hass, hass_ws_client, home):
     client = await hass_ws_client(hass)
     assert (await ask(client, "save", settings={"sensors": ["binary_sensor.neighbour_door"]}))["error"] == {"code": "invalid_alarm", "message": "sensor"}

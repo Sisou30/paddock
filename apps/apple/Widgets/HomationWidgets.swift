@@ -107,7 +107,10 @@ struct ButtonsView: View {
             let e = a.stateEntity.flatMap { entry.states[$0] }
             let on = a.isActive(e)
             // what disarms the house asks for the iPhone to be unlocked (lock screen, StandBy, CarPlay)
-            if a.needsUnlock {
+            if case .alarm = a.kind {
+                // no button: a press on it opens the app, where the alarm is armed and disarmed
+                face(a, e, on)
+            } else if a.needsUnlock {
                 Button(intent: RunProtectedWidgetItem(a.id)) { face(a, e, on) }.buttonStyle(.plain)
             } else {
                 Button(intent: RunWidgetItem(a.id)) { face(a, e, on) }.buttonStyle(.plain)
@@ -125,7 +128,8 @@ struct ButtonsView: View {
                     .foregroundStyle(on ? pal.onAccent : pal.text)
                     .frame(width: family == .systemSmall ? nil : 30, height: family == .systemSmall ? nil : 30)
                     .background { if family != .systemSmall { Circle().fill(on ? pal.onAccent.opacity(0.12) : pal.control) } }
-                Text(a.name).font(.m(family == .systemSmall ? 10 : 12, .bold)).foregroundStyle(on ? pal.onAccent : pal.text)
+                // the small widget has no second line: the alarm says its state instead of its name
+                Text(family == .systemSmall && a.id == "alarm" ? a.status(e) : a.name).font(.m(family == .systemSmall ? 10 : 12, .bold)).foregroundStyle(on ? pal.onAccent : pal.text)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 if family != .systemSmall {
                     Text(a.status(e)).font(.m(10, .semibold)).foregroundStyle(on ? pal.onAccent.opacity(0.7) : pal.text3).lineLimit(1)

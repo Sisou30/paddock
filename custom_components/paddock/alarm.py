@@ -51,6 +51,9 @@ STORAGE_VERSION = 1
 EVENT_ALARM = "paddock_alarm"
 
 
+# where the state is published for the iPhone widgets
+STATE_ENTITY = "paddock.alarm"
+
 class Alarm:
     """The alarm of the home."""
 
@@ -91,6 +94,7 @@ class Alarm:
         await self._listen()
         # what ran out while Home Assistant was stopped
         self._advance()
+        self._publish()
 
     @callback
     def async_stop(self) -> None:
@@ -378,8 +382,18 @@ class Alarm:
         }
 
     @callback
+    def _publish(self) -> None:
+        """Its state as a state of Home Assistant, for what reads states only (the iPhone widgets). Read, never obeyed:
+        writing it changes nothing. Without a sensor there is no alarm to speak of."""
+        if self.settings.get("sensors"):
+            self.hass.states.async_set(STATE_ENTITY, self.state["state"], {"friendly_name": "Paddock alarm"})
+        else:
+            self.hass.states.async_remove(STATE_ENTITY)
+
+    @callback
     def _changed(self) -> None:
         self._store.async_delay_save(self._saved, 1)
+        self._publish()
         view = self.view()
         for listener in list(self._listeners):
             listener(view)

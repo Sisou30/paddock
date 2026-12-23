@@ -9,6 +9,8 @@ struct WidgetItem: Identifiable {
         case cover(String)
         case device(HomeConfig.Device)
         case allOff, coversOpen, coversClose, cinema, music, surveillance, away, atHome
+        /// The Paddock alarm: shown, never commanded from a widget. A press opens the app.
+        case alarm
     }
 
     /// What a press sends to Home Assistant.
@@ -43,6 +45,7 @@ struct WidgetItem: Identifiable {
         case .cinema: HomeConfig.cinema
         case .music: HomeConfig.defaultSpeaker
         case .surveillance, .away, .atHome: HomeConfig.securityMain
+        case .alarm: "paddock.alarm"
         case .allOff, .coversOpen, .coversClose: nil
         }
     }
@@ -55,6 +58,7 @@ struct WidgetItem: Identifiable {
         case .music: return e.state == "playing"
         case .surveillance, .away: return e.state == "Away"
         case .atHome: return e.state == "Home"
+        case .alarm: return e.available && e.state != "disarmed"
         default: return e.state == "on"
         }
     }
@@ -70,6 +74,7 @@ struct WidgetItem: Identifiable {
         case .music: return e.state == "playing" ? (e.string("media_title") ?? "Lecture") : "En pause"
         case .surveillance: return isActive(e) ? "Activée" : "Désactivée"
         case .away, .atHome: return isActive(e) ? "Actif" : "—"
+        case .alarm: return ["disarmed": "Désarmée", "arming": "Activation…", "armed": "Armée", "pending": "Entrée…", "triggered": "Alerte !"][e.state] ?? "—"
         default: return e.isOn ? "Allumé" : "Éteint"
         }
     }
@@ -97,6 +102,7 @@ struct WidgetItem: Identifiable {
         case .surveillance: return security(e?.state == "Away" ? "Home" : "Away")
         case .away: return security("Away")
         case .atHome: return security("Home")
+        case .alarm: return []
         }
     }
 
@@ -129,6 +135,7 @@ struct WidgetItem: Identifiable {
             items.append(WidgetItem(id: "away", name: "Absent", symbol: "shield.fill", kind: .away))
             items.append(WidgetItem(id: "atHome", name: "Maison", symbol: "house.fill", kind: .atHome))
         }
+        items.append(WidgetItem(id: "alarm", name: "Alarme", symbol: "shield.lefthalf.filled", kind: .alarm))
         return items
     }
 

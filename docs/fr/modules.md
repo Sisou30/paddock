@@ -327,7 +327,9 @@ Pour les choisir, restez appuyé sur le widget, puis **Modifier le widget**, et 
 - la pompe de la piscine et les appareils extérieurs qui se commandent (une pompe seulement lue par un capteur ne se
   commande pas) ;
 - cinéma, musique ;
-- surveillance, absent et maison.
+- surveillance, absent et maison ;
+- l'alarme Paddock, **en affichage seul** : désarmée, armée, en alerte. Un appui ouvre l'app, où l'on arme et désarme.
+  Il faut l'intégration Paddock 0.19.0 ou plus, et une alarme avec au moins un capteur.
 
 Un bouton non choisi prend un appareil que votre maison possède : il n'y a pas de bouton mort. Le même widget peut
 être posé plusieurs fois avec des boutons différents.

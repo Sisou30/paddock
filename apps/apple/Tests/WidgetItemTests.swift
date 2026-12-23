@@ -30,6 +30,15 @@ final class WidgetItemTests: XCTestCase {
         XCTAssertEqual(cover.calls(state: HAEntity(id: entity, state: "closed")).first?.service, "open_cover")
     }
 
+    func testTheAlarmIsShownAndNeverCommanded() throws {
+        let alarm = try item("alarm")
+        XCTAssertEqual(alarm.stateEntity, "paddock.alarm")
+        for state in ["disarmed", "armed", "triggered"] { XCTAssertEqual(alarm.calls(state: HAEntity(id: "paddock.alarm", state: state)), []) }
+        XCTAssertFalse(alarm.isActive(HAEntity(id: "paddock.alarm", state: "disarmed")))
+        XCTAssertEqual(alarm.status(HAEntity(id: "paddock.alarm", state: "armed")), "Armée")
+        XCTAssertEqual(alarm.status(nil), "—")
+    }
+
     func testOnlyWhatDisarmsAsksForTheIPhoneToBeUnlocked() {
         XCTAssertEqual(WidgetItem.all.filter(\.needsUnlock).map(\.id), HomeConfig.securityAll.isEmpty ? [] : ["surveillance", "atHome"])
     }
