@@ -23,6 +23,17 @@ Bouton **Réglages** de la section. Ils ne se changent que quand l'alarme est d�
 | **Désarmement** | Seulement avec l'armement automatique : *Toute seule quand la première personne entre dans la zone*. Désactivé par défaut. Voir [Se désarmer toute seule](#se-désarmer-toute-seule). |
 | **Code de désarmement** | 4 à 8 chiffres. Sans code, un appui suffit pour désarmer. |
 
+## Resté ouvert
+
+L'alarme réagit à un **changement** : une porte ou une fenêtre déjà ouverte à l'armement ne la déclenche pas, et n'est
+pas signalée tant qu'elle reste ouverte. Pour que ce ne soit pas une surprise :
+
+- **Un appui sur Armer** nomme d'abord ce qui est ouvert, avec **Armer quand même** ou Annuler.
+- **L'armement automatique** n'est pas bloqué ; la notification nomme ce qui est resté ouvert.
+
+Cela concerne les capteurs **choisis pour l'alarme** dont la classe d'appareil est une porte, une fenêtre, une porte de
+garage ou une ouverture. La notification demande la version 0.18.0 de l'intégration.
+
 ## Prévenir les téléphones
 
 Dans les réglages, **Prévenir ces téléphones** liste les **iPhone de l'app Paddock** (dès qu'elle est connectée à la
@@ -31,7 +42,7 @@ maison et que les notifications sont autorisées) et les téléphones où l'**ap
 
 - à une **détection** (le capteur, et le temps avant l'alarme) ;
 - quand l'alarme se **déclenche** ;
-- quand elle s'**arme toute seule**, ou qu'elle n'a pas pu (quelqu'un n'est pas localisé) ;
+- quand elle s'**arme toute seule**, en nommant les [portes et fenêtres restées ouvertes](#resté-ouvert), ou qu'elle n'a pas pu (quelqu'un n'est pas localisé) ;
 - quand elle se **désarme toute seule** : « Alarme désarmée : Sam est rentré·e ».
 
 Les deux premières sont urgentes : sur iPhone, elles passent même en mode Concentration. Une nouvelle alerte

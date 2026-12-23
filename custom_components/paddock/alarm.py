@@ -25,6 +25,7 @@ from homeassistant.util import dt as dt_util
 from .alarm_model import (
     DEFAULTS,
     advance,
+    left_open,
     may_arm,
     whereabouts,
     arm,
@@ -127,16 +128,28 @@ class Alarm:
 
     # ---------- the phones ----------
 
-    def _notify(self, what: str, sensor: str | None = None, targets: list[str] | None = None) -> None:
+    @callback
+    def _notify_armed(self) -> None:
+        """It armed by itself: says so, and names the doors and windows left open."""
+        classes: dict[str, str] = {}
+        names: dict[str, str] = {}
+        for entity in self._sensor_state:
+            if (state := self.hass.states.get(entity)) is not None:
+                classes[entity] = str(state.attributes.get("device_class") or "")
+                names[entity] = str(state.attributes.get("friendly_name") or entity)
+        opened = [names[entity] for entity in left_open(self._sensor_state, classes) if entity in names]
+        self._notify("auto_open" if opened else "auto", text=", ".join(opened))
+
+    def _notify(self, what: str, sensor: str | None = None, targets: list[str] | None = None, text: str = "") -> None:
         """Tells the chosen phones, without waiting: a phone that does not answer never holds the alarm up."""
         chosen = targets if targets is not None else self.settings.get("notify", [])
         if not chosen:
             return
-        self.hass.async_create_task(self._send(what, sensor, chosen))
+        self.hass.async_create_task(self._send(what, sensor, chosen, text))
 
-    async def _send(self, what: str, sensor: str | None, targets: list[str]) -> None:
+    async def _send(self, what: str, sensor: str | None, targets: list[str], text: str = "") -> None:
         config = await self._config()
-        name = ""
+        name = text
         if sensor and (state := self.hass.states.get(sensor)) is not None:
             name = str(state.attributes.get("friendly_name") or sensor)
         seconds = int(self.settings["entry"]) if what == "pending" else 0
@@ -186,7 +199,7 @@ class Alarm:
         now = dt_util.utcnow()
         if auto:
             self.log = logged(self.log, "auto", now)
-            self._notify("auto")
+            self._notify_armed()
         self._armed_by_itself = auto
         self._enter(arm(self.settings, now))
 

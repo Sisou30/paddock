@@ -9,6 +9,7 @@ import {
   isAlarmCode,
   lockedFor,
   mayArm,
+  openForAlarm,
   secondsLeft,
   whereabouts,
   withAlarmNotifier,
@@ -21,7 +22,7 @@ import {
 import { config } from '../config'
 import { formatShortDate, formatTime, t } from '../i18n'
 import { useHass } from '../stores/hass.store'
-import { armAlarm, closeAlarmSettings, closeDisarm, disarmAlarm, dismissAlert, openAlarmSettings, openDisarm, saveAlarm, setAlarmCode, testAlarmNotify, useAlarm } from '../stores/alarm.store'
+import { armAlarm, askToArm, closeArmQuestion, closeAlarmSettings, closeDisarm, disarmAlarm, dismissAlert, openAlarmSettings, openDisarm, saveAlarm, setAlarmCode, testAlarmNotify, useAlarm } from '../stores/alarm.store'
 import { automationSensorList, sensorName } from './automationTexts'
 import { openNotices } from '../stores/notices.store'
 import styles from './AlarmWidgets.module.css'
@@ -77,7 +78,7 @@ function refusal(reason: string, alarm: Alarm | null, now: number): string {
 export function AlarmSection({ className, headerClass, titleClass, buttonClass }: { className: string; headerClass: string; titleClass: string; buttonClass: string }) {
   const alarm = useAlarm((s) => s.alarm)
   const status = useAlarm((s) => s.status)
-  const [problem, setProblem] = useState('')
+  const refused = useAlarm((s) => s.refused)
   const now = useNow(!!alarm?.state.until)
   if (status === 'loading') return null
   const sensors = automationSensorList()
@@ -94,10 +95,12 @@ export function AlarmSection({ className, headerClass, titleClass, buttonClass }
     const time = left === null ? '' : countdown(left)
     const chosen = settings.sensors.filter((entity) => sensors.some((s) => s.entity === entity)).length
     const disarm = () => (alarm.has_code ? openDisarm() : disarmAlarm())
-    const arm = async () => {
-      const refused = await armAlarm()
-      setProblem(refused ? refusal(refused, alarm, Date.now()) : '')
+    const arm = () => {
+      const open = openForAlarm(settings.sensors, useHass.getState().entities)
+      if (open.length) askToArm(open.map((entity) => sensorName(entity, sensors)))
+      else armAlarm()
     }
+    const problem = refused ? refusal(refused, alarm, Date.now()) : ''
     const idle = !sensors.length
       ? t('alarm.noSensorsInHome')
       : problem || [chosen ? t('alarm.detail.sensors', { n: chosen }) : t('alarm.detail.noSensors'), settings.silent ? t('alarm.detail.silent') : ''].filter(Boolean).join(' · ')
@@ -517,6 +520,7 @@ export function AlarmOverlays() {
   const editing = useAlarm((s) => s.editing)
   const disarming = useAlarm((s) => s.disarming)
   const dismissed = useAlarm((s) => s.dismissed)
+  const leftOpen = useAlarm((s) => s.leftOpen)
   if (!alarm) return null
   if (alarmAsksForCode(alarm.state) && dismissed !== alarm.state.since) return <AlarmAlert alarm={alarm} />
   if (disarming && alarm.state.state !== 'disarmed') {
@@ -527,6 +531,25 @@ export function AlarmOverlays() {
           <CloseButton label={t('common.close')} onPress={closeDisarm} />
         </header>
         <DisarmKeypad alarm={alarm} />
+      </Sheet>
+    )
+  }
+  if (leftOpen.length && alarm.state.state === 'disarmed') {
+    return (
+      <Sheet onClose={closeArmQuestion} light className={styles.pad}>
+        <header className={styles.header}>
+          <h2>{t('alarm.open.title')}</h2>
+          <CloseButton label={t('common.close')} onPress={closeArmQuestion} />
+        </header>
+        <p className={styles.openNames}>{leftOpen.join(', ')}</p>
+        <p className={styles.hint}>{t('alarm.open.hint')}</p>
+        <button className={styles.bigButton} onClick={() => armAlarm()}>
+          <Icon name="shield_lock" size={26} />
+          {t('alarm.open.arm')}
+        </button>
+        <button className={styles.link} onClick={closeArmQuestion}>
+          {t('alarm.cancel')}
+        </button>
       </Sheet>
     )
   }

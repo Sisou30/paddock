@@ -160,3 +160,14 @@ export function mayArm(places: Whereabouts[], ignoreUntracked: boolean): 'inside
   if (!places.includes('outside')) return 'nobody'
   return null
 }
+
+/** The device classes of a contact on something that opens (`OPENING_CLASSES` in alarm_model.py). */
+const OPENING_CLASSES = ['door', 'window', 'garage_door', 'opening']
+
+/**
+ * Among the sensors of the alarm, the doors and windows open now. The alarm only reacts to a change, so one left
+ * open would not set it off: whoever arms it is told first.
+ */
+export function openForAlarm(sensors: string[], entities: HassEntities): string[] {
+  return sensors.filter((id) => entities[id]?.state === 'on' && OPENING_CLASSES.includes(String(entities[id]?.attributes.device_class)))
+}

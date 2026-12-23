@@ -14,6 +14,8 @@ struct AlarmSection: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
     @State private var problem = ""
+    @State private var askOpen = false
+    @State private var openNames: [String] = []
 
     var body: some View {
         if store.alarmStatus != .loading {
@@ -33,6 +35,12 @@ struct AlarmSection: View {
                 }
                 if let alarm = store.alarm {
                     TimelineView(.periodic(from: .now, by: 0.5)) { ctx in card(alarm, now: ctx.date) }
+                        .alert("Resté ouvert", isPresented: $askOpen) {
+                            Button("Armer quand même") { armNow(alarm) }
+                            Button("Annuler", role: .cancel) {}
+                        } message: {
+                            Text("\(openNames.joined(separator: ", ")). Ce qui est déjà ouvert ne déclenchera pas l'alarme.")
+                        }
                 } else {
                     cardView(tone: .off, symbol: "shield", status: "Indisponible",
                              detail: "L'alarme demande l'intégration Paddock 0.9.0 : mets-la à jour puis redémarre Home Assistant.", action: nil)
@@ -85,7 +93,19 @@ struct AlarmSection: View {
         return (alarm.status == .arming ? "Annuler" : "Désarmer", { disarm(alarm) })
     }
 
+    /// Doors and windows of the alarm open now: already open, they will not set it off.
+    private func leftOpen(_ alarm: PaddockAlarm) -> [String] {
+        alarm.settings.sensors.filter { id in
+            store.e(id)?.state == "on" && ["door", "window", "garage_door", "opening"].contains(store.e(id)?.string("device_class") ?? "")
+        }
+    }
+
     private func arm(_ alarm: PaddockAlarm) {
+        let open = leftOpen(alarm)
+        if open.isEmpty { armNow(alarm) } else { openNames = open.map(AutoSensor.name); askOpen = true }
+    }
+
+    private func armNow(_ alarm: PaddockAlarm) {
         Task {
             let refused = await store.armAlarm()
             problem = refused.map { alarm.refusal($0) } ?? ""

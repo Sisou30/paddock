@@ -14,10 +14,14 @@ interface AlarmStore {
   disarming: boolean
   /** `since` of the alert the person closed: that window stays closed until the alarm changes state */
   dismissed: string | null
+  /** Names of what was open when Arm was pressed: the window that asks whether to arm anyway */
+  leftOpen: string[]
+  /** Why Home Assistant last refused to arm */
+  refused: string
 }
 
 /** The alarm kept by the Paddock integration: every screen of the home sees the same one, live. */
-export const useAlarm = create<AlarmStore>()(() => ({ alarm: null, status: 'loading', editing: false, disarming: false, dismissed: null }))
+export const useAlarm = create<AlarmStore>()(() => ({ alarm: null, status: 'loading', editing: false, disarming: false, dismissed: null, leftOpen: [], refused: '' }))
 
 let subscribed = false
 ha.onStatus(async (status) => {
@@ -49,7 +53,12 @@ async function ask(message: Record<string, unknown>): Promise<string | null> {
   }
 }
 
-export const armAlarm = () => ask({ type: 'paddock/alarm/arm' })
+export async function armAlarm(): Promise<void> {
+  useAlarm.setState({ leftOpen: [], refused: '' })
+  useAlarm.setState({ refused: (await ask({ type: 'paddock/alarm/arm' })) ?? '' })
+}
+export const askToArm = (leftOpen: string[]) => useAlarm.setState({ leftOpen })
+export const closeArmQuestion = () => useAlarm.setState({ leftOpen: [] })
 export const disarmAlarm = (code?: string) => ask({ type: 'paddock/alarm/disarm', code: code ?? null })
 export const saveAlarm = (settings: AlarmSettings) => ask({ type: 'paddock/alarm/save', settings })
 /** A test message to the phones chosen, before saving them. */

@@ -23,7 +23,7 @@ from custom_components.paddock.alarm_model import (
     whereabouts,
     valid_code,
 )
-from custom_components.paddock.alarm_model import MESSAGES, notification
+from custom_components.paddock.alarm_model import MESSAGES, left_open, notification
 from custom_components.paddock.automations_model import Invalid
 
 SENSORS = {"binary_sensor.living_room_person", "binary_sensor.front_door"}
@@ -235,6 +235,13 @@ def test_phones_are_told_in_the_language_of_paddock_yaml():
         assert texts.keys() == MESSAGES["en"].keys()
         for what, (_, message) in texts.items():
             assert ("{n}" in message) == ("{n}" in MESSAGES["en"][what][1])
+
+
+def test_only_open_doors_and_windows_are_said_left_open():
+    sensors = {"binary_sensor.kitchen": "on", "binary_sensor.front": "off", "binary_sensor.hall_motion": "on"}
+    classes = {"binary_sensor.kitchen": "window", "binary_sensor.front": "door", "binary_sensor.hall_motion": "motion"}
+    assert left_open(sensors, classes) == ["binary_sensor.kitchen"]
+    assert "Kitchen" in notification("auto_open", "en", "Kitchen")["message"]
 
 
 def test_only_phones_of_the_home_assistant_app_can_be_told():

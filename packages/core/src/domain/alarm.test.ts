@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { HassEntities, HassEntity } from '../ha/types'
-import { alarmAsksForCode, countdown, isAlarmCode, lockedFor, mayArm, secondsLeft, whereabouts, withAlarmSensor, type AlarmSettings, type AlarmState } from './alarm'
+import { alarmAsksForCode, countdown, isAlarmCode, lockedFor, mayArm, secondsLeft, whereabouts, withAlarmSensor, type AlarmSettings, type AlarmState, openForAlarm } from './alarm'
 
 const settings: AlarmSettings = { sensors: ['binary_sensor.hall'], exit: 60, entry: 30, duration: 3, auto_arm: false, auto_disarm: false, zone: 'zone.home', ignore_untracked: false, silent: true }
 const at = Date.parse('2026-06-01T22:00:00Z')
@@ -83,5 +83,14 @@ describe('alarm', () => {
       expect(mayArm(['outside', 'unknown'], true)).toBeNull()
       expect(mayArm(['unknown'], true)).toBe('nobody')
     })
+  })
+})
+
+describe('arming with something open', () => {
+  const e = (state: string, device_class: string) => ({ state, attributes: { device_class } }) as never
+
+  it('names the open doors and windows among the sensors of the alarm, not the detectors', () => {
+    const entities = { 'binary_sensor.kitchen': e('on', 'window'), 'binary_sensor.front': e('off', 'door'), 'binary_sensor.hall': e('on', 'motion'), 'binary_sensor.other': e('on', 'door') }
+    expect(openForAlarm(['binary_sensor.kitchen', 'binary_sensor.front', 'binary_sensor.hall'], entities)).toEqual(['binary_sensor.kitchen'])
   })
 })

@@ -144,6 +144,7 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
         "pending": ("Alarme : détection", "{sensor}. Elle se déclenche dans {n} s si personne ne la désarme."),
         "triggered": ("Alarme déclenchée", "{sensor}."),
         "auto": ("Alarme armée", "Tout le monde est parti : elle s'est armée toute seule."),
+        "auto_open": ("Alarme armée · ouverture", "Tout le monde est parti : elle s'est armée toute seule. Resté ouvert : {sensor}."),
         "auto_disarm": ("Alarme désarmée", "{sensor} est rentré·e : elle s'est désarmée toute seule."),
         "auto_blocked": ("Alarme pas armée", "Tout le monde semble parti, mais quelqu'un n'est pas localisé."),
         "test": ("Paddock", "Les alertes de l'alarme arriveront sur ce téléphone."),
@@ -153,6 +154,7 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
         "pending": ("Alarm: detection", "{sensor}. It goes off in {n} s unless someone disarms it."),
         "triggered": ("Alarm went off", "{sensor}."),
         "auto": ("Alarm armed", "Everyone has left: it armed by itself."),
+        "auto_open": ("Alarm armed · left open", "Everyone has left: it armed by itself. Left open: {sensor}."),
         "auto_disarm": ("Alarm disarmed", "{sensor} came home: it disarmed by itself."),
         "auto_blocked": ("Alarm not armed", "Everyone seems to have left, but someone cannot be located."),
         "test": ("Paddock", "The alarm's alerts will arrive on this phone."),
@@ -162,6 +164,7 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
         "pending": ("Alarma: detección", "{sensor}. Se dispara en {n} s si nadie la desarma."),
         "triggered": ("Alarma disparada", "{sensor}."),
         "auto": ("Alarma armada", "Todos se han ido: se ha armado sola."),
+        "auto_open": ("Alarma armada · abierto", "Todos se han ido: se ha armado sola. Sigue abierto: {sensor}."),
         "auto_disarm": ("Alarma desarmada", "{sensor} ha llegado a casa: se ha desarmado sola."),
         "auto_blocked": ("Alarma no armada", "Todos parecen haberse ido, pero alguien no está localizado."),
         "test": ("Paddock", "Las alertas de la alarma llegarán a este teléfono."),
@@ -171,6 +174,7 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
         "pending": ("Alarm: Erkennung", "{sensor}. Er löst in {n} s aus, wenn niemand ihn entschärft."),
         "triggered": ("Alarm ausgelöst", "{sensor}."),
         "auto": ("Alarm scharf", "Alle sind weg: Er hat sich selbst scharf geschaltet."),
+        "auto_open": ("Alarm scharf · offen", "Alle sind weg: Er hat sich selbst scharf geschaltet. Noch offen: {sensor}."),
         "auto_disarm": ("Alarm unscharf", "{sensor} ist nach Hause gekommen: Er hat sich selbst unscharf geschaltet."),
         "auto_blocked": ("Alarm nicht scharf", "Alle scheinen weg zu sein, aber jemand ist nicht geortet."),
         "test": ("Paddock", "Die Meldungen des Alarms kommen auf dieses Telefon."),
@@ -180,6 +184,7 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
         "pending": ("Allarme: rilevamento", "{sensor}. Scatta tra {n} s se nessuno lo disinserisce."),
         "triggered": ("Allarme scattato", "{sensor}."),
         "auto": ("Allarme inserito", "Sono usciti tutti: si è inserito da solo."),
+        "auto_open": ("Allarme inserito · aperto", "Sono usciti tutti: si è inserito da solo. Rimasto aperto: {sensor}."),
         "auto_disarm": ("Allarme disinserito", "{sensor} è tornato a casa: si è disinserito da solo."),
         "auto_blocked": ("Allarme non inserito", "Sembrano usciti tutti, ma qualcuno non è localizzato."),
         "test": ("Paddock", "Gli avvisi dell'allarme arriveranno su questo telefono."),
@@ -189,6 +194,7 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
         "pending": ("Alarm: wykrycie", "{sensor}. Włączy się za {n} s, jeśli nikt go nie rozbroi."),
         "triggered": ("Alarm włączony", "{sensor}."),
         "auto": ("Alarm uzbrojony", "Wszyscy wyszli: uzbroił się sam."),
+        "auto_open": ("Alarm uzbrojony · otwarte", "Wszyscy wyszli: uzbroił się sam. Zostało otwarte: {sensor}."),
         "auto_disarm": ("Alarm rozbrojony", "{sensor} wrócił do domu: rozbroił się sam."),
         "auto_blocked": ("Alarm nieuzbrojony", "Wszyscy chyba wyszli, ale ktoś nie jest zlokalizowany."),
         "test": ("Paddock", "Powiadomienia alarmu będą przychodzić na ten telefon."),
@@ -198,6 +204,7 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
         "pending": ("Сигнализация: обнаружение", "{sensor}. Сработает через {n} с, если её не снять с охраны."),
         "triggered": ("Сигнализация сработала", "{sensor}."),
         "auto": ("Сигнализация на охране", "Все ушли: она встала на охрану сама."),
+        "auto_open": ("На охране · открыто", "Все ушли: сигнализация встала на охрану сама. Открыто: {sensor}."),
         "auto_disarm": ("Сигнализация снята", "{sensor} вернулся домой: она снялась с охраны сама."),
         "auto_blocked": ("Сигнализация не на охране", "Похоже, все ушли, но кто-то не определён."),
         "test": ("Paddock", "Оповещения сигнализации будут приходить на этот телефон."),
@@ -207,6 +214,7 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
         "pending": ("警报：检测到动静", "{sensor}。如无人解除，{n} 秒后触发。"),
         "triggered": ("警报已触发", "{sensor}。"),
         "auto": ("警报已布防", "所有人都已离开：已自动布防。"),
+        "auto_open": ("警报已布防 · 有未关闭", "所有人都已离开：已自动布防。未关闭：{sensor}。"),
         "auto_disarm": ("警报已撤防", "{sensor} 已回家：已自动撤防。"),
         "auto_blocked": ("警报未布防", "所有人似乎都已离开，但有人无法定位。"),
         "test": ("Paddock", "警报通知将发送到这部手机。"),
@@ -216,6 +224,7 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
         "pending": ("Larm: upptäckt", "{sensor}. Det går igång om {n} s om ingen avlarmar det."),
         "triggered": ("Larmet har gått", "{sensor}."),
         "auto": ("Larmet är på", "Alla har gått: det larmade på sig självt."),
+        "auto_open": ("Larmet är på · öppet", "Alla har gått: det larmade på sig självt. Står öppet: {sensor}."),
         "auto_disarm": ("Larmet är av", "{sensor} har kommit hem: det larmade av sig självt."),
         "auto_blocked": ("Larmet inte på", "Alla verkar ha gått, men någon kan inte lokaliseras."),
         "test": ("Paddock", "Larmets aviseringar kommer till den här telefonen."),
@@ -225,6 +234,7 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
         "pending": ("アラーム：検知", "{sensor}。解除されなければ {n} 秒後に作動します。"),
         "triggered": ("アラーム作動", "{sensor}。"),
         "auto": ("アラーム警戒中", "全員が外出しました。自動で警戒を開始しました。"),
+        "auto_open": ("アラーム警戒中 · 開いています", "全員が外出しました。自動で警戒を開始しました。開いたまま：{sensor}。"),
         "auto_disarm": ("アラーム解除", "{sensor} が帰宅しました。自動で解除しました。"),
         "auto_blocked": ("アラーム未警戒", "全員外出したようですが、位置が不明な人がいます。"),
         "test": ("Paddock", "アラームの通知はこの電話に届きます。"),
@@ -235,8 +245,20 @@ MESSAGES: dict[str, dict[str, tuple[str, str]]] = {
 TAG = "paddock-alarm"
 
 
+# the device classes of a contact on something that opens
+OPENING_CLASSES = ("door", "window", "garage_door", "opening")
+
+
+def left_open(sensors: dict[str, str], classes: dict[str, str]) -> list[str]:
+    """Among the sensors watched (entity → "on" / "off"), the doors and windows that are open.
+
+    They do not set the alarm off, which only reacts to a change: the people who left are told.
+    """
+    return [entity for entity, state in sensors.items() if state == "on" and classes.get(entity) in OPENING_CLASSES]
+
+
 def notification(what: str, locale: Any, sensor: str = "", seconds: int = 0, silent: bool = False) -> dict[str, Any]:
-    """The `notify.mobile_app_…` call for an event: pending, triggered, auto, auto_disarm, auto_blocked, test.
+    """The `notify.mobile_app_…` call for an event: pending, triggered, auto, auto_open, auto_disarm, auto_blocked, test.
 
     One tag for all: a new alert replaces the last one on the phone, and disarming clears it (`clear`).
     What asks for someone now (a detection, the alarm) is time-sensitive: it gets through a Focus on an iPhone.
