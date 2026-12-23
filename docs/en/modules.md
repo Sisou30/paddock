@@ -217,6 +217,9 @@ is also one of `heating.zones`, it adds, without any other setting:
 With a `machine`, the same line says the house is away (`absence`; it takes the place of the override and opens
 the machine's window), and a fault (`error`) joins the alerts at the top of the page.
 
+The iPhone app's Home does the same. How long a forced setpoint lasts (`override.duration`) is set from the room's
+panel on the Heating page, not from the Home page.
+
 ## Robots without a mode grid
 
 Most robot vacuums in Home Assistant work with only `entity` and `name`. What Paddock shows comes from the robot itself:

@@ -221,6 +221,9 @@ entité est aussi celle d'une zone de `heating.zones`, elle ajoute, sans autre r
 Avec une `machine`, cette même ligne signale l'absence de la maison (`absence` ; elle prend la place de la
 dérogation et ouvre la fenêtre de la machine), et une panne (`error`) rejoint les alertes en haut de la page.
 
+L'accueil de l'app iPhone fait de même. La durée d'une dérogation (`override.duration`) se règle dans le panneau de
+la pièce, sur la page Chauffage, pas sur l'accueil.
+
 ## Robots sans grille de modes
 
 La plupart des aspirateurs robots de Home Assistant fonctionnent avec seulement `entity` et `name`. Ce que Paddock montre vient du robot lui-même :
