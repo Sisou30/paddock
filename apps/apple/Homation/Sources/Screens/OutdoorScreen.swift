@@ -24,11 +24,12 @@ struct OutdoorScreen: View {
                             VStack(alignment: .trailing, spacing: 0) {
                                 Text(probe.name).font(.m(12, .bold))
                                 Text(store.num(probe.entity).map { $0.formatted(.number.precision(.fractionLength(1))) + "°" } ?? "—").font(.m(24, .medium))
-                            }.foregroundStyle(pal.poolText).padding(.bottom, 8)
+                            }.foregroundStyle(pal.poolText).padding(.bottom, 15)
                         }
                     }
                 }
-                .padding(18).frame(maxWidth: .infinity, alignment: .leading)
+                // no padding below: the big figure's line already leaves as much room under it as there is above the title
+                .padding([.horizontal, .top], 18).frame(maxWidth: .infinity, alignment: .leading)
                 .background {
                     // ligne d'eau, agitée quand la pompe tourne
                     ZStack { pal.pool; Water(stirred: store.isOn(HomeConfig.poolDevice?.entity ?? "")) }
