@@ -122,6 +122,8 @@ enum HomeConfig {
     private(set) static var batteryScaleKwh: Double?
     private(set) static var solar = "", grid = "", green = ""
     private(set) static var discharge = "", charge = ""
+    /// The consumers of `energy.consumers`, drawn as their own lines on the day chart (at most three, in order).
+    private(set) static var consumers: [(entity: String, name: String)] = []
 
     /// A second robot, driven simply (start, pause, dock): the first of `cleaning.robots` that is not the house's.
     private(set) static var vacuum = ""
@@ -277,6 +279,7 @@ enum HomeConfig {
         batteryState = e?.batteryState ?? ""
         solar = e?.solar ?? ""; grid = e?.grid ?? ""; green = e?.green ?? ""
         discharge = e?.discharge ?? ""; charge = e?.charge ?? ""
+        consumers = (e?.consumers ?? []).prefix(3).map { ($0.entity, $0.name) }
 
         let robots = c.cleaning?.robots ?? []
         let house = robots.first { !$0.rooms.isEmpty || $0.modes != nil } ?? robots.first

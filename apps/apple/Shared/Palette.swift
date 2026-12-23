@@ -45,6 +45,9 @@ extension Palette {
     /// Carte du chauffage pendant qu'il chauffe (coûteux) : fond chaud et contour, comme sur la tablette.
     var heat: Color { isDark ? Color(hex: 0x4A2416) : Color(hex: 0xFDE0CF) }
     var heatLine: Color { isDark ? Color(hex: 0x8C3E1F) : Color(hex: 0xF2A27F) }
+    /// Lignes d'un graphique à ne pas confondre avec les autres couleurs (`--pd-brick`, `--pd-caramel` sur la tablette).
+    var brick: Color { isDark ? Color(hex: 0xC0503F) : Color(hex: 0xA83A2B) }
+    var caramel: Color { isDark ? Color(hex: 0xD69A5C) : Color(hex: 0xA8662A) }
 }
 
 extension Color {

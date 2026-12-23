@@ -152,6 +152,9 @@ To check: *Developer tools → Statistics* lists the sensors that have statistic
 Three consumers are drawn at most (one colour each); a fourth is ignored and `pnpm config:check` says so, as it does
 for a sensor listed twice. The lines are details of the total consumption, not additions to it.
 
+The Energy screen of the Paddock iPhone app draws the same lines on its day chart; a tap on a name in the legend hides
+or shows its line.
+
 ## Heating: rooms and the machine heating the house
 
 The Heating page has one tile per room (`heating.zones`) and, if you want, one for the machine that heats

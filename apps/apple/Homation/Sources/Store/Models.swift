@@ -30,6 +30,7 @@ struct EnergyDay {
     var selfUse: Double?
     /// the end of the last measure, in seconds since midnight
     var upTo: TimeInterval
+    var consumers: [String: [Double]] = [:]   // par entité de energy.consumers, 48 demi-heures, kWh
 }
 
 struct PlaylistItem: Identifiable, Hashable {
