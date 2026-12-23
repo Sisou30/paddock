@@ -138,9 +138,9 @@ struct EnergyScreen: View {
         // up to the last measure: a half hour to come would draw a drop to zero
         let measured = DayCurve.points(upTo: en?.upTo ?? 0)
         let pts = measured.map { p in (d0.addingTimeInterval(p.at), (en?.solar[p.slot] ?? 0) / p.hours, (en?.cons[p.slot] ?? 0) / p.hours) }
-        // one line per consumer of energy.consumers, in the tablet's colours (violet, pink, then grey)
+        // one line per consumer of energy.consumers, in the tablet's colours (brick red, caramel, then grey)
         let extras = Array(HomeConfig.consumers.enumerated())
-        let extraColours = [pal.violet, pal.pink, pal.text2]
+        let extraColours = [pal.brick, pal.caramel, pal.text2]
         return Card(padding: 16) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 14) {
