@@ -605,9 +605,10 @@ final class HomeStore {
 
     func loadEnergy() async {
         if !HomeConfig.gas.isEmpty { await loadGas() }
-        guard !(HomeConfig.solar + HomeConfig.grid + HomeConfig.green + HomeConfig.discharge + HomeConfig.charge).isEmpty else { return }
+        let consumerIds = HomeConfig.consumers.map(\.entity)
+        guard !(HomeConfig.solar + HomeConfig.grid + HomeConfig.green + HomeConfig.discharge + HomeConfig.charge).isEmpty || !consumerIds.isEmpty else { return }
         let d0 = Calendar.current.startOfDay(for: .now)
-        let ids = [HomeConfig.solar, HomeConfig.grid, HomeConfig.green, HomeConfig.discharge, HomeConfig.charge]
+        let ids = [HomeConfig.solar, HomeConfig.grid, HomeConfig.green, HomeConfig.discharge, HomeConfig.charge] + consumerIds
         guard let r = try? await client.send(["type": "recorder/statistics_during_period", "start_time": HADate.iso(d0), "statistic_ids": ids,
                                               "period": "5minute", "types": ["change"], "units": ["energy": "kWh"]]) as? [String: Any] else { return }
         var upTo = 0.0
@@ -627,10 +628,14 @@ final class HomeStore {
         let sol = bins(HomeConfig.solar), grid = bins(HomeConfig.grid), green = bins(HomeConfig.green), dis = bins(HomeConfig.discharge), chg = bins(HomeConfig.charge)
         let S: ([Double]) -> Double = { $0.reduce(0, +) }
         let used = S(green) + S(dis) + S(grid)
+        // the curves stop at the last measure of the house: a consumer reporting later must not stretch them
+        let houseUpTo = upTo
+        let consumed = Dictionary(consumerIds.map { ($0, bins($0)) }, uniquingKeysWith: { first, _ in first })
         energy = EnergyDay(solar: sol, cons: (0..<48).map { grid[$0] + green[$0] + dis[$0] }, gridTotal: S(grid),
                            autonomy: used > 0.05 ? (S(green) + S(dis)) / used * 100 : nil,
                            selfUse: S(sol) > 0.05 ? min(100, (S(green) + S(chg)) / S(sol) * 100) : nil,
-                           upTo: upTo)
+                           upTo: houseUpTo > 0 ? houseUpTo : upTo,
+                           consumers: consumed)
     }
 
     /// Gaz : statistiques journalières de la semaine ; le dernier jour consommé (un compteur de gaz remonte souvent en retard).

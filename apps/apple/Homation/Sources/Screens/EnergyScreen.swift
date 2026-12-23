@@ -32,7 +32,7 @@ struct EnergyScreen: View {
                 tile("flame.fill", pal.accent, "Gaz", store.gasDay?.0,
                      sub: store.gasDay.map { "consommés le \(Fmt.dayLong($0.1).lowercased())" } ?? "Pas encore de relevé")
             }
-            if !(HomeConfig.solar + HomeConfig.grid + HomeConfig.green + HomeConfig.discharge + HomeConfig.charge).isEmpty { chart(en) }
+            if !(HomeConfig.solar + HomeConfig.grid + HomeConfig.green + HomeConfig.discharge + HomeConfig.charge).isEmpty || !HomeConfig.consumers.isEmpty { chart(en) }
         }
         .task { await store.loadEnergy() }
     }
@@ -136,6 +136,9 @@ struct EnergyScreen: View {
         // up to the last measure: a half hour to come would draw a drop to zero
         let measured = DayCurve.points(upTo: en?.upTo ?? 0)
         let pts = measured.map { p in (d0.addingTimeInterval(p.at), (en?.solar[p.slot] ?? 0) / p.hours, (en?.cons[p.slot] ?? 0) / p.hours) }
+        // one line per consumer of energy.consumers, in the tablet's colours (coral, green, then grey)
+        let extras = Array(HomeConfig.consumers.enumerated())
+        let extraColours = [pal.coral, pal.green, pal.text2]
         return Card(padding: 16) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 14) {
@@ -143,6 +146,13 @@ struct EnergyScreen: View {
                     HStack(spacing: 5) { RoundedRectangle(cornerRadius: 2).fill(pal.accent).frame(width: 10, height: 10); Text("Production") }
                     HStack(spacing: 5) { Capsule().fill(pal.blue).frame(width: 12, height: 3); Text("Conso.") }
                 }.font(.m(13, .medium)).foregroundStyle(pal.text2)
+                if !extras.isEmpty {
+                    HStack(spacing: 14) {
+                        ForEach(extras, id: \.offset) { index, consumer in
+                            HStack(spacing: 5) { Capsule().fill(extraColours[index % extraColours.count]).frame(width: 12, height: 3); Text(consumer.name) }
+                        }
+                    }.font(.m(12, .medium)).foregroundStyle(pal.text2)
+                }
                 Chart {
                     ForEach(pts, id: \.0) { p in
                         AreaMark(x: .value("h", p.0), y: .value("kWh", p.1), series: .value("s", "prod"))
@@ -151,6 +161,14 @@ struct EnergyScreen: View {
                             .foregroundStyle(pal.accent).lineStyle(StrokeStyle(lineWidth: 2.5)).interpolationMethod(.catmullRom)
                         LineMark(x: .value("h", p.0), y: .value("kWh", p.2), series: .value("s", "cons"))
                             .foregroundStyle(pal.blue).lineStyle(StrokeStyle(lineWidth: 2)).interpolationMethod(.catmullRom)
+                    }
+                    ForEach(extras, id: \.offset) { index, consumer in
+                        let kwh = en?.consumers[consumer.entity] ?? []
+                        ForEach(measured, id: \.slot) { p in
+                            LineMark(x: .value("h", d0.addingTimeInterval(p.at)), y: .value("kWh", (p.slot < kwh.count ? kwh[p.slot] : 0) / p.hours),
+                                     series: .value("s", "consumer\(index)"))
+                                .foregroundStyle(extraColours[index % extraColours.count]).lineStyle(StrokeStyle(lineWidth: 1.5)).interpolationMethod(.catmullRom)
+                        }
                     }
                     RuleMark(x: .value("now", Date())).foregroundStyle(pal.text3).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
                     if let i = slot(touched, from: d0, count: measured.count), let en {
@@ -194,6 +212,9 @@ struct EnergyScreen: View {
                 HStack(spacing: 5) { Circle().fill(pal.accent).frame(width: 8, height: 8); Text("Production \(Fmt.n(en.solar[i] / point.hours)) kW") }
             }
             HStack(spacing: 5) { Circle().fill(pal.blue).frame(width: 8, height: 8); Text("Conso. \(Fmt.n(en.cons[i] / point.hours)) kW") }
+            ForEach(HomeConfig.consumers, id: \.entity) { consumer in
+                if let kwh = en.consumers[consumer.entity], i < kwh.count { Text("\(consumer.name) \(Fmt.n(kwh[i] / point.hours)) kW") }
+            }
         }
         .font(.m(12, .semibold)).foregroundStyle(pal.text2)
         .padding(.horizontal, 10).padding(.vertical, 7)
