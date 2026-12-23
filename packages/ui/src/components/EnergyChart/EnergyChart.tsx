@@ -36,6 +36,8 @@ export interface EnergyChartSource {
 export interface EnergyChartProps {
   /** Given: the areas are drawn, with their legend, and the consumption line turns neutral so it is not taken for the grid */
   sources?: EnergyChartSource[]
+  /** Given: a button that shows or hides the coloured sources */
+  sourcesButton?: { label: string; on: boolean; onToggle: () => void }
   title: string
   /** Omit for a home without production: only consumption is drawn. */
   productionLabel?: string
@@ -140,6 +142,11 @@ export function EnergyChart(p: EnergyChartProps) {
         {p.productionLabel && key('production', p.productionLabel, styles.swatchProd)}
         {key('consumption', p.consumptionLabel, consSwatch)}
         {extras.map((x) => key(x.id, x.label, styles.swatchExtra, x.color))}
+        {p.sourcesButton && (
+          <button type="button" className={p.sourcesButton.on ? `${styles.toggle} ${styles.toggleOn}` : styles.toggle} aria-pressed={p.sourcesButton.on} onClick={p.sourcesButton.onToggle}>
+            {p.sourcesButton.label}
+          </button>
+        )}
         <span className={styles.scale}>{p.scaleLabel}</span>
       </div>
       {coloured && (

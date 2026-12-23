@@ -16,6 +16,8 @@ const FLOW_HOLD_MS = 10 * 60e3
 const EXTRA_COLOURS = ['var(--pd-coral)', 'var(--pd-green)', 'var(--pd-text-2)']
 /** With the coloured sources, coral and green mean the battery: the consumer lines are greys. */
 const PLAIN_COLOURS = ['var(--pd-text-2)', 'var(--pd-text-3)', 'var(--pd-track)']
+/** Each device remembers whether it shows the sources. */
+const SOURCES_KEY = 'paddock.energy.sources'
 
 export function EnergyPage() {
   const cfg = config.energy!
@@ -57,18 +59,28 @@ export function EnergyPage() {
     return () => clearTimeout(timer)
   }, [guessedFlow, battery])
   // lines turned off from the legend (kept while the page is open)
-  // with the coloured sources the consumer lines start turned off, so the areas can be read
-  const [hidden, setHidden] = useState<string[]>(() => (cfg.sources ? (cfg.consumers ?? []).map((c) => c.entity) : []))
-  const toggle = (id: string) => setHidden((h) => (h.includes(id) ? h.filter((x) => x !== id) : [...h, id]))
+  // the coloured sources, off until asked for; only a home that uses its sun or a battery has something to tell
+  const canSources = !!(cfg.green || cfg.discharge || cfg.charge)
+  const [wanted, setWanted] = useState(() => localStorage.getItem(SOURCES_KEY) === 'on')
+  const coloured = canSources && wanted
+  const toggleSources = () => {
+    localStorage.setItem(SOURCES_KEY, wanted ? 'off' : 'on')
+    setWanted(!wanted)
+  }
+  // the lines turned off with and without the sources are kept apart: with them, the consumers start off so the areas can be read
+  const [hiddenPlain, setHiddenPlain] = useState<string[]>([])
+  const [hiddenColoured, setHiddenColoured] = useState<string[]>(() => (cfg.consumers ?? []).map((c) => c.entity))
+  const hidden = coloured ? hiddenColoured : hiddenPlain
+  const toggle = (id: string) => (coloured ? setHiddenColoured : setHiddenPlain)((h) => (h.includes(id) ? h.filter((x) => x !== id) : [...h, id]))
   const chart = chartPaths(day, now, ENERGY_CHART.width, ENERGY_CHART.height, new Set(hidden))
   // the consumers of paddock.yaml, each with a colour of the design: three at most
   const extras = (cfg.consumers ?? []).slice(0, EXTRA_COLOURS.length).map((c, i) => ({
     id: c.entity,
     label: c.name,
-    color: (cfg.sources ? PLAIN_COLOURS : EXTRA_COLOURS)[i],
+    color: (coloured ? PLAIN_COLOURS : EXTRA_COLOURS)[i],
     path: chart.consumers.find((x) => x.entity === c.entity)?.path ?? '',
   }))
-  const sources = cfg.sources
+  const sources = coloured
     ? sourceBands(day, now, ENERGY_CHART.width, ENERGY_CHART.height, chart.maxKw).map((s) => ({ id: s.id, path: s.path, label: `${t(`energy.sources.${s.id}`)} ${decimal(s.kwh)} kWh` }))
     : undefined
   // what a finger on the chart reads: the half hour and its two values
@@ -152,6 +164,7 @@ export function EnergyPage() {
         now={chart.now}
         extras={extras}
         sources={sources}
+        sourcesButton={canSources ? { label: t('energy.sources.button'), on: coloured, onToggle: toggleSources } : undefined}
         hidden={hidden}
         onToggle={toggle}
         hours={['0 h', '6 h', '12 h', '18 h', '24 h']}

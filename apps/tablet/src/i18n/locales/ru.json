@@ -323,6 +323,7 @@
   "energy.chartTitle": "Сегодня",
   "energy.production": "Выработка",
   "energy.consumption": "Потребление",
+  "energy.sources.button": "Источники",
   "energy.sources.sun": "Напрямую от солнца",
   "energy.sources.fromBattery": "Из батареи",
   "energy.sources.grid": "Из сети",

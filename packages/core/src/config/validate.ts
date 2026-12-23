@@ -163,7 +163,6 @@ const SHAPE: Shape = {
       power: opt(ent('sensor')),
       gas: opt(ent('sensor')),
       consumers: opt(list(obj({ entity: ent('sensor'), name: str }))),
-      sources: opt(bool),
       rate: opt(
         obj({
           name: str,

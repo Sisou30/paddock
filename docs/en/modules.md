@@ -154,8 +154,10 @@ for a sensor listed twice. The lines are details of the total consumption, not a
 
 ## Where the energy comes from
 
-With `energy.sources: true` the day chart colours, under the consumption line, where the energy was taken from, and
-what went into the battery above it. The legend gives today's totals.
+A **Sources** button on the day chart colours, under the consumption line, where the energy was taken from, and what
+went into the battery above it; the legend then gives today's totals. It is off until pressed, and each device
+remembers the choice. The button shows when the home has a `green`, `discharge` or `charge` sensor: there is nothing
+to set.
 
 | Area | Colour | Sensor |
 |---|---|---|
@@ -166,7 +168,7 @@ what went into the battery above it. The legend gives today's totals.
 
 A sensor you do not have leaves its area out, so a home with panels and no battery sees sun and grid. It works for a
 physical battery and for a virtual one. While it is on, the consumer lines start turned off (a tap on their name in the
-legend shows them). It is off by default, and only drawn on the tablet and in the browser.
+legend shows them). Tablet and browser only.
 
 ## Robots without a mode grid
 

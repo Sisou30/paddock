@@ -304,6 +304,7 @@
   "energy.chartTitle": "Today",
   "energy.production": "Production",
   "energy.consumption": "Consumption",
+  "energy.sources.button": "Sources",
   "energy.sources.sun": "Direct sun",
   "energy.sources.fromBattery": "From the battery",
   "energy.sources.grid": "From the grid",

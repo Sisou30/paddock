@@ -304,6 +304,7 @@
   "energy.chartTitle": "I dag",
   "energy.production": "Produktion",
   "energy.consumption": "Förbrukning",
+  "energy.sources.button": "Källor",
   "energy.sources.sun": "Direkt från solen",
   "energy.sources.fromBattery": "Från batteriet",
   "energy.sources.grid": "Från nätet",

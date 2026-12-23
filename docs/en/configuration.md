@@ -122,8 +122,6 @@ All optional: `solar`, `grid`, `green`, `charge`, `discharge` (cumulative kWh se
 `batteryState` (a sensor whose state is `charging`, `discharging` or `idle`: with it, the battery card shows which way the current runs: a band of light moves along the charge, green while it fills, coral while it empties, on the tablet and in the iPhone app; any other state is idle, no band. Without it, the direction is worked out from the last two readings of `battery`, and dropped after 10 minutes without a new reading),
 `autonomy`, `selfConsumption` (live % sensors), `power` (live power drawn from the grid, in W, kW or VA: the grid card shows it instead of the last half hour's average), `gas` (cumulative gas sensor in kWh: gas meters often report a day or two late, so the gas card shows the last day known, with its date).
 `consumers` (list of `{ entity, name }`, cumulative kWh sensors: a heat pump, a water heater…): one more line each on the day chart, three at most. They are already part of the total consumption, so they are details of it, not additions. Each entry of the chart's legend turns its line on or off with a tap. A fourth consumer is not drawn (`pnpm config:check` warns), and so is a sensor listed twice. What a consumer sensor must be: see [Energy consumers](modules.md#energy-consumers).
-
-`sources` (`true` or `false`, off when absent): the day chart also colours where the consumption comes from and what goes into the battery. See [Where the energy comes from](modules.md#where-the-energy-comes-from).
 Only what is configured is shown, and the top row is shared between them: without `solar`, `autonomy` and `selfConsumption`, no gauges;
 without `battery`, no battery; without `solar`, the chart only draws the consumption.
 

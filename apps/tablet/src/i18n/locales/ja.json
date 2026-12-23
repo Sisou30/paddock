@@ -298,6 +298,7 @@
   "energy.chartTitle": "今日",
   "energy.production": "発電",
   "energy.consumption": "消費",
+  "energy.sources.button": "内訳",
   "energy.sources.sun": "太陽光を直接使用",
   "energy.sources.fromBattery": "電池から",
   "energy.sources.grid": "電力網から",

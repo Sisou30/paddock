@@ -140,8 +140,10 @@ tablettes saccadent quand une vidéo joue avec le son ; dans ce cas, laissez ce 
 
 ## D'où vient l'énergie
 
-Avec `energy.sources: true`, le graphique du jour colore, sous la courbe de consommation, d'où l'énergie a été prise,
-et au-dessus ce qui est parti en batterie. La légende donne les totaux du jour.
+Un bouton **Provenance** sur le graphique du jour colore, sous la courbe de consommation, d'où l'énergie a été prise,
+et au-dessus ce qui est parti en batterie ; la légende donne alors les totaux du jour. Il est désactivé tant qu'on ne
+l'a pas touché, et chaque appareil retient le choix. Le bouton apparaît quand la maison a un capteur `green`,
+`discharge` ou `charge` : il n'y a rien à régler.
 
 | Zone | Couleur | Capteur |
 |---|---|---|
@@ -152,8 +154,7 @@ et au-dessus ce qui est parti en batterie. La légende donne les totaux du jour.
 
 Sans le capteur, la zone n'apparaît pas : une maison avec des panneaux et sans batterie voit le soleil et le réseau.
 Cela vaut pour une batterie physique comme virtuelle. Quand c'est activé, les courbes des consommateurs sont masquées
-au départ (un appui sur leur nom dans la légende les affiche). C'est désactivé par défaut, et seulement sur la tablette
-et dans le navigateur.
+au départ (un appui sur leur nom dans la légende les affiche). Tablette et navigateur seulement.
 
 ## Consommateurs d'énergie
 
