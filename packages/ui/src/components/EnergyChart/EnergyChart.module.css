@@ -63,8 +63,8 @@ button.key:active {
 
 .swatchProd {
   width: 12px;
-  height: 12px;
-  border-radius: 4px;
+  height: 3px;
+  border-radius: 2px;
   background: var(--pd-accent);
 }
 
