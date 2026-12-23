@@ -51,6 +51,9 @@
   --pd-tick-off: #6b635a;
   --pd-tick-on: #9a7e3a;
   --pd-track: #45403a;
+  /* lines of a chart that must not be taken for one of the colours above */
+  --pd-violet: #b79cff;
+  --pd-pink: #ff8fc7;
   --pd-on-accent: #2a2008;
   --pd-heat: #4a2416;
   --pd-heat-line: #8c3e1f;
@@ -116,6 +119,8 @@
   --pd-tick-off: #b3aa9f;
   --pd-tick-on: #d9ad4a;
   --pd-track: #d6cfc5;
+  --pd-violet: #6d4bd1;
+  --pd-pink: #c02f7c;
   --pd-heat: #fde0cf;
   --pd-heat-line: #f2a27f;
 }
