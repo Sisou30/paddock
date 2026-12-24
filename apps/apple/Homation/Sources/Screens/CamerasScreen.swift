@@ -73,8 +73,8 @@ struct CamerasScreen: View {
                     let a = g == group
                     let count = g.isEmpty ? HomeConfig.cameras.count : HomeConfig.cameras.filter { $0.group == g }.count
                     Button { picked = g; filter = "all" } label: {
-                        Text("\(g.isEmpty ? "Toutes" : g) · \(count)").font(.m(14, .bold)).foregroundStyle(a ? pal.bg : pal.text2)
-                            .padding(.horizontal, 14).frame(height: 36).background(a ? pal.text : pal.surface, in: Capsule())
+                        Text("\(g.isEmpty ? "Toutes" : g) · \(count)").font(.m(14, .bold)).foregroundStyle(a ? pal.onAccent : pal.text2)
+                            .padding(.horizontal, 14).frame(height: 36).background(a ? pal.accent : pal.surface, in: Capsule())
                     }.buttonStyle(PressStyle())
                 }
             }

@@ -49,7 +49,7 @@ function Groups() {
   return (
     <div className={styles.filters}>
       {['', ...groups].map((g) => (
-        <button key={g} className={group === g ? `${styles.filter} ${styles.filterOn}` : styles.filter} aria-pressed={group === g} onClick={() => cameras.setGroup(g)}>
+        <button key={g} className={group === g ? `${styles.filter} ${styles.groupOn}` : styles.filter} aria-pressed={group === g} onClick={() => cameras.setGroup(g)}>
           {g ? `${g} · ${inGroup(all, g).length}` : t('cameras.allGroups', { n: all.length })}
         </button>
       ))}

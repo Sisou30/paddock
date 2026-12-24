@@ -71,6 +71,12 @@
   color: var(--pd-bg);
 }
 
+/* a group is a choice like the tabs above it: the accent, unlike the camera of an event */
+.groupOn {
+  background: var(--pd-accent);
+  color: var(--pd-on-accent);
+}
+
 .eventGrid {
   flex: 1;
   min-height: 0;
