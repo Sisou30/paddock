@@ -67,6 +67,18 @@ Utilisez plutôt un réseau privé. Avec [Tailscale](https://tailscale.com) (gra
 Vos appareils joignent alors Home Assistant à son adresse habituelle, de partout, sans rien ouvrir sur Internet.
 Home Assistant Cloud (Nabu Casa) fonctionne aussi : saisissez son adresse dans l'écran de connexion de Paddock.
 
+## Deux maisons
+
+Un écran qui passe d'une maison à l'autre ([install.md](install.md#ajouter-une-maison-secondaire)) garde un jeton des
+**deux** : chaque Paddock garde le sien, et le point en garde un de plus pour l'autre maison. Donc :
+
+- utilisez dans chaque maison un compte qui n'est **pas** administrateur ;
+- préférez `https` pour les deux, surtout d'une maison à l'autre ;
+- si l'écran est perdu, supprimez ses jetons dans les deux maisons.
+
+La seconde connexion ne fait que lire : elle n'agit que si vous touchez un bouton sous la caméra de la sonnette de
+l'autre maison. Paddock n'accepte un retour de connexion de Home Assistant que si cet écran l'a demandé.
+
 ## Si un appareil est perdu
 
 Home Assistant → profil du compte utilisé par cet appareil → **Sécurité** → **Jetons d'accès longue durée** →

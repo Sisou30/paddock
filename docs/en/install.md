@@ -102,6 +102,45 @@ Use an account that is **not** an administrator: see [security.md](security.md).
 
 Then set the tablet up as a wall display: [tablet.md](tablet.md).
 
+## Add a second home
+
+A holiday house or a second flat, with its own Home Assistant. The tablet and the browser then switch from one home
+to the other and say when something happens in the other one. It is optional: with one home nothing changes.
+The iPhone, Apple TV, Mac and desktop apps do not do it yet.
+
+1. **Install Paddock there** as described above, with its own `paddock.yaml`.
+2. **Make each home reachable from the other** with Nabu Casa, a VPN or a reverse proxy — never a forwarded port
+   (see [security.md](security.md#access-from-outside-your-home)). Use `https` for both: a page opened with `https`
+   cannot connect to an `http` home, so it has no dot and no doorbell there, only the switch.
+3. **Declare each home in the other.** In the `paddock.yaml` of the first:
+
+   ```yaml
+   multiHome:
+     name: Home                            # this home
+     others:
+       - name: Cabin                       # the other one
+         url: https://cabin.example.org    # its Home Assistant, nothing after the address
+   ```
+
+   and in the `paddock.yaml` of the second, the other way round. Run `pnpm config:check`, deploy or copy the file,
+   and reload the page.
+4. **Switch**: touch the home's name (above the clock; the title of the home page on a phone), then the other name.
+   You sign in there once. A wall tablet left on the other home comes back by itself after 5 minutes without a touch.
+5. **Turn the dot on**: touch the name, then **Sign in to …**. Do this once on each screen, in each home.
+
+A kiosk browser limited to certain addresses (Fully Kiosk's URL whitelist) must allow the second one.
+
+| Dot next to the name | What it says about the other home |
+|---|---|
+| none | Nothing to see. |
+| red | Its alarm is ringing. |
+| yellow | Something to look at: a door or window open with nobody there, a gate left open, a person seen, a ring at the door. After a person or a ring it stays until you go and see. |
+| grey | No news: it does not answer, or this screen is not signed in there. |
+
+**Its doorbell** (`cameras.doorbell` of the other home) takes the screen like yours, under the name of that home, with
+the buttons of the camera. A ring at your own door comes first. The live picture uses WebRTC; where that does not get
+through, the picture is refreshed every two seconds. The screen must be open: a wall tablet gets no notification.
+
 ## Later
 
 - **Changing a setting**: edit `paddock.yaml`, run `pnpm config:check`, then `pnpm run deploy` (or copy the file).

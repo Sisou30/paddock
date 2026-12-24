@@ -67,6 +67,18 @@ Use a private network instead. With [Tailscale](https://tailscale.com) (free for
 Your devices then reach Home Assistant at its usual home address from anywhere, with nothing open to the internet.
 Home Assistant Cloud (Nabu Casa) also works: use its address in Paddock's setup screen.
 
+## Two homes
+
+A screen that switches between two homes ([install.md](install.md#add-a-second-home)) holds a token of **both**: the
+two Paddocks keep their own, and the dot keeps one more for the other home. So:
+
+- use an account that is **not** an administrator in each home;
+- prefer `https` for both, especially from one home to the other;
+- if the screen is lost, delete its tokens in both homes.
+
+The second connection reads: it only acts when you press a button under the other home's doorbell camera.
+Paddock accepts a sign-in coming back from Home Assistant only when that screen asked for it.
+
 ## If a device is lost
 
 Home Assistant → the profile of the account that device used → **Security** → **Long-lived access tokens** →

@@ -102,6 +102,48 @@ un jeton au nom de cet appareil, visible dans le profil du compte. Vous pouvez a
 
 Réglez ensuite la tablette comme écran mural : [tablet.md](tablet.md).
 
+## Ajouter une maison secondaire
+
+Une maison de vacances ou un second appartement, avec son propre Home Assistant. La tablette et le navigateur passent
+alors d'une maison à l'autre et signalent ce qui se passe dans l'autre. C'est facultatif : avec une seule maison, rien
+ne change. Les apps iPhone, Apple TV, Mac et bureau ne le font pas encore.
+
+1. **Installez Paddock là-bas** comme ci-dessus, avec son propre `paddock.yaml`.
+2. **Rendez chaque maison joignable depuis l'autre** avec Nabu Casa, un VPN ou un reverse proxy — jamais une
+   redirection de port (voir [security.md](security.md#accès-depuis-lextérieur)). Utilisez `https` pour les deux : une
+   page ouverte en `https` ne peut pas se connecter à une maison en `http`, donc ni point ni sonnette pour elle,
+   seulement le changement de maison.
+3. **Déclarez chaque maison dans l'autre.** Dans le `paddock.yaml` de la première :
+
+   ```yaml
+   multiHome:
+     name: Maison                          # cette maison
+     others:
+       - name: Chalet                      # l'autre
+         url: https://cabin.example.org    # son Home Assistant, sans rien après l'adresse
+   ```
+
+   et dans le `paddock.yaml` de la seconde, l'inverse. Lancez `pnpm config:check`, déployez ou copiez le fichier,
+   puis rechargez la page.
+4. **Changer de maison** : touchez le nom de la maison (au-dessus de l'heure ; le titre de l'accueil sur un
+   téléphone), puis l'autre nom. Vous vous connectez là-bas une fois. Une tablette murale restée sur l'autre maison
+   revient seule après 5 minutes sans toucher.
+5. **Activer le point** : touchez le nom, puis **Se connecter à …**. Une fois sur chaque écran, dans chaque maison.
+
+Un navigateur kiosque limité à certaines adresses (liste blanche de Fully Kiosk) doit autoriser la seconde.
+
+| Point à côté du nom | Ce qu'il dit de l'autre maison |
+|---|---|
+| aucun | Rien à signaler. |
+| rouge | Son alarme sonne. |
+| jaune | Quelque chose à voir : une porte ou une fenêtre ouverte sans personne, un portail resté ouvert, une personne vue, un coup de sonnette. Après une personne ou une sonnette, il reste jusqu'à ce que vous alliez voir. |
+| gris | Pas de nouvelles : elle ne répond pas, ou cet écran n'y est pas connecté. |
+
+**Sa sonnette** (`cameras.doorbell` de l'autre maison) prend l'écran comme la vôtre, sous le nom de cette maison, avec
+les boutons de la caméra. Un coup de sonnette chez vous passe avant. L'image en direct utilise WebRTC ; quand cela ne
+passe pas, l'image est rafraîchie toutes les deux secondes. L'écran doit être allumé sur Paddock : une tablette murale
+ne reçoit pas de notification.
+
 ## Par la suite
 
 - **Changer un réglage** : modifiez `paddock.yaml`, lancez `pnpm config:check`, puis `pnpm run deploy` (ou copiez le fichier).
