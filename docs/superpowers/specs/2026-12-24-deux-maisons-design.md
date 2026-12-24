@@ -97,7 +97,7 @@ soi. La visite est marquée dans l'adresse ; une tablette installée au chalet n
 
 ## Le point sur l'autre maison
 
-À côté du nom (`⌂ Home › ●`) et, ouvert, sur le bouton de la maison concernée.
+En pastille au coin du nom (`⌂ Home● ›`) et, ouvert, sur le bouton de la maison concernée.
 
 | Point | Sens | Priorité |
 |---|---|---|

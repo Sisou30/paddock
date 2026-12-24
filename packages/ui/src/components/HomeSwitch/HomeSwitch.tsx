@@ -36,9 +36,11 @@ export function HomeSwitch({ names, dot, dotLabel, size, note, label, onSelectOt
     <div className={`${styles.switch} ${styles[size]}`}>
       <button className={styles.name} aria-label={`${names[0]}. ${label}`} aria-expanded={open} onClick={() => setOpen(true)}>
         {size === 'sidebar' && <Icon name="home" size={18} filled color="var(--pd-accent)" />}
-        <span className={styles.text}>{short(names[0])}</span>
+        <span className={styles.label}>
+          <span className={styles.text}>{short(names[0])}</span>
+          {dot && <span className={styles.dot} style={{ background: COLOURS[dot] }} role="img" aria-label={dotLabel} />}
+        </span>
         <Icon name="chevron_right" size={size === 'title' ? 26 : 20} color="var(--pd-text-2)" />
-        {dot && <span className={styles.dot} style={{ background: COLOURS[dot] }} role="img" aria-label={dotLabel} />}
       </button>
       {note && !open && <p className={styles.note}>{note}</p>}
       {open && (

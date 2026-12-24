@@ -134,7 +134,7 @@ ne change. Les apps iPhone, Apple TV, Mac et bureau ne le font pas encore.
 
 Un navigateur kiosque limité à certaines adresses (liste blanche de Fully Kiosk) doit autoriser la seconde.
 
-| Point à côté du nom | Ce qu'il dit de l'autre maison |
+| Point sur le nom | Ce qu'il dit de l'autre maison |
 |---|---|
 | aucun | Rien à signaler. |
 | rouge | Son alarme sonne. |

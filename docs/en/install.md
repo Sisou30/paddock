@@ -131,7 +131,7 @@ The iPhone, Apple TV, Mac and desktop apps do not do it yet.
 
 A kiosk browser limited to certain addresses (Fully Kiosk's URL whitelist) must allow the second one.
 
-| Dot next to the name | What it says about the other home |
+| Dot on the name | What it says about the other home |
 |---|---|
 | none | Nothing to see. |
 | red | Its alarm is ringing. |

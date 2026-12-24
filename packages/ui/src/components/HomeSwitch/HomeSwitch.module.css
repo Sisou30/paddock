@@ -25,6 +25,15 @@
   opacity: 0.7;
 }
 
+/* holds the badge, which the clipped text could not */
+.label {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  /* room for the badge before the arrow */
+  margin-right: 4px;
+}
+
 .text {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -44,11 +53,21 @@
   line-height: 1.1;
 }
 
+/* on the corner of the name, as a notification */
 .dot {
-  flex: none;
+  position: absolute;
+  top: -1px;
+  right: -7px;
   width: 9px;
   height: 9px;
   border-radius: 999px;
+}
+
+.title .dot {
+  top: 1px;
+  right: -8px;
+  width: 11px;
+  height: 11px;
 }
 
 .note {
