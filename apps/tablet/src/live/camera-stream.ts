@@ -1,3 +1,4 @@
+import type { HomeAssistant } from '@paddock/core'
 import { ha, haImage } from '../ha'
 
 /**
@@ -43,7 +44,13 @@ export function playWithSound(v: HTMLVideoElement, onMuted: (muted: boolean) => 
   onMuted(!soundWanted)
 }
 
-export function startCameraStream(entity: string, host: HTMLElement, cb: StreamCallbacks): CameraStream {
+/** Where the camera is. The other home has no HLS: its Home Assistant refuses it to a page it does not serve. */
+export interface StreamSource {
+  ha: HomeAssistant
+  hls: boolean
+}
+
+export function startCameraStream(entity: string, host: HTMLElement, cb: StreamCallbacks, source: StreamSource = { ha, hls: true }): CameraStream {
   let stopped = false
   let playing = false
   let pc: RTCPeerConnection | null = null
@@ -67,8 +74,9 @@ export function startCameraStream(entity: string, host: HTMLElement, cb: StreamC
 
   async function startHls() {
     if (stopped) return
+    if (!source.hls) return fail()
     try {
-      const r = await ha.command<{ url: string }>({ type: 'camera/stream', entity_id: entity, format: 'hls' })
+      const r = await source.ha.command<{ url: string }>({ type: 'camera/stream', entity_id: entity, format: 'hls' })
       if (stopped) return
       if (!r?.url) throw new Error('no stream url')
       const url = haImage(r.url)!
@@ -101,7 +109,7 @@ export function startCameraStream(entity: string, host: HTMLElement, cb: StreamC
   const fallback = () => {
     if (stopped || playing) return
     stopRtc()
-    console.warn('[paddock] WebRTC unavailable, falling back to HLS')
+    console.warn('[paddock] WebRTC unavailable, trying the fallback')
     startHls()
   }
 
@@ -109,7 +117,7 @@ export function startCameraStream(entity: string, host: HTMLElement, cb: StreamC
     try {
       let configuration: RTCConfiguration = {}
       try {
-        const c = await ha.command<{ configuration?: RTCConfiguration }>({ type: 'camera/webrtc/get_client_config', entity_id: entity })
+        const c = await source.ha.command<{ configuration?: RTCConfiguration }>({ type: 'camera/webrtc/get_client_config', entity_id: entity })
         configuration = c?.configuration ?? {}
       } catch {
         /* default configuration */
@@ -134,7 +142,7 @@ export function startCameraStream(entity: string, host: HTMLElement, cb: StreamC
       let session: string | null = null
       const pending: RTCIceCandidateInit[] = []
       const send = (c: RTCIceCandidateInit) =>
-        ha.command({ type: 'camera/webrtc/candidate', entity_id: entity, session_id: session, candidate: c }).catch(() => {})
+        source.ha.command({ type: 'camera/webrtc/candidate', entity_id: entity, session_id: session, candidate: c }).catch(() => {})
       peer.onicecandidate = (e) => {
         if (!e.candidate) return
         const c = e.candidate.toJSON()
@@ -144,7 +152,7 @@ export function startCameraStream(entity: string, host: HTMLElement, cb: StreamC
       const offer = await peer.createOffer()
       await peer.setLocalDescription(offer)
       type Msg = { type: string; session_id?: string; answer?: string; candidate?: string | RTCIceCandidateInit }
-      unsubscribe = ha.subscribe<Msg>({ type: 'camera/webrtc/offer', entity_id: entity, offer: offer.sdp }, async (m) => {
+      unsubscribe = source.ha.subscribe<Msg>({ type: 'camera/webrtc/offer', entity_id: entity, offer: offer.sdp }, async (m) => {
         try {
           if (!m || pc !== peer) return
           if (m.type === 'session') {

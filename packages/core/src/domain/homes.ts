@@ -43,6 +43,14 @@ export function homeDot({ connected, alarm, alerts, unseen }: { connected: boole
 /** The alerts that light the dot: what happens in the home. Weather, prices and batteries would keep it lit for days. */
 export const watchedAlerts = (alerts: Alert[]) => alerts.filter((a) => a.kind === 'openings' || a.kind === 'gate-open' || a.kind === 'person').length
 
+/** The sensors that say someone is there: the home page's own, or else the cameras'. */
+const watchedPeople = (config: PaddockConfig) =>
+  config.home.alerts.people ?? (config.cameras?.list ?? []).filter((c) => c.person).map((c) => ({ name: c.name, sensor: c.person! }))
+
+/** Someone seen right now: the dot then stays until that home is visited. */
+export const personSeen = (config: PaddockConfig, entities: HassEntities): boolean =>
+  watchedPeople(config).some((p) => entities[p.sensor]?.state === 'on')
+
 /** How many things of the other home light its dot, from its own settings and entities. */
 export function otherHomeAlerts(config: PaddockConfig, entities: HassEntities, now: number): number {
   const empty = nobodyHome(config.people.map((p) => toPerson(p, entities[p.entity])))
@@ -53,6 +61,6 @@ export function otherHomeAlerts(config: PaddockConfig, entities: HassEntities, n
     const openMinutes = view.state === 'open' && view.openSince !== null ? minutesOpen(view, now) : null
     return { name: cfg.name, openMinutes, alertAfter: view.alertAfterMinutes }
   })
-  const people = config.home.alerts.people ?? (config.cameras?.list ?? []).filter((c) => c.person).map((c) => ({ name: c.name, sensor: c.person! }))
+  const people = watchedPeople(config)
   return watchedAlerts(buildAlerts({ entities, config: { ...config.home.alerts, people }, offline: [], openings, gates }))
 }

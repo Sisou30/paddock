@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
-import { groupEvents, securityCalls, toCamera, type Camera, type CameraEvent, type EventFile } from '@paddock/core'
+import { doorbellShowing, groupEvents, ringSeen, securityCalls, toCamera, type Camera, type CameraEvent, type EventFile } from '@paddock/core'
 import { config } from '../config'
 import { ha, haImage } from '../ha'
 import { useHass } from './hass.store'
@@ -19,6 +19,8 @@ interface CamerasState {
   /** When each camera was last closed full screen: its tile fetches a new picture */
   refreshed: Record<string, number>
   ringAt: number
+  /** The other home's doorbell camera, full screen: someone is at its door */
+  visit: { camera: string; ringAt: number } | null
   securityHeld: { mode: string; until: number } | null
   events: CameraEvent[]
   eventsLoading: boolean
@@ -38,6 +40,7 @@ export const useCameras = create<CamerasState>()(() => ({
   broken: {},
   refreshed: {},
   ringAt: 0,
+  visit: null,
   securityHeld: null,
   events: [],
   eventsLoading: false,
@@ -93,7 +96,7 @@ let ringTimer: ReturnType<typeof setTimeout>
 
 export const cameras = {
   openCamera(entity: string) {
-    useCameras.setState({ open: entity, playing: false, mode: null, error: false })
+    useCameras.setState({ open: entity, visit: null, playing: false, mode: null, error: false })
     useUi.getState().touched()
   },
   close: () =>
@@ -106,6 +109,20 @@ export const cameras = {
       refreshed: s.open ? { ...s.refreshed, [s.open]: Date.now() } : s.refreshed,
       broken: s.open ? { ...s.broken, [s.open]: false } : s.broken,
     })),
+
+  closeVisit: () => useCameras.setState({ visit: null, playing: false, mode: null, error: false }),
+
+  /** The other home's doorbell: same as at home, unless someone is at this home's door. */
+  ringElsewhere(camera: string) {
+    const { open, ringAt } = useCameras.getState()
+    if (doorbellShowing(open, config.cameras?.doorbell?.camera, ringAt, Date.now())) return
+    useUi.setState({ saver: false, lastTouch: Date.now() })
+    useCameras.setState({ open: null, openEvent: null, visit: { camera, ringAt: Date.now() }, playing: false, mode: null, error: false })
+    clearTimeout(ringTimer)
+    ringTimer = setTimeout(() => {
+      if (useCameras.getState().visit && Date.now() - useUi.getState().lastTouch > 100e3) cameras.closeVisit()
+    }, 120e3)
+  },
 
   setTab(tab: 'live' | 'events') {
     useCameras.setState({ tab })
@@ -173,18 +190,7 @@ export const cameras = {
 let lastRing: string | undefined
 ha.onEntities((entities) => {
   const id = config.cameras?.doorbell?.event
-  const e = id ? entities[id] : undefined
-  if (!e || ['unknown', 'unavailable'].includes(e.state)) {
-    if (lastRing === undefined && e) lastRing = e.state
-    return
-  }
-  if (lastRing === undefined) {
-    lastRing = e.state
-    return
-  }
-  if (e.state !== lastRing) {
-    lastRing = e.state
-    const t = Date.parse(e.state)
-    if (!Number.isNaN(t) && Date.now() - t < 120e3) setTimeout(cameras.ring, 0)
-  }
+  const seen = ringSeen(lastRing, id ? entities[id]?.state : undefined, Date.now())
+  lastRing = seen.last
+  if (seen.ring) setTimeout(cameras.ring, 0)
 })

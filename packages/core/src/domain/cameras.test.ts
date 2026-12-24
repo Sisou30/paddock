@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cameraActionCall, groupEvents, toCameraAction } from './cameras'
+import { cameraActionCall, doorbellShowing, groupEvents, ringSeen, toCameraAction } from './cameras'
 
 const f = (dir: string, name: string) => ({ dir, name, id: `${dir}/${name}` })
 
@@ -55,5 +55,35 @@ describe('camera buttons', () => {
   it('switches a light on and off', () => {
     expect(cameraActionCall(lamp, toCameraAction(lamp, entity(lamp.entity, 'off')))).toMatchObject({ service: 'turn_on' })
     expect(cameraActionCall(lamp, toCameraAction(lamp, entity(lamp.entity, 'on')))).toMatchObject({ service: 'turn_off' })
+  })
+})
+
+describe('doorbell', () => {
+  const now = Date.parse('2026-11-21T12:00:00Z')
+  const at = (secondsAgo: number) => new Date(now - secondsAgo * 1000).toISOString()
+
+  it('does not ring on the first value seen', () => {
+    expect(ringSeen(undefined, at(5), now)).toEqual({ last: at(5), ring: false })
+  })
+  it('rings when the time of the last ring changes', () => {
+    expect(ringSeen(at(600), at(5), now)).toEqual({ last: at(5), ring: true })
+  })
+  it('does not ring for a ring two minutes old or more', () => {
+    expect(ringSeen(at(600), at(121), now).ring).toBe(false)
+  })
+  it('keeps the last ring while the doorbell is away', () => {
+    expect(ringSeen(at(600), 'unavailable', now)).toEqual({ last: at(600), ring: false })
+    expect(ringSeen(at(600), undefined, now)).toEqual({ last: at(600), ring: false })
+  })
+  it('rings for the first press of a doorbell never pressed', () => {
+    const { last } = ringSeen(undefined, 'unknown', now)
+    expect(ringSeen(last, at(1), now).ring).toBe(true)
+  })
+
+  it('shows someone at the door for two minutes', () => {
+    expect(doorbellShowing('camera.door', 'camera.door', now - 60e3, now)).toBe(true)
+    expect(doorbellShowing('camera.door', 'camera.door', now - 121e3, now)).toBe(false)
+    expect(doorbellShowing('camera.yard', 'camera.door', now, now)).toBe(false)
+    expect(doorbellShowing(null, undefined, now, now)).toBe(false)
   })
 })

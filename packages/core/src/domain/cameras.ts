@@ -131,3 +131,23 @@ export function cameraActionCall(cfg: CameraActionConfig, action: CameraAction):
   if (RUN_DOMAINS.includes(domain)) return { domain, service: 'turn_on', target: cfg.entity }
   return { domain: 'homeassistant', service: action.active ? 'turn_off' : 'turn_on', target: cfg.entity }
 }
+
+/* ---- Doorbell (an event entity: its state is the time of the last ring) ---- */
+
+/** A ring older than this is history: nothing to show. */
+const RING_MS = 120e3
+
+/**
+ * Compares the doorbell's state with the last one seen (`previous`, undefined at startup). The first time seen
+ * never rings: it may be yesterday's. `unknown` is remembered at startup, so that the first press ever counts.
+ */
+export function ringSeen(previous: string | undefined, state: string | undefined, now: number): { last: string | undefined; ring: boolean } {
+  if (state === undefined || state === 'unknown' || state === 'unavailable') return { last: previous ?? state, ring: false }
+  if (previous === undefined || state === previous) return { last: state, ring: false }
+  const at = Date.parse(state)
+  return { last: state, ring: !Number.isNaN(at) && now - at < RING_MS }
+}
+
+/** The camera on screen is the doorbell's, and it rang a moment ago. */
+export const doorbellShowing = (open: string | null, doorbell: string | undefined, ringAt: number, now: number): boolean =>
+  !!open && open === doorbell && now - ringAt < RING_MS

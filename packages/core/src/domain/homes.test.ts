@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PaddockConfig } from '../config/schema'
 import type { HassEntities } from '../ha/types'
-import { canProbe, homeDot, isVisit, otherHome, otherHomeAlerts, switchUrl, VISIT_MS, watchedAlerts } from './homes'
+import { canProbe, homeDot, isVisit, otherHome, otherHomeAlerts, personSeen, switchUrl, VISIT_MS, watchedAlerts } from './homes'
 
 const cabin = { name: 'Cabin', url: 'https://cabin.example.org' }
 
@@ -77,6 +77,11 @@ describe('what lights the dot, read from the other home', () => {
         { entity_id, state, attributes: {}, last_changed: '2026-01-10T11:00:00Z', last_updated: '2026-01-10T11:00:00Z' },
       ]),
     )
+
+  it('knows when a camera of the other home sees someone', () => {
+    expect(personSeen(config, house('off', 'not_home', 'closed', 'on'))).toBe(true)
+    expect(personSeen(config, house('on', 'not_home', 'open', 'off'))).toBe(false)
+  })
 
   it('is calm with everything closed and nobody seen', () => {
     expect(otherHomeAlerts(config, house('off', 'not_home', 'closed', 'off'), now)).toBe(0)

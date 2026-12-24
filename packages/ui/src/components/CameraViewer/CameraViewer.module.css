@@ -38,6 +38,15 @@
   font-weight: 700;
 }
 
+.place {
+  padding: 4px 18px;
+  border-radius: 999px;
+  background: var(--pd-accent);
+  color: #2a2008;
+  font-size: 30px;
+  font-weight: 800;
+}
+
 .status {
   font-size: 15px;
   font-weight: 600;
@@ -177,6 +186,10 @@
 
 :global([data-pd-layout='phone']) .title {
   font-size: 20px;
+}
+
+:global([data-pd-layout='phone']) .place {
+  font-size: 22px;
 }
 
 :global([data-pd-layout='phone']) .status {

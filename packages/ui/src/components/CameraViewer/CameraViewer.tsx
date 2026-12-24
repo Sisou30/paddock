@@ -5,6 +5,8 @@ import { useEscape } from '../../hooks/useEscape'
 
 export interface CameraViewerProps {
   title: string
+  /** Which home this camera is in, written large: only for the other one */
+  place?: string
   status: string
   /** Colored dot before the title (red = live) */
   dot?: string
@@ -21,13 +23,14 @@ export interface CameraViewerProps {
 }
 
 /** Full-screen camera / recording viewer. Tap outside the picture to close. */
-export function CameraViewer({ title, status, dot, snapshot, hostRef, sound, actions, onClose, layer = 45 }: CameraViewerProps) {
+export function CameraViewer({ place, title, status, dot, snapshot, hostRef, sound, actions, onClose, layer = 45 }: CameraViewerProps) {
   useEscape(onClose)
   return (
     <div className={styles.overlay} style={{ zIndex: layer }} onClick={onClose}>
       <div className={styles.head}>
         <div className={dot ? styles.titles : `${styles.titles} ${styles.baseline}`}>
           {dot && <span className={styles.dot} style={{ background: dot }} />}
+          {place && <span className={styles.place}>{place}</span>}
           <span className={styles.title}>{title}</span>
           <span className={styles.status}>{status}</span>
         </div>

@@ -1,6 +1,18 @@
 import { useEffect, useRef } from 'react'
 import { CameraViewer } from '@paddock/ui'
-import { cameraActionCall, loadCredentials, prettyFolder, snapshotUrl, toCameraAction, type CameraEvent } from '@paddock/core'
+import {
+  cameraActionCall,
+  doorbellShowing,
+  loadCredentials,
+  prettyFolder,
+  snapshotUrl,
+  toCamera,
+  toCameraAction,
+  type CameraConfig,
+  type CameraEvent,
+  type HassEntities,
+  type HomeAssistant,
+} from '@paddock/core'
 import { config } from '../config'
 import { ha } from '../ha'
 import { formatTime, formatWeekday, t } from '../i18n'
@@ -9,6 +21,7 @@ import { playRecording, startCameraStream, type CameraStream } from '../live/cam
 import { useClock } from '../stores/clock.store'
 import { cameras, useCameraList, useCameras } from '../stores/cameras.store'
 import { useHass } from '../stores/hass.store'
+import { homes, otherHa, useOtherHome } from '../stores/otherhome.store'
 
 const kindKey = (k: string) => `events.kind.${k}` as MessageKey
 
@@ -30,26 +43,35 @@ export function eventWhen(time: number, now: number): string {
   return `${label} · ${formatTime(d)}`
 }
 
-function LiveViewer({ entity }: { entity: string }) {
-  const { playing, mode, error, muted, ringAt } = useCameras()
+interface LiveProps {
+  entity: string
+  camera: CameraConfig | undefined
+  /** Where the camera is: its address, connection and states */
+  home: { url: string; ha: HomeAssistant; entities: HassEntities; hls: boolean; place?: string }
+  ringAt: number
+  onClose: () => void
+}
+
+function LiveViewer({ entity, camera: cfg, home, ringAt, onClose }: LiveProps) {
+  const { playing, mode, error, muted } = useCameras()
   const now = useClock((s) => s.now)
-  const camera = useCameraList().find((c) => c.entity === entity)
   const host = useRef<HTMLDivElement>(null)
   const stream = useRef<CameraStream | null>(null)
 
   useEffect(() => {
     if (!host.current) return
-    stream.current = startCameraStream(entity, host.current, {
-      onPlaying: (m) => useCameras.setState({ playing: true, mode: m }),
+    const callbacks = {
+      onPlaying: (m: 'rtc' | 'hls') => useCameras.setState({ playing: true, mode: m }),
       onError: () => useCameras.setState({ error: true }),
-      onMuted: (m) => useCameras.setState({ muted: m }),
-    })
+      onMuted: (m: boolean) => useCameras.setState({ muted: m }),
+    }
+    stream.current = startCameraStream(entity, host.current, callbacks, { ha: home.ha, hls: home.hls })
     return () => stream.current?.stop()
   }, [entity])
 
-  const entities = useHass((s) => s.entities)
-  const actions = (config.cameras?.list.find((c) => c.entity === entity)?.actions ?? []).map((cfg) => {
-    const state = toCameraAction(cfg, entities[cfg.entity])
+  const camera = cfg && toCamera(cfg, home.entities[entity])
+  const actions = (cfg?.actions ?? []).map((cfg) => {
+    const state = toCameraAction(cfg, home.entities[cfg.entity])
     return {
       id: cfg.entity,
       label: cfg.name,
@@ -58,19 +80,21 @@ function LiveViewer({ entity }: { entity: string }) {
       disabled: !state.available || state.moving,
       onPress: () => {
         const call = cameraActionCall(cfg, state)
-        if (call) ha.call(call)
+        if (call) home.ha.call(call)
       },
     }
   })
 
-  const ringing = config.cameras?.doorbell?.camera === entity && now - ringAt < 120e3
+  // a visit is only ever opened by a ring, so the camera shown is that home's doorbell
+  const ringing = doorbellShowing(entity, home.place ? entity : config.cameras?.doorbell?.camera, ringAt, now)
   const status = (ringing ? t('cameras.ringing') : '') + (playing ? t(mode === 'hls' ? 'cameras.liveDelayed' : 'cameras.liveNow') : error ? t('cameras.snapshots') : t('cameras.connecting'))
   return (
     <CameraViewer
+      place={home.place}
       title={camera?.name ?? ''}
       status={status}
       dot={playing ? 'var(--pd-coral)' : 'var(--pd-text-3)'}
-      snapshot={camera?.picture ? snapshotUrl(loadCredentials().url, camera.picture, playing ? 0 : Math.floor(now / 2000)) : ''}
+      snapshot={camera?.picture ? snapshotUrl(home.url, camera.picture, playing ? 0 : Math.floor(now / 2000)) : ''}
       hostRef={host}
       actions={actions}
       sound={{
@@ -82,9 +106,26 @@ function LiveViewer({ entity }: { entity: string }) {
           useCameras.setState({ muted: !on })
         },
       }}
-      onClose={cameras.close}
+      onClose={onClose}
     />
   )
+}
+
+function HomeViewer({ entity }: { entity: string }) {
+  const entities = useHass((s) => s.entities)
+  const ringAt = useCameras((s) => s.ringAt)
+  const camera = config.cameras?.list.find((c) => c.entity === entity)
+  return <LiveViewer entity={entity} camera={camera} home={{ url: loadCredentials().url, ha, entities, hls: true }} ringAt={ringAt} onClose={cameras.close} />
+}
+
+/** The other home's doorbell, under its name. */
+function VisitViewer({ entity, ringAt }: { entity: string; ringAt: number }) {
+  const theirs = useOtherHome((s) => s.home)
+  const found = homes()
+  if (!theirs || !found) return null
+  const camera = theirs.config.cameras?.list.find((c) => c.entity === entity)
+  const home = { url: found.other.url, ha: otherHa, entities: theirs.entities, hls: false, place: found.other.name }
+  return <LiveViewer entity={entity} camera={camera} home={home} ringAt={ringAt} onClose={cameras.closeVisit} />
 }
 
 function RecordingViewer({ event }: { event: CameraEvent }) {
@@ -121,9 +162,11 @@ function RecordingViewer({ event }: { event: CameraEvent }) {
 export function CameraOverlays() {
   const open = useCameras((s) => s.open)
   const openEvent = useCameras((s) => s.openEvent)
+  const visit = useCameras((s) => s.visit)
   return (
     <>
-      {open && <LiveViewer key={open} entity={open} />}
+      {open && <HomeViewer key={open} entity={open} />}
+      {visit && <VisitViewer key={`other:${visit.camera}`} entity={visit.camera} ringAt={visit.ringAt} />}
       {openEvent && <RecordingViewer event={openEvent} />}
     </>
   )

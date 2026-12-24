@@ -6,15 +6,19 @@ import {
   loadOtherCredentials,
   otherHome,
   otherHomeAlerts,
+  personSeen,
+  ringSeen,
   signInElsewhere,
   validateConfig,
   type Alarm,
+  type HassEntities,
   type HomeDot,
   type OtherHome,
   type PaddockConfig,
 } from '@paddock/core'
 import { config } from '../config'
 import { isDesktop } from '../desktop'
+import { cameras } from './cameras.store'
 
 /** This home's name and the other home, or null: one home only, or the desktop app (which cannot leave its own page). */
 export function homes(): { name: string; other: OtherHome } | null {
@@ -44,17 +48,33 @@ interface OtherHomeState {
   alerts: number
   /** Something happened there since this home was last visited. */
   unseen: boolean
+  /** Its settings and entities, for its doorbell's view; null until both are here. */
+  home: { config: PaddockConfig; entities: HassEntities } | null
 }
 
-export const useOtherHome = create<OtherHomeState>()(() => ({ signedIn: false, connected: false, alarm: false, alerts: 0, unseen: false }))
+export const useOtherHome = create<OtherHomeState>()(() => ({ signedIn: false, connected: false, alarm: false, alerts: 0, unseen: false, home: null }))
 
 export const useOtherDot = (): HomeDot => useOtherHome((s) => homeDot(s))
 
 let theirs: PaddockConfig | null = null
+let lastRing: string | undefined
 
 function read() {
   const connected = !!theirs && otherHa.status === 'live' && Object.keys(otherHa.entities).length > 0
   useOtherHome.setState({ connected, alerts: connected ? otherHomeAlerts(theirs!, otherHa.entities, Date.now()) : 0 })
+  if (!connected) return
+  const entities = otherHa.entities
+  useOtherHome.setState({ home: { config: theirs!, entities } })
+  if (personSeen(theirs!, entities)) useOtherHome.setState({ unseen: true })
+
+  const doorbell = theirs!.cameras?.doorbell
+  if (!doorbell) return
+  const seen = ringSeen(lastRing, doorbell.event ? entities[doorbell.event]?.state : undefined, Date.now())
+  lastRing = seen.last
+  if (!seen.ring) return
+  // stays lit until that home is visited: switching there loads another page
+  useOtherHome.setState({ unseen: true })
+  cameras.ringElsewhere(doorbell.camera)
 }
 
 const RETRY_MS = 30000
