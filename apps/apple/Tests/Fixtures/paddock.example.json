@@ -506,6 +506,7 @@
     }
   },
   "cameras": {
+    "defaultGroup": "House",
     "list": [
       {
         "entity": "camera.front_door",

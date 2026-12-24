@@ -352,6 +352,7 @@ gaming:
     volume: 50
     restore: 0
 cameras:
+  defaultGroup: House
   list:
     - entity: camera.front_door
       name: Front door
