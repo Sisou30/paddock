@@ -356,8 +356,10 @@ cameras:
     - entity: camera.front_door
       name: Front door
       person: binary_sensor.front_door_person
+      group: House
     - entity: camera.garden
       name: Garden
+      group: Garden
       actions:
         - entity: cover.garden_gate
           name: Gate

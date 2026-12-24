@@ -392,6 +392,7 @@
   "alert.integration": "Uppdatera Paddock-integrationen",
   "alert.integrationDetail": "{version} eller senare, via HACS, och starta sedan om Home Assistant",
   "alert.openings": "Lämnat öppet",
+  "cameras.allGroups": "Alla · {n}",
   "cameras.live": "Kameror",
   "cameras.events": "Händelser",
   "cameras.offline": "Offline",

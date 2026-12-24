@@ -415,6 +415,7 @@
   "alert.integration": "Обновите интеграцию Paddock",
   "alert.integrationDetail": "{version} или новее, через HACS, затем перезапустите Home Assistant",
   "alert.openings": "Оставлено открытым",
+  "cameras.allGroups": "Все · {n}",
   "cameras.live": "Камеры",
   "cameras.events": "События",
   "cameras.offline": "Не в сети",

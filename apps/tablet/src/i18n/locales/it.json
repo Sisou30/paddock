@@ -395,6 +395,7 @@
   "alert.integration": "Aggiorna l'integrazione Paddock",
   "alert.integrationDetail": "{version} o successiva, con HACS, poi riavvia Home Assistant",
   "alert.openings": "Rimasto aperto",
+  "cameras.allGroups": "Tutte · {n}",
   "cameras.live": "Telecamere",
   "cameras.events": "Eventi",
   "cameras.offline": "Offline",

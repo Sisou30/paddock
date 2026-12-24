@@ -131,3 +131,26 @@ export function cameraActionCall(cfg: CameraActionConfig, action: CameraAction):
   if (RUN_DOMAINS.includes(domain)) return { domain, service: 'turn_on', target: cfg.entity }
   return { domain: 'homeassistant', service: action.active ? 'turn_off' : 'turn_on', target: cfg.entity }
 }
+
+/* ---- Groups (a home, a relative's place…) ---- */
+
+type Grouped = { entity: string; name: string; group?: string }
+
+/** The groups of the list, each once, in the order they first appear. */
+export const cameraGroups = (list: { group?: string }[]): string[] => [...new Set(list.map((c) => c.group).filter((g): g is string => !!g))]
+
+/** The group on screen ('' = every camera): what was touched, else the default when a camera carries it. */
+export function shownGroup(groups: string[], picked: string | null, fallback?: string): string {
+  const wanted = picked ?? fallback ?? ''
+  return groups.includes(wanted) ? wanted : ''
+}
+
+export const inGroup = <T extends { group?: string }>(list: T[], group: string): T[] => (group ? list.filter((c) => c.group === group) : list)
+
+const slug = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '_')
+
+/** The group of a folder of recordings, which is named after its camera (its name or its entity). */
+export function folderGroup(dir: string, list: Grouped[]): string | undefined {
+  const folder = slug(dir)
+  return list.find((c) => slug(c.name) === folder || slug(c.entity.split('.')[1]) === folder)?.group
+}
