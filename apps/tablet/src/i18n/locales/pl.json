@@ -1007,5 +1007,11 @@
   "homes.alarm": "{name}: włączył się alarm",
   "homes.event": "{name}: coś do sprawdzenia",
   "homes.offline": "{name}: brak wiadomości",
-  "homes.back": "Wróć do drugiego domu"
+  "homes.back": "Wróć do drugiego domu",
+  "homes.link.title": "Połącz z {name}",
+  "homes.link.help": "{name} będzie odtąd widzieć ten dom i nim sterować.",
+  "homes.link.allow": "Zezwól",
+  "homes.link.cancel": "Nie teraz",
+  "homes.link.failed": "Nie udało się. Spróbuj ponownie.",
+  "homes.link.unknown": "Ta prośba pochodzi z adresu, którego paddock.yaml tego domu ({address}) nie zawiera. Nic nie zostało wysłane."
 }

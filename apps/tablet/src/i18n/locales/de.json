@@ -943,5 +943,11 @@
   "homes.alarm": "{name}: Der Alarm läutet",
   "homes.event": "{name}: Es gibt etwas zu sehen",
   "homes.offline": "{name}: keine Nachricht",
-  "homes.back": "Zurück zum anderen Zuhause"
+  "homes.back": "Zurück zum anderen Zuhause",
+  "homes.link.title": "Mit {name} verbinden",
+  "homes.link.help": "{name} kann dieses Zuhause ab jetzt sehen und steuern.",
+  "homes.link.allow": "Erlauben",
+  "homes.link.cancel": "Nicht jetzt",
+  "homes.link.failed": "Das hat nicht geklappt. Versuchen Sie es erneut.",
+  "homes.link.unknown": "Diese Anfrage kommt von einer Adresse, die die paddock.yaml dieses Zuhauses ({address}) nicht nennt. Es wurde nichts gesendet."
 }

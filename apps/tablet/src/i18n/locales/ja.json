@@ -907,5 +907,11 @@
   "homes.alarm": "{name}：警報が鳴っています",
   "homes.event": "{name}：確認することがあります",
   "homes.offline": "{name}：応答がありません",
-  "homes.back": "もう一方の家に戻る"
+  "homes.back": "もう一方の家に戻る",
+  "homes.link.title": "{name}と連携",
+  "homes.link.help": "{name}から、この家の状態の確認と操作ができるようになります。",
+  "homes.link.allow": "許可",
+  "homes.link.cancel": "今はしない",
+  "homes.link.failed": "うまくいきませんでした。もう一度お試しください。",
+  "homes.link.unknown": "このリクエストは、この家（{address}）の paddock.yaml に記載されていないアドレスから届きました。何も送信していません。"
 }

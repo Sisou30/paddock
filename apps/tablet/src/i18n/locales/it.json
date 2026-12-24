@@ -946,5 +946,11 @@
   "homes.alarm": "{name}: l’allarme sta suonando",
   "homes.event": "{name}: c’è qualcosa da vedere",
   "homes.offline": "{name}: nessuna notizia",
-  "homes.back": "Torna all’altra casa"
+  "homes.back": "Torna all’altra casa",
+  "homes.link.title": "Collega a {name}",
+  "homes.link.help": "{name} potrà d’ora in poi vedere e comandare questa casa.",
+  "homes.link.allow": "Consenti",
+  "homes.link.cancel": "Non ora",
+  "homes.link.failed": "Non ha funzionato. Riprova.",
+  "homes.link.unknown": "Questa richiesta arriva da un indirizzo che il paddock.yaml di questa casa ({address}) non dichiara. Non è stato inviato nulla."
 }

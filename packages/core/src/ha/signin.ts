@@ -161,18 +161,15 @@ export async function finishSignIn(flow: SignInFlow, code: string, name: string,
   }
 }
 
-/** Why this device went to sign in: to open its home, or to watch the other one. */
-export type SignInPurpose = 'home' | 'other'
-
 /** What this device asked for, kept in the tab while Home Assistant's page is shown. */
 const ASKED = 'paddock_signin'
 
 // getRandomValues, not randomUUID: a wall tablet on http has no secure context
-const nonce = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
+export const nonce = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
 
 /** Leaves for Home Assistant's own sign-in page; it sends the browser back here with `?auth_callback=1`. */
-export function signInElsewhere(url: string, purpose: SignInPurpose = 'home'): void {
-  const asked = { nonce: nonce(), url: clean(url), purpose }
+export function signInElsewhere(url: string): void {
+  const asked = { nonce: nonce(), url: clean(url) }
   const query = new URLSearchParams(location.search)
   query.set('pd', asked.nonce)
   try {
@@ -191,8 +188,8 @@ export const backFromSignIn = () => new URLSearchParams(location.search).has('au
  * What this device asked for, when the return in the address is the answer to it; null otherwise.
  * Anyone can write a link that looks like a return: only the value put in our own request tells them apart.
  */
-export function expectedReturn(search: string, stored: string | null): { url: string; purpose: SignInPurpose } | null {
-  let asked: { nonce?: unknown; url?: unknown; purpose?: unknown } | null = null
+export function expectedReturn(search: string, stored: string | null): { url: string } | null {
+  let asked: { nonce?: unknown; url?: unknown } | null = null
   try {
     asked = JSON.parse(stored || 'null')
   } catch {
@@ -200,7 +197,7 @@ export function expectedReturn(search: string, stored: string | null): { url: st
   }
   if (!asked || typeof asked.nonce !== 'string' || !asked.nonce || typeof asked.url !== 'string') return null
   if (new URLSearchParams(search).get('pd') !== asked.nonce) return null
-  return { url: asked.url, purpose: asked.purpose === 'other' ? 'other' : 'home' }
+  return { url: asked.url }
 }
 
 /** Reads what was asked, once. */
@@ -218,7 +215,7 @@ function takeAsked(): string | null {
  * Back from Home Assistant's page: finishes the sign-in and returns this device's credentials,
  * or null when the answer could not be used (not asked by this device, page reloaded, link opened twice).
  */
-export async function returnFromSignIn(name: string): Promise<{ url: string; token: string; purpose: SignInPurpose } | null> {
+export async function returnFromSignIn(name: string): Promise<{ url: string; token: string } | null> {
   const query = new URLSearchParams(location.search)
   const expected = expectedReturn(location.search, takeAsked())
   try {
@@ -226,7 +223,7 @@ export async function returnFromSignIn(name: string): Promise<{ url: string; tok
     // limitHassInstance: the address carried back has to be the one asked
     const auth = await getAuth({ hassUrl: expected.url, limitHassInstance: true })
     try {
-      return { url: auth.data.hassUrl, token: await deviceToken(auth.data.hassUrl, auth.accessToken, name), purpose: expected.purpose }
+      return { url: auth.data.hassUrl, token: await deviceToken(auth.data.hassUrl, auth.accessToken, name) }
     } finally {
       auth.revoke().catch(() => {})
     }

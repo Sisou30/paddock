@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { expectedReturn, returnFromSignIn, signInElsewhere } from './signin'
 
-const stored = JSON.stringify({ nonce: 'n1', url: 'https://cabin.example.org', purpose: 'other' })
+const stored = JSON.stringify({ nonce: 'n1', url: 'https://cabin.example.org' })
 
 describe('coming back from Home Assistant’s sign-in page', () => {
   it('is expected when it carries what this device put in its own request', () => {
-    expect(expectedReturn('?v=1&pd=n1&auth_callback=1&code=c', stored)).toEqual({ url: 'https://cabin.example.org', purpose: 'other' })
+    expect(expectedReturn('?v=1&pd=n1&auth_callback=1&code=c', stored)).toEqual({ url: 'https://cabin.example.org' })
   })
 
   it('is not expected with another value, without one, or when nothing was asked', () => {
@@ -56,10 +56,10 @@ describe('a sign-in return', () => {
 
   it('is asked for with a value of this device’s own, remembered for the way back', async () => {
     const page = browser('?v=1')
-    signInElsewhere('https://cabin.example.org/', 'other')
+    signInElsewhere('https://cabin.example.org/')
     await vi.waitFor(() => expect(page.at.href).toContain('/auth/authorize'))
     const record = JSON.parse(page.session.get('paddock_signin')!)
-    expect(record).toMatchObject({ url: 'https://cabin.example.org', purpose: 'other' })
+    expect(record).toMatchObject({ url: 'https://cabin.example.org' })
     expect(record.nonce.length).toBeGreaterThanOrEqual(16)
     const redirect = new URL(new URL(page.at.href).searchParams.get('redirect_uri')!)
     expect(redirect.searchParams.get('pd')).toBe(record.nonce)

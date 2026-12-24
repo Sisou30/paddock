@@ -946,5 +946,11 @@
   "homes.alarm": "{name} : l’alarme sonne",
   "homes.event": "{name} : quelque chose à voir",
   "homes.offline": "{name} : sans nouvelles",
-  "homes.back": "Revenir à l’autre maison"
+  "homes.back": "Revenir à l’autre maison",
+  "homes.link.title": "Relier à {name}",
+  "homes.link.help": "{name} pourra désormais voir et commander cette maison.",
+  "homes.link.allow": "Autoriser",
+  "homes.link.cancel": "Pas maintenant",
+  "homes.link.failed": "Cela n’a pas marché. Réessayez.",
+  "homes.link.unknown": "Cette demande vient d’une adresse que le paddock.yaml de cette maison ({address}) ne déclare pas. Rien n’a été envoyé."
 }

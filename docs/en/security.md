@@ -79,6 +79,10 @@ two Paddocks keep their own, and the dot keeps one more for the other home. So:
 The second connection reads: it only acts when you press a button under the other home's doorbell camera.
 Paddock accepts a sign-in coming back from Home Assistant only when that screen asked for it.
 
+**Connect to …** makes the other home create a token for this screen. It gives it only after a touch on **Allow**, only
+to the address its own `paddock.yaml` declares, and after the `#` of the address, which is not sent to a server. The
+token has the rights of the account signed in there.
+
 ## If a device is lost
 
 Home Assistant → the profile of the account that device used → **Security** → **Long-lived access tokens** →

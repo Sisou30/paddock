@@ -9,7 +9,7 @@ import {
   otherHomeAlerts,
   personSeen,
   ringSeen,
-  signInElsewhere,
+  askLink,
   validateConfig,
   type HassEntities,
   type HomeDot,
@@ -120,9 +120,9 @@ export function startOtherHome() {
   watch(found.other.url)
 }
 
-/** To Home Assistant's own page of the other home, which sends the browser back here. */
+/** To the other home's Paddock, which signs in there and sends a token back here. */
 export async function connectOtherHome(home: OtherHome): Promise<boolean> {
   if (!(await answers(home))) return false
-  signInElsewhere(home.url, 'other')
+  askLink(home.url)
   return true
 }

@@ -79,6 +79,10 @@ Un écran qui passe d'une maison à l'autre ([install.md](install.md#ajouter-une
 La seconde connexion ne fait que lire : elle n'agit que si vous touchez un bouton sous la caméra de la sonnette de
 l'autre maison. Paddock n'accepte un retour de connexion de Home Assistant que si cet écran l'a demandé.
 
+**Se connecter à …** fait créer par l'autre maison un jeton pour cet écran. Elle ne le donne qu'après un toucher sur
+**Autoriser**, seulement à l'adresse que son propre `paddock.yaml` déclare, et après le `#` de l'adresse, qui n'est pas
+envoyé à un serveur. Ce jeton a les droits du compte connecté là-bas.
+
 ## Si un appareil est perdu
 
 Home Assistant → profil du compte utilisé par cet appareil → **Sécurité** → **Jetons d'accès longue durée** →

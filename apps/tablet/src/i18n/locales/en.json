@@ -943,5 +943,11 @@
   "homes.alarm": "{name}: the alarm is ringing",
   "homes.event": "{name}: something to look at",
   "homes.offline": "{name}: no news from it",
-  "homes.back": "Back to the other home"
+  "homes.back": "Back to the other home",
+  "homes.link.title": "Link to {name}",
+  "homes.link.help": "{name} will be able to see and control this home from now on.",
+  "homes.link.allow": "Allow",
+  "homes.link.cancel": "Not now",
+  "homes.link.failed": "That did not work. Try again.",
+  "homes.link.unknown": "This request comes from an address that paddock.yaml of this home ({address}) does not declare. Nothing was sent."
 }

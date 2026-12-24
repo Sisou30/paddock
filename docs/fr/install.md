@@ -126,9 +126,11 @@ ne change. Les apps iPhone, Apple TV, Mac et bureau ne le font pas encore.
    et dans le `paddock.yaml` de la seconde, l'inverse. Lancez `pnpm config:check`, déployez ou copiez le fichier,
    puis rechargez la page.
 4. **Changer de maison** : touchez le nom de la maison (au-dessus de l'heure ; le titre de l'accueil sur un
-   téléphone), puis l'autre nom. Vous vous connectez là-bas une fois. Une tablette murale restée sur l'autre maison
+   téléphone), puis l'autre nom. La première fois, connectez-vous là-bas. Une tablette murale restée sur l'autre maison
    revient seule après 5 minutes sans toucher.
-5. **Activer le point** : touchez le nom, puis **Se connecter à …**. Une fois sur chaque écran, dans chaque maison.
+5. **Activer le point** : touchez le nom, puis **Se connecter à …**. Le Paddock de l'autre maison s'ouvre :
+   connectez-vous, puis touchez **Autoriser**. Vous revenez avec le point actif. Une fois sur chaque écran : cette
+   connexion sert aussi à vos visites.
 
 Un navigateur kiosque limité à certaines adresses (liste blanche de Fully Kiosk) doit autoriser la seconde.
 

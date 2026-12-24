@@ -907,5 +907,11 @@
   "homes.alarm": "{name}：警报正在响",
   "homes.event": "{name}：有情况需要查看",
   "homes.offline": "{name}：没有消息",
-  "homes.back": "返回另一处住所"
+  "homes.back": "返回另一处住所",
+  "homes.link.title": "关联到{name}",
+  "homes.link.help": "{name}今后可以查看并控制这处住所。",
+  "homes.link.allow": "允许",
+  "homes.link.cancel": "暂不",
+  "homes.link.failed": "没有成功，请重试。",
+  "homes.link.unknown": "该请求来自本住所（{address}）的 paddock.yaml 未声明的地址。未发送任何内容。"
 }

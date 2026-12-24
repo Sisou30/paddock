@@ -125,8 +125,9 @@ The iPhone, Apple TV, Mac and desktop apps do not do it yet.
    and in the `paddock.yaml` of the second, the other way round. Run `pnpm config:check`, deploy or copy the file,
    and reload the page.
 4. **Switch**: touch the home's name (above the clock; the title of the home page on a phone), then the other name.
-   You sign in there once. A wall tablet left on the other home comes back by itself after 5 minutes without a touch.
-5. **Turn the dot on**: touch the name, then **Connect to …**. Do this once on each screen, in each home.
+   The first time, sign in there. A wall tablet left on the other home comes back by itself after 5 minutes without a touch.
+5. **Turn the dot on**: touch the name, then **Connect to …**. The other home's Paddock opens: sign in there, then
+   touch **Allow**. You are sent back with the dot on. Once on each screen: that sign-in also serves your visits.
 
 A kiosk browser limited to certain addresses (Fully Kiosk's URL whitelist) must allow the second one.
 

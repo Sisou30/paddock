@@ -1,6 +1,7 @@
 import { useWindowLayout } from '@paddock/ui'
 import { PhoneShell } from './phone/PhoneShell'
 import { Shell } from './shell/Shell'
+import { LinkHome } from './shell/LinkHome'
 import { SetupScreen } from './shell/SetupScreen'
 import { useConnection } from './stores/connection.store'
 
@@ -11,7 +12,7 @@ export function App() {
   return (
     <>
       {phone ? <PhoneShell /> : <Shell />}
-      {setupOpen && <SetupScreen />}
+      {setupOpen ? <SetupScreen /> : <LinkHome />}
     </>
   )
 }

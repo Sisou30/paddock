@@ -943,5 +943,11 @@
   "homes.alarm": "{name}: larmet går",
   "homes.event": "{name}: något att titta på",
   "homes.offline": "{name}: inga nyheter",
-  "homes.back": "Tillbaka till det andra hemmet"
+  "homes.back": "Tillbaka till det andra hemmet",
+  "homes.link.title": "Koppla till {name}",
+  "homes.link.help": "{name} kommer nu att kunna se och styra det här hemmet.",
+  "homes.link.allow": "Tillåt",
+  "homes.link.cancel": "Inte nu",
+  "homes.link.failed": "Det gick inte. Försök igen.",
+  "homes.link.unknown": "Begäran kommer från en adress som det här hemmets paddock.yaml ({address}) inte anger. Inget har skickats."
 }
