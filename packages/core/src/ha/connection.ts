@@ -79,9 +79,24 @@ export class HomeAssistant {
     return conn.sendMessagePromise<T>(message as any)
   }
 
-  async subscribe<T = unknown>(message: Record<string, unknown>, callback: (data: T) => void): Promise<() => void> {
+  /** `resubscribe: false` for a caller that subscribes again by itself each time the line returns. */
+  async subscribe<T = unknown>(message: Record<string, unknown>, callback: (data: T) => void, options?: { resubscribe?: boolean }): Promise<() => void> {
     const conn = await this.ready()
-    return conn.subscribeMessage<T>(callback, message as any)
+    return conn.subscribeMessage<T>(callback, message as any, options)
+  }
+
+  /** A home that loses its power or its internet closes nothing: asks, and drops a line that does not answer. */
+  async checkAlive(timeoutMs = 10000) {
+    const conn = this.connection
+    if (!conn || this.status !== 'live') return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+      await Promise.race([conn.ping(), new Promise((_, reject) => (timer = setTimeout(reject, timeoutMs)))])
+    } catch {
+      conn.reconnect(true)
+    } finally {
+      clearTimeout(timer)
+    }
   }
 
   onEntities(listener: Listener<HassEntities>): () => void {

@@ -945,5 +945,6 @@
   "homes.connect": "Collega {name}",
   "homes.alarm": "{name}: l’allarme sta suonando",
   "homes.event": "{name}: c’è qualcosa da vedere",
-  "homes.offline": "{name}: nessuna notizia"
+  "homes.offline": "{name}: nessuna notizia",
+  "homes.back": "Torna all’altra casa"
 }

@@ -64,3 +64,6 @@ export function otherHomeAlerts(config: PaddockConfig, entities: HassEntities, n
   const people = watchedPeople(config)
   return watchedAlerts(buildAlerts({ entities, config: { ...config.home.alerts, people }, offline: [], openings, gates }))
 }
+
+/** A visit nobody has touched for a while: time to go back home. */
+export const visitOver = (search: string, lastTouch: number, now: number): boolean => isVisit(search) && now - lastTouch > VISIT_MS

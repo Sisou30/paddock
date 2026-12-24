@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { HomeSwitch, type HomeSwitchProps } from '@paddock/ui'
-import { canProbe, isVisit, switchUrl, VISIT_MS, type OtherHome } from '@paddock/core'
+import { canProbe, isVisit, switchUrl, type OtherHome } from '@paddock/core'
 import { t } from '../i18n'
 import { answers, connectOtherHome, homes, useOtherDot, useOtherHome } from '../stores/otherhome.store'
-import { useUi } from '../stores/ui.store'
 
 /** Leaves for the other home's Paddock, unless it does not answer. */
-async function leaveFor(home: OtherHome): Promise<boolean> {
+export async function leaveFor(home: OtherHome): Promise<boolean> {
   if (!(await answers(home))) return false
   location.assign(switchUrl(home, isVisit(location.search)))
   return true
@@ -21,14 +20,6 @@ export function HomeSwitchWidget({ size }: { size: HomeSwitchProps['size'] }) {
   const dot = useOtherDot()
   const signedIn = useOtherHome((s) => s.signedIn)
 
-  // a wall tablet left on the other home comes back: nobody switches off the heating there believing to be at home
-  useEffect(() => {
-    if (!found || size !== 'sidebar' || !isVisit(location.search)) return
-    const check = setInterval(() => {
-      if (Date.now() - useUi.getState().lastTouch > VISIT_MS) leaveFor(found.other)
-    }, 15000)
-    return () => clearInterval(check)
-  }, [found?.other.url, size])
   useEffect(() => () => clearTimeout(timer.current), [])
 
   if (!found) return null

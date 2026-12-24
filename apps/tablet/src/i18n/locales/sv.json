@@ -942,5 +942,6 @@
   "homes.connect": "Anslut till {name}",
   "homes.alarm": "{name}: larmet går",
   "homes.event": "{name}: något att titta på",
-  "homes.offline": "{name}: inga nyheter"
+  "homes.offline": "{name}: inga nyheter",
+  "homes.back": "Tillbaka till det andra hemmet"
 }

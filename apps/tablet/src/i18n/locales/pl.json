@@ -1006,5 +1006,6 @@
   "homes.connect": "Połącz z: {name}",
   "homes.alarm": "{name}: włączył się alarm",
   "homes.event": "{name}: coś do sprawdzenia",
-  "homes.offline": "{name}: brak wiadomości"
+  "homes.offline": "{name}: brak wiadomości",
+  "homes.back": "Wróć do drugiego domu"
 }

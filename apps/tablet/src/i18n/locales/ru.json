@@ -1001,5 +1001,6 @@
   "homes.connect": "Подключиться: {name}",
   "homes.alarm": "{name}: сработала сигнализация",
   "homes.event": "{name}: есть на что взглянуть",
-  "homes.offline": "{name}: нет связи"
+  "homes.offline": "{name}: нет связи",
+  "homes.back": "Вернуться в другой дом"
 }

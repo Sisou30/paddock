@@ -6,6 +6,7 @@ import { config } from './config'
 import { isDesktop, startDesktop } from './desktop'
 import { startConnection } from './stores/connection.store'
 import { startOtherHome } from './stores/otherhome.store'
+import { watchVisit } from './visit'
 import { watchHome, watchIdle } from './stores/ui.store'
 // Data sources that start with the connection
 import './stores/agenda.store'
@@ -27,6 +28,7 @@ export function start() {
   if (!isDesktop && layoutFor(window.innerWidth, window.innerHeight) !== 'phone') {
     watchIdle(config.idleMinutes)
     watchHome(config.homeAfterMinutes)
+    watchVisit()
   }
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

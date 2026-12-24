@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import {
   canProbe,
+  followHome,
   HomeAssistant,
   homeDot,
   loadOtherCredentials,
@@ -10,19 +11,18 @@ import {
   ringSeen,
   signInElsewhere,
   validateConfig,
-  type Alarm,
   type HassEntities,
   type HomeDot,
   type OtherHome,
   type PaddockConfig,
 } from '@paddock/core'
-import { config } from '../config'
+import { config, configSource } from '../config'
 import { isDesktop } from '../desktop'
 import { cameras } from './cameras.store'
 
 /** This home's name and the other home, or null: one home only, or the desktop app (which cannot leave its own page). */
 export function homes(): { name: string; other: OtherHome } | null {
-  const other = isDesktop ? null : otherHome(config.multiHome)
+  const other = isDesktop || configSource === 'example' ? null : otherHome(config.multiHome)
   return other && config.multiHome ? { name: config.multiHome.name, other } : null
 }
 
@@ -57,10 +57,12 @@ export const useOtherHome = create<OtherHomeState>()(() => ({ signedIn: false, c
 export const useOtherDot = (): HomeDot => useOtherHome((s) => homeDot(s))
 
 let theirs: PaddockConfig | null = null
+/** Its settings and alarm have answered on the line as it is now: without that, no news is not good news. */
+let checked = false
 let lastRing: string | undefined
 
 function read() {
-  const connected = !!theirs && otherHa.status === 'live' && Object.keys(otherHa.entities).length > 0
+  const connected = checked && !!theirs && otherHa.status === 'live' && Object.keys(otherHa.entities).length > 0
   useOtherHome.setState({ connected, alerts: connected ? otherHomeAlerts(theirs!, otherHa.entities, Date.now()) : 0 })
   if (!connected) return
   const entities = otherHa.entities
@@ -85,14 +87,7 @@ async function watch(url: string) {
   if (!credentials) return
   try {
     await otherHa.connect(credentials)
-    const fresh = await otherHa.command<PaddockConfig>({ type: 'paddock/config' })
-    if (validateConfig(fresh).some((p) => p.level === 'error')) throw new Error('invalid paddock.yaml')
-    theirs = fresh
-    read()
-    // an older integration has no alarm: the rest is still watched
-    otherHa.subscribe<Alarm>({ type: 'paddock/alarm/subscribe' }, (alarm) => useOtherHome.setState({ alarm: alarm.state.state === 'triggered' })).catch(() => {})
   } catch (error) {
-    console.warn('[paddock] other home', error)
     otherHa.close()
     // a token it refuses will not be accepted later either: ask to sign in again
     if ((error as Error).message === 'invalid-auth') useOtherHome.setState({ signedIn: false })
@@ -104,14 +99,24 @@ async function watch(url: string) {
 export function startOtherHome() {
   const found = homes()
   if (!found) return
-  otherHa.onStatus((status) => {
-    // the alarm is not kept while the line is down: it is sent again when it comes back
-    if (status !== 'live') useOtherHome.setState({ alarm: false })
-    read()
+  followHome(otherHa, {
+    valid: (fresh) => !validateConfig(fresh).some((p) => p.level === 'error'),
+    config: (fresh) => {
+      theirs = fresh
+    },
+    ringing: (alarm) => useOtherHome.setState({ alarm }),
+    checked: (on) => {
+      checked = on
+      read()
+    },
+    refused: () => useOtherHome.setState({ signedIn: false }),
   })
   otherHa.onEntities(read)
-  // a gate "left open" is a matter of time, not of a change
-  setInterval(read, 60000)
+  setInterval(() => {
+    otherHa.checkAlive()
+    // a gate "left open" is a matter of time, not of a change
+    read()
+  }, 60000)
   watch(found.other.url)
 }
 

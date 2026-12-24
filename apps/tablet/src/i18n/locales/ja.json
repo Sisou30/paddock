@@ -906,5 +906,6 @@
   "homes.connect": "{name}に接続",
   "homes.alarm": "{name}：警報が鳴っています",
   "homes.event": "{name}：確認することがあります",
-  "homes.offline": "{name}：応答がありません"
+  "homes.offline": "{name}：応答がありません",
+  "homes.back": "もう一方の家に戻る"
 }

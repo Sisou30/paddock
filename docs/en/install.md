@@ -126,7 +126,7 @@ The iPhone, Apple TV, Mac and desktop apps do not do it yet.
    and reload the page.
 4. **Switch**: touch the home's name (above the clock; the title of the home page on a phone), then the other name.
    You sign in there once. A wall tablet left on the other home comes back by itself after 5 minutes without a touch.
-5. **Turn the dot on**: touch the name, then **Sign in to …**. Do this once on each screen, in each home.
+5. **Turn the dot on**: touch the name, then **Connect to …**. Do this once on each screen, in each home.
 
 A kiosk browser limited to certain addresses (Fully Kiosk's URL whitelist) must allow the second one.
 

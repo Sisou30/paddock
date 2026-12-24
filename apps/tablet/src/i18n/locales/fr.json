@@ -945,5 +945,6 @@
   "homes.connect": "Se connecter à {name}",
   "homes.alarm": "{name} : l’alarme sonne",
   "homes.event": "{name} : quelque chose à voir",
-  "homes.offline": "{name} : sans nouvelles"
+  "homes.offline": "{name} : sans nouvelles",
+  "homes.back": "Revenir à l’autre maison"
 }

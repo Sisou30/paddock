@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { finishSignIn, loadCredentials, signInElsewhere, SignInFlow, type SignInStep } from '@paddock/core'
+import { finishSignIn, isVisit, loadCredentials, signInElsewhere, SignInFlow, type SignInStep } from '@paddock/core'
 import { desktopPost, isDesktop } from '../desktop'
 import { deviceName } from '../device'
 import { t } from '../i18n'
@@ -170,6 +170,12 @@ export function SetupScreen() {
         <button type="button" className={styles.other} onClick={() => change(asking || way === 'token' ? 'account' : 'token')}>
           {t(asking ? 'setup.restart' : way === 'token' ? 'setup.useAccount' : 'setup.useToken')}
         </button>
+        {/* a visit to the other home: its sign-in must not keep the screen there */}
+        {isVisit(location.search) && history.length > 1 && (
+          <button type="button" className={styles.other} onClick={() => history.back()}>
+            {t('homes.back')}
+          </button>
+        )}
       </form>
     </div>
   )
