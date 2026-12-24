@@ -900,5 +900,7 @@
   "nav.reset": "恢复 paddock.yaml 的设置",
   "nav.yamlOnly": "要在此处选择导航栏，需要 Paddock 集成 0.14.0。否则请在 paddock.yaml › navigation 中设置。",
   "nav.plus": "更多",
-  "quick.codeAsked": "输入密码"
+  "quick.codeAsked": "输入密码",
+  "homes.switch": "切换住宅",
+  "homes.unreachable": "{name}没有响应"
 }

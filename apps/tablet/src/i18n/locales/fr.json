@@ -939,5 +939,7 @@
   "nav.reset": "Revenir à paddock.yaml",
   "nav.yamlOnly": "Pour choisir la barre d'ici, il faut l'intégration Paddock 0.14.0. Sinon : paddock.yaml › navigation.",
   "nav.plus": "Plus",
-  "quick.codeAsked": "Tapez le code"
+  "quick.codeAsked": "Tapez le code",
+  "homes.switch": "Changer de maison",
+  "homes.unreachable": "{name} ne répond pas"
 }

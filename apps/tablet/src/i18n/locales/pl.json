@@ -1000,5 +1000,7 @@
   "nav.reset": "Wróć do paddock.yaml",
   "nav.yamlOnly": "Aby wybierać pasek stąd, potrzebna jest integracja Paddock 0.14.0. W przeciwnym razie: paddock.yaml › navigation.",
   "nav.plus": "Więcej",
-  "quick.codeAsked": "Wpisz kod"
+  "quick.codeAsked": "Wpisz kod",
+  "homes.switch": "Zmień dom",
+  "homes.unreachable": "{name} nie odpowiada"
 }

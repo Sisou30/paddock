@@ -12,6 +12,7 @@ import { AlarmOverlays } from '../widgets/AlarmWidgets'
 import { NavigationMenu } from '../widgets/NavigationMenu'
 import { CodeOverlay } from '../widgets/CodeOverlay'
 import { openMenu, useMenu } from '../stores/navigation.store'
+import { homes, HomeSwitchWidget } from '../widgets/HomeSwitchWidget'
 import { AutomationOverlays } from '../widgets/AutomationOverlays'
 import { CameraOverlays } from '../widgets/CameraOverlays'
 import { MovieOverlays } from '../widgets/MovieOverlays'
@@ -47,6 +48,8 @@ export function PhoneShell() {
 
   const Page = view === 'home' ? PhoneHome : PAGES[view]
   const tab = TABS.find((x) => x.id === view)
+  const two = homes()
+  const date = formatLongDate(today)
 
   return (
     <Stage theme={theme} onActivity={touched}>
@@ -55,9 +58,11 @@ export function PhoneShell() {
           <div className={styles.titles}>
             <span className={styles.date}>
               <i className={styles.dot} data-status={status === 'live' ? 'live' : status === 'error' ? 'error' : 'pending'} />
-              {status === 'live' ? formatLongDate(today) : t(`conn.${status}`)}
+              {/* away from the home page, the small line says which home one acts on */}
+              {two && view !== 'home' && `${two.name} · `}
+              {status === 'live' ? date : t(`conn.${status}`)}
             </span>
-            <h1 className={styles.title}>{t(tab?.label ?? 'tab.home')}</h1>
+            {two && view === 'home' ? <HomeSwitchWidget size="title" /> : <h1 className={styles.title}>{t(tab?.label ?? 'tab.home')}</h1>}
           </div>
           <OpeningsWidget />
           <PresenceWidget />

@@ -900,5 +900,7 @@
   "nav.reset": "paddock.yaml の設定に戻す",
   "nav.yamlOnly": "ここでバーを選ぶには Paddock 連携 0.14.0 が必要です。それ以外は paddock.yaml › navigation で設定します。",
   "nav.plus": "その他",
-  "quick.codeAsked": "コードを入力"
+  "quick.codeAsked": "コードを入力",
+  "homes.switch": "家を切り替える",
+  "homes.unreachable": "{name}が応答しません"
 }

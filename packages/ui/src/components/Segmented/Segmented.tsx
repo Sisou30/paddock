@@ -8,6 +8,8 @@ export interface SegmentOption {
   icon?: string
   /** Background when selected (default: accent) */
   color?: string
+  /** A dot after the label, in this colour: something to look at behind this choice */
+  dot?: string
   /** Shown greyed out, cannot be chosen */
   disabled?: boolean
 }
@@ -42,6 +44,7 @@ export function Segmented({ options, value, onChange, tone = 'default', size = '
         >
           {o.icon && <Icon name={o.icon} size={compact ? 18 : 20} filled />}
           {o.label}
+          {o.dot && <span style={{ width: 8, height: 8, borderRadius: 999, flex: 'none', background: o.dot }} />}
         </button>
       ))}
     </div>

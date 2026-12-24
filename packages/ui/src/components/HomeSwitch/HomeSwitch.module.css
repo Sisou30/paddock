@@ -1,0 +1,99 @@
+.switch {
+  position: relative;
+  min-width: 0;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 0;
+  background: transparent;
+  color: var(--pd-text);
+  white-space: nowrap;
+}
+
+/* a finger needs more than the line of text */
+.name::before {
+  content: '';
+  position: absolute;
+  inset: -10px -8px;
+}
+
+.name:active {
+  opacity: 0.7;
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar .name {
+  height: 32px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.title .name {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+}
+
+.note {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--pd-coral-text);
+}
+
+/* over the name, unfolding to the right from it */
+.choice {
+  position: absolute;
+  top: 50%;
+  left: -8px;
+  z-index: 30;
+  /* its own width, not the one of the name it covers */
+  width: max-content;
+  min-width: 240px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  animation: unfold 0.38s var(--pd-ease-nav) both;
+}
+
+@keyframes unfold {
+  from {
+    clip-path: inset(0 65% 0 0 round 999px);
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(-30px round 999px);
+    opacity: 1;
+  }
+}
+
+:global([data-pd-still]) .choice {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choice {
+    animation: none;
+  }
+}

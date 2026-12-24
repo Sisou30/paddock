@@ -936,5 +936,7 @@
   "nav.reset": "Zurück zu paddock.yaml",
   "nav.yamlOnly": "Um die Leiste hier zu wählen, braucht es die Paddock-Integration 0.14.0. Sonst: paddock.yaml › navigation.",
   "nav.plus": "Mehr",
-  "quick.codeAsked": "Code eingeben"
+  "quick.codeAsked": "Code eingeben",
+  "homes.switch": "Haus wechseln",
+  "homes.unreachable": "{name} antwortet nicht"
 }

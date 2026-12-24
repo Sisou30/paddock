@@ -936,5 +936,7 @@
   "nav.reset": "Tillbaka till paddock.yaml",
   "nav.yamlOnly": "För att välja fältet här krävs Paddock-integrationen 0.14.0. Annars: paddock.yaml › navigation.",
   "nav.plus": "Mer",
-  "quick.codeAsked": "Ange koden"
+  "quick.codeAsked": "Ange koden",
+  "homes.switch": "Byt hus",
+  "homes.unreachable": "{name} svarar inte"
 }

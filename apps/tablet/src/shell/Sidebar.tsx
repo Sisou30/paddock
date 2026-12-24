@@ -3,8 +3,10 @@ import { t } from '../i18n'
 import { useHass } from '../stores/hass.store'
 import { useMusicPlayer } from '../stores/music.store'
 import { useUi } from '../stores/ui.store'
+import styles from './Shell.module.css'
 import { AgendaWidget } from '../widgets/AgendaWidget'
 import { ClockWidget } from '../widgets/ClockWidget'
+import { homes, HomeSwitchWidget } from '../widgets/HomeSwitchWidget'
 import { IndoorWidget, PoolWidget } from '../widgets/IndoorWidget'
 import { MiniPlayerWidget } from '../widgets/MiniPlayerWidget'
 import { WeatherWidget } from '../widgets/WeatherWidget'
@@ -19,15 +21,23 @@ export function Sidebar() {
   const music = useMusicPlayer()
   const showPlayer = music.visible && view !== 'music'
 
+  // with a second home, its name takes a line: the gaps below give it the room
+  const two = !!homes()
+
   return (
     <SidePanel width={SIDEBAR_WIDTH}>
+      {two && (
+        <div className={styles.home}>
+          <HomeSwitchWidget size="sidebar" />
+        </div>
+      )}
       <ClockWidget />
-      <Divider space={[18, 6]} />
+      <Divider space={two ? [12, 4] : [18, 6]} />
       <WeatherWidget />
-      <Divider space={[6, 6]} />
+      <Divider space={two ? [4, 4] : [6, 6]} />
       <IndoorWidget />
       {view !== 'outdoor' && <PoolWidget />}
-      <Divider space={[18, 16]} />
+      <Divider space={two ? [12, 10] : [18, 16]} />
       <AgendaWidget compact={showPlayer} />
       <PanelFooter>
         {showPlayer && music.player && <MiniPlayerWidget player={music.player} />}

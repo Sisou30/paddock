@@ -51,3 +51,10 @@
   background: var(--pd-control-press);
   color: var(--pd-text);
 }
+
+/* the name of the home, above the clock, level with the tabs */
+.home {
+  height: 32px;
+  margin-bottom: 14px;
+  flex: none;
+}
