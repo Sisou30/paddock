@@ -27,3 +27,24 @@ export function saveCredentials({ url, token }: Credentials): void {
     /* private mode: the user will have to enter it again */
   }
 }
+
+/** The other home's token, apart from this one's: it lets this device watch it. */
+const OTHER = 'paddock_other'
+
+/** Null unless it was made at this very address: a token is never sent anywhere else. */
+export function loadOtherCredentials(url: string): Credentials | null {
+  try {
+    const kept = JSON.parse(read(OTHER) || 'null') as Credentials | null
+    return kept && kept.url === url && kept.token ? { url: kept.url, token: kept.token } : null
+  } catch {
+    return null
+  }
+}
+
+export function saveOtherCredentials({ url, token }: Credentials): void {
+  try {
+    localStorage.setItem(OTHER, JSON.stringify({ url, token }))
+  } catch {
+    /* private mode: the connection will be asked again */
+  }
+}

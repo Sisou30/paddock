@@ -997,5 +997,9 @@
   "nav.plus": "Ещё",
   "quick.codeAsked": "Введите код",
   "homes.switch": "Сменить дом",
-  "homes.unreachable": "{name} не отвечает"
+  "homes.unreachable": "{name} не отвечает",
+  "homes.connect": "Подключиться: {name}",
+  "homes.alarm": "{name}: сработала сигнализация",
+  "homes.event": "{name}: есть на что взглянуть",
+  "homes.offline": "{name}: нет связи"
 }

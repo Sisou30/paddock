@@ -902,5 +902,9 @@
   "nav.plus": "更多",
   "quick.codeAsked": "输入密码",
   "homes.switch": "切换住宅",
-  "homes.unreachable": "{name}没有响应"
+  "homes.unreachable": "{name}没有响应",
+  "homes.connect": "连接到{name}",
+  "homes.alarm": "{name}：警报正在响",
+  "homes.event": "{name}：有情况需要查看",
+  "homes.offline": "{name}：没有消息"
 }

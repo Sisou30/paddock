@@ -941,5 +941,9 @@
   "nav.plus": "Altro",
   "quick.codeAsked": "Digita il codice",
   "homes.switch": "Cambia casa",
-  "homes.unreachable": "{name} non risponde"
+  "homes.unreachable": "{name} non risponde",
+  "homes.connect": "Collega {name}",
+  "homes.alarm": "{name}: l’allarme sta suonando",
+  "homes.event": "{name}: c’è qualcosa da vedere",
+  "homes.offline": "{name}: nessuna notizia"
 }

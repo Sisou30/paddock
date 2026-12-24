@@ -938,5 +938,9 @@
   "nav.plus": "More",
   "quick.codeAsked": "Type the code",
   "homes.switch": "Change home",
-  "homes.unreachable": "{name} does not answer"
+  "homes.unreachable": "{name} does not answer",
+  "homes.connect": "Connect to {name}",
+  "homes.alarm": "{name}: the alarm is ringing",
+  "homes.event": "{name}: something to look at",
+  "homes.offline": "{name}: no news from it"
 }

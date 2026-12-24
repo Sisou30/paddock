@@ -5,6 +5,7 @@ import { App } from './App'
 import { config } from './config'
 import { isDesktop, startDesktop } from './desktop'
 import { startConnection } from './stores/connection.store'
+import { startOtherHome } from './stores/otherhome.store'
 import { watchHome, watchIdle } from './stores/ui.store'
 // Data sources that start with the connection
 import './stores/agenda.store'
@@ -19,6 +20,7 @@ import './stores/automations.store'
 /** Loaded once the configuration is known (see main.tsx). */
 export function start() {
   startConnection()
+  startOtherHome()
   startDesktop()
   // The screensaver protects a wall tablet that stays on; a computer has its own
   // and a phone is held in the hand, then locked

@@ -1,6 +1,10 @@
 import { homeAddress } from '../config/address'
-import type { MultiHomeConfig } from '../config/schema'
-import type { Alert } from './alerts'
+import type { MultiHomeConfig, PaddockConfig } from '../config/schema'
+import type { HassEntities } from '../ha/types'
+import { buildAlerts, type Alert } from './alerts'
+import { gateEntries, minutesOpen, toGateView } from './gate'
+import { nobodyHome, openingsStatus, readOpenings } from './openings'
+import { toPerson } from './people'
 
 /** The second home: its name and the origin of its Home Assistant. */
 export interface OtherHome {
@@ -38,3 +42,17 @@ export function homeDot({ connected, alarm, alerts, unseen }: { connected: boole
 
 /** The alerts that light the dot: what happens in the home. Weather, prices and batteries would keep it lit for days. */
 export const watchedAlerts = (alerts: Alert[]) => alerts.filter((a) => a.kind === 'openings' || a.kind === 'gate-open' || a.kind === 'person').length
+
+/** How many things of the other home light its dot, from its own settings and entities. */
+export function otherHomeAlerts(config: PaddockConfig, entities: HassEntities, now: number): number {
+  const empty = nobodyHome(config.people.map((p) => toPerson(p, entities[p.entity])))
+  const openings = openingsStatus(readOpenings(config.home.openings ?? [], entities), empty).alert
+  const gates = gateEntries(config.home).map((cfg) => {
+    const of = (id?: string) => (id ? entities[id] : undefined)
+    const view = toGateView(cfg, { command: of(cfg.command), sensor: of(cfg.sensor), hold: of(cfg.hold), pedestrianHold: of(cfg.pedestrianHold), pedestrian: of(cfg.pedestrian), pedestrianSensor: of(cfg.pedestrianSensor), pressedAt: null, now })
+    const openMinutes = view.state === 'open' && view.openSince !== null ? minutesOpen(view, now) : null
+    return { name: cfg.name, openMinutes, alertAfter: view.alertAfterMinutes }
+  })
+  const people = config.home.alerts.people ?? (config.cameras?.list ?? []).filter((c) => c.person).map((c) => ({ name: c.name, sensor: c.person! }))
+  return watchedAlerts(buildAlerts({ entities, config: { ...config.home.alerts, people }, offline: [], openings, gates }))
+}

@@ -1002,5 +1002,9 @@
   "nav.plus": "Więcej",
   "quick.codeAsked": "Wpisz kod",
   "homes.switch": "Zmień dom",
-  "homes.unreachable": "{name} nie odpowiada"
+  "homes.unreachable": "{name} nie odpowiada",
+  "homes.connect": "Połącz z: {name}",
+  "homes.alarm": "{name}: włączył się alarm",
+  "homes.event": "{name}: coś do sprawdzenia",
+  "homes.offline": "{name}: brak wiadomości"
 }

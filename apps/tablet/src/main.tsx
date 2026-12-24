@@ -1,5 +1,5 @@
 import '@paddock/ui/styles.css'
-import { backFromSignIn, loadCredentials, returnFromSignIn, saveCredentials, type PaddockConfig } from '@paddock/core'
+import { backFromSignIn, loadCredentials, returnFromSignIn, saveCredentials, saveOtherCredentials, type PaddockConfig } from '@paddock/core'
 import { applyConfig, cachedConfig, config, receiveConfig } from './config'
 import { deviceName } from './device'
 import { ha } from './ha'
@@ -15,6 +15,7 @@ async function boot() {
     const signedIn = await returnFromSignIn(deviceName())
     // a sign-in to the other home never replaces the credentials of this one
     if (signedIn?.purpose === 'home') saveCredentials(signedIn)
+    else if (signedIn) saveOtherCredentials(signedIn)
   }
   const credentials = loadCredentials()
   const forced = ['#reglages', '#settings'].includes(location.hash)

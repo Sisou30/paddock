@@ -902,5 +902,9 @@
   "nav.plus": "その他",
   "quick.codeAsked": "コードを入力",
   "homes.switch": "家を切り替える",
-  "homes.unreachable": "{name}が応答しません"
+  "homes.unreachable": "{name}が応答しません",
+  "homes.connect": "{name}に接続",
+  "homes.alarm": "{name}：警報が鳴っています",
+  "homes.event": "{name}：確認することがあります",
+  "homes.offline": "{name}：応答がありません"
 }

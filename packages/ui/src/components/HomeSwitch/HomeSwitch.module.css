@@ -65,25 +65,37 @@
 /* over the name, unfolding to the right from it */
 .choice {
   position: absolute;
-  top: 50%;
+  /* from its top: what is offered under the two homes grows downwards */
+  top: -8px;
   left: -8px;
   z-index: 30;
   /* its own width, not the one of the name it covers */
   width: max-content;
   min-width: 240px;
-  transform: translateY(-50%);
-  border-radius: 999px;
+  border-radius: 24px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  background: var(--pd-seg);
   animation: unfold 0.38s var(--pd-ease-nav) both;
+}
+
+.action {
+  display: block;
+  width: 100%;
+  height: 44px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--pd-accent-text);
+  font-size: 14px;
+  font-weight: 700;
 }
 
 @keyframes unfold {
   from {
-    clip-path: inset(0 65% 0 0 round 999px);
+    clip-path: inset(0 65% 0 0 round 24px);
     opacity: 0;
   }
   to {
-    clip-path: inset(-30px round 999px);
+    clip-path: inset(-30px round 24px);
     opacity: 1;
   }
 }

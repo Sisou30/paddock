@@ -19,6 +19,8 @@ export interface HomeSwitchProps {
   /** What the closed name does, for screen readers */
   label: string
   onSelectOther: () => void
+  /** Offered under the two homes, e.g. signing in to the other one */
+  action?: { label: string; onPress: () => void }
 }
 
 const COLOURS = { alarm: 'var(--pd-coral)', unreachable: 'var(--pd-text-3)', event: 'var(--pd-accent)' }
@@ -28,7 +30,7 @@ const MAX_NAME = 14
 const short = (name: string) => (name.length > MAX_NAME ? `${name.slice(0, MAX_NAME - 1)}…` : name)
 
 /** The name of the home shown, which unfolds into the two homes to choose from. */
-export function HomeSwitch({ names, dot, dotLabel, size, note, label, onSelectOther }: HomeSwitchProps) {
+export function HomeSwitch({ names, dot, dotLabel, size, note, label, onSelectOther, action }: HomeSwitchProps) {
   const [open, setOpen] = useState(false)
   return (
     <div className={`${styles.switch} ${styles[size]}`}>
@@ -43,6 +45,15 @@ export function HomeSwitch({ names, dot, dotLabel, size, note, label, onSelectOt
         <Choice
           names={names}
           dot={dot ? COLOURS[dot] : undefined}
+          action={
+            action && {
+              label: action.label,
+              onPress: () => {
+                setOpen(false)
+                action.onPress()
+              },
+            }
+          }
           onClose={() => setOpen(false)}
           onSelectOther={() => {
             setOpen(false)
@@ -54,7 +65,7 @@ export function HomeSwitch({ names, dot, dotLabel, size, note, label, onSelectOt
   )
 }
 
-function Choice({ names, dot, onClose, onSelectOther }: { names: [string, string]; dot?: string; onClose: () => void; onSelectOther: () => void }) {
+function Choice({ names, dot, onClose, onSelectOther, action }: { names: [string, string]; dot?: string; onClose: () => void; onSelectOther: () => void; action?: HomeSwitchProps['action'] }) {
   const box = useRef<HTMLDivElement>(null)
   const close = useRef(onClose)
   useEffect(() => {
@@ -83,6 +94,11 @@ function Choice({ names, dot, onClose, onSelectOther }: { names: [string, string
         compact
         stretch="fit"
       />
+      {action && (
+        <button className={styles.action} onClick={action.onPress}>
+          {action.label}
+        </button>
+      )}
     </div>
   )
 }

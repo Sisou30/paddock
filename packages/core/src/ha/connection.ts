@@ -48,6 +48,14 @@ export class HomeAssistant {
     }
   }
 
+  /** Leaves Home Assistant and forgets what was read; `connect` may be called again. */
+  close() {
+    this.connection?.close()
+    this.connection = null
+    this.entities = {}
+    this.setStatus('connecting')
+  }
+
   /** Sends a service call. Failures are logged, never thrown at the UI. Resolves to false on failure. */
   async call({ domain, service, target, data }: ServiceCall): Promise<boolean> {
     try {

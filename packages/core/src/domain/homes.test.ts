@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { canProbe, homeDot, isVisit, otherHome, switchUrl, VISIT_MS, watchedAlerts } from './homes'
+import type { PaddockConfig } from '../config/schema'
+import type { HassEntities } from '../ha/types'
+import { canProbe, homeDot, isVisit, otherHome, otherHomeAlerts, switchUrl, VISIT_MS, watchedAlerts } from './homes'
 
 const cabin = { name: 'Cabin', url: 'https://cabin.example.org' }
 
@@ -54,5 +56,38 @@ describe('the dot of the other home', () => {
 
   it('only counts what happens in the home, not the weather or a low battery', () => {
     expect(watchedAlerts([{ kind: 'rain', minutes: 5, text: '' }, { kind: 'battery', name: 'Door', percent: 5 }, { kind: 'person', camera: 'Porch' }, { kind: 'openings', names: ['Window'] }, { kind: 'gate-open', name: 'Gate', minutes: 20 }])).toBe(3)
+  })
+})
+
+describe('what lights the dot, read from the other home', () => {
+  const now = Date.parse('2026-01-10T12:00:00Z')
+  const config = {
+    home: {
+      alerts: { batteries: [], batteryLow: 10 },
+      openings: [{ entity: 'binary_sensor.window', name: 'Window' }],
+      gates: [{ name: 'Gate', type: 'portail', command: 'cover.gate', alertAfterMinutes: 10 }],
+    },
+    people: [{ name: 'Alex', entity: 'person.alex' }],
+    cameras: { list: [{ entity: 'camera.porch', name: 'Porch', person: 'binary_sensor.porch_person' }] },
+  } as unknown as PaddockConfig
+  const house = (window: string, alex: string, gate: string, person: string): HassEntities =>
+    Object.fromEntries(
+      ([['binary_sensor.window', window], ['person.alex', alex], ['cover.gate', gate], ['binary_sensor.porch_person', person]] as const).map(([entity_id, state]) => [
+        entity_id,
+        { entity_id, state, attributes: {}, last_changed: '2026-01-10T11:00:00Z', last_updated: '2026-01-10T11:00:00Z' },
+      ]),
+    )
+
+  it('is calm with everything closed and nobody seen', () => {
+    expect(otherHomeAlerts(config, house('off', 'not_home', 'closed', 'off'), now)).toBe(0)
+  })
+
+  it('counts a window left open with nobody there, not one opened by who lives there', () => {
+    expect(otherHomeAlerts(config, house('on', 'not_home', 'closed', 'off'), now)).toBe(1)
+    expect(otherHomeAlerts(config, house('on', 'home', 'closed', 'off'), now)).toBe(0)
+  })
+
+  it('counts a gate left open and a person seen by a camera', () => {
+    expect(otherHomeAlerts(config, house('off', 'home', 'open', 'on'), now)).toBe(2)
   })
 })

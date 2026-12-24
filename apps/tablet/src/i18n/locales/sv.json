@@ -938,5 +938,9 @@
   "nav.plus": "Mer",
   "quick.codeAsked": "Ange koden",
   "homes.switch": "Byt hus",
-  "homes.unreachable": "{name} svarar inte"
+  "homes.unreachable": "{name} svarar inte",
+  "homes.connect": "Anslut till {name}",
+  "homes.alarm": "{name}: larmet går",
+  "homes.event": "{name}: något att titta på",
+  "homes.offline": "{name}: inga nyheter"
 }
