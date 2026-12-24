@@ -6,6 +6,7 @@
  * (validate.test.ts fails when the example configuration and the shape disagree).
  */
 
+import { homeAddress } from './address'
 import { LOCALES } from './locales'
 
 export interface ConfigProblem {
@@ -62,6 +63,7 @@ const SHAPE: Shape = {
   idleMinutes: num,
   automations: opt(obj({ enabled: opt(bool), sensors: opt(list(obj({ entity: ent('binary_sensor', 'input_boolean'), name: str, icon: opt(str), on: opt(str), off: opt(str) }))) })),
   homeAfterMinutes: opt(num),
+  multiHome: opt(obj({ name: str, others: list(obj({ name: str, url: str })) })),
   navigation: opt(obj({ main: opt(list(str)), more: opt(list(str)), hidden: opt(list(str)), phone: opt(list(str)) })),
   home: obj({
     actions: opt(list(obj({ entity: ent('switch', 'light', 'input_boolean', 'fan', 'script', 'scene', 'button', 'input_button'), name: str, icon: str, detail: opt(str), code: opt(code), codeOn: opt(list(choice('tablet', 'phone'))) }))),
@@ -392,12 +394,24 @@ function energyConsumers(config: Record<string, unknown>, problems: ConfigProble
     problems.push({ path: 'energy.consumers', kind: 'limit', expected: String(MAX_ENERGY_CONSUMERS), level: 'warning' })
 }
 
+/** Only one other home for now, and its address must be the one of a Home Assistant. */
+function otherHomes(config: Record<string, unknown>, problems: ConfigProblem[]) {
+  const multi = isRecord(config.multiHome) ? config.multiHome : null
+  if (!multi || !Array.isArray(multi.others)) return
+  multi.others.forEach((other, i) => {
+    if (isRecord(other) && typeof other.url === 'string' && !homeAddress(other.url))
+      problems.push({ path: `multiHome.others[${i}].url`, kind: 'type', expected: 'http(s)://host[:port]', level: 'warning' })
+  })
+  if (multi.others.length > 1) problems.push({ path: 'multiHome.others', kind: 'limit', expected: '1', level: 'warning' })
+}
+
 function walk(config: unknown): Walk {
   const out: Walk = { problems: [], entities: [] }
   check(obj(SHAPE), config, '', out)
   if (isRecord(config)) {
     references(config, out.problems)
     energyConsumers(config, out.problems)
+    otherHomes(config, out.problems)
   }
   return out
 }

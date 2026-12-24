@@ -8,6 +8,7 @@ struct PaddockConfig: Decodable, Equatable {
     var locale: String
     var idleMinutes: Double?
     var homeAfterMinutes: Double?
+    var multiHome: MultiHome?
     var navigation: Navigation?
     var automations: Automations?
     var home: Home
@@ -24,6 +25,13 @@ struct PaddockConfig: Decodable, Equatable {
     @OrEmpty var people: [Person]
     @OrEmpty var calendars: [Calendar]
     var sidebar: Sidebar
+
+    /// A second home, with its own Home Assistant. Only the first of `others` is used.
+    struct MultiHome: Decodable, Equatable {
+        var name: String
+        @OrEmpty var others: [Other]
+        struct Other: Decodable, Equatable { var name: String; var url: String }
+    }
 
     /// The menus: the tablet's bar (`main`, `more`), the phone's four tabs (`phone`), screens never shown (`hidden`).
     struct Navigation: Decodable, Equatable {

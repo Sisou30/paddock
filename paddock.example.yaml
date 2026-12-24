@@ -1,5 +1,10 @@
 # Paddock — example settings. Copy to paddock.yaml next to configuration.yaml and put your own entity ids.
 locale: en
+multiHome:
+  name: Home
+  others:
+    - name: Cabin
+      url: https://cabin.example.org
 idleMinutes: 2
 automations:
   enabled: true

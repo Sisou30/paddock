@@ -74,7 +74,7 @@ export function watchedAlerts(alerts: Alert[]): number             // only 'open
 ```ts
 expect(switchUrl(cabin, false)).toBe('https://cabin.example.org/local/paddock.html?visit=1')
 expect(switchUrl(cabin, true)).toBe('https://cabin.example.org/local/paddock.html')   // going back: no bounce
-expect(canProbe('https:', 'http://cabin.local:8123')).toBe(false)
+expect(canProbe('https:', 'http://homeassistant.local:8123')).toBe(false)
 expect(canProbe('http:', 'https://cabin.example.org')).toBe(true)
 expect(homeDot({ connected: false, alarm: true, alerts: 1, unseen: true })).toBe('alarm')
 expect(homeDot({ connected: false, alarm: false, alerts: 1, unseen: false })).toBe('unreachable')

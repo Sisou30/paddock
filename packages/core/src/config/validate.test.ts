@@ -118,3 +118,28 @@ describe('configEntities', () => {
     ])
   })
 })
+
+describe('a second home', () => {
+  const withOthers = (...others: unknown[]) => ({ ...minimal(), multiHome: { name: 'Home', others } })
+  const cabin = (url: string) => ({ name: 'Cabin', url })
+  const badUrl = { path: 'multiHome.others[0].url', kind: 'type', expected: 'http(s)://host[:port]', level: 'warning' }
+
+  it('accepts the address of the other Home Assistant, with or without a trailing slash', () => {
+    for (const url of ['https://cabin.example.org', 'https://cabin.example.org/', 'http://homeassistant.local:8123'])
+      expect(validateConfig(withOthers(cabin(url)))).toEqual([])
+  })
+
+  it('warns about an address that is not the one of a Home Assistant', () => {
+    for (const url of ['javascript:alert(1)', 'ftp://cabin.example.org', 'https://cabin.example.org/lovelace', 'https://name@example.com', 'https://cabin.example.org?a=1', 'cabin'])
+      expect(validateConfig(withOthers(cabin(url)))).toEqual([badUrl])
+  })
+
+  it('warns that only the first other home is used', () => {
+    const problems = validateConfig(withOthers(cabin('https://cabin.example.org'), cabin('https://barn.example.org')))
+    expect(problems).toEqual([{ path: 'multiHome.others', kind: 'limit', expected: '1', level: 'warning' }])
+  })
+
+  it('refuses a home without a name', () => {
+    expect(validateConfig(withOthers({ url: 'https://cabin.example.org' }))).toEqual([{ path: 'multiHome.others[0].name', kind: 'missing', level: 'error' }])
+  })
+})

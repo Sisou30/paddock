@@ -585,6 +585,21 @@ export interface NavigationConfig {
   phone?: string[]
 }
 
+export interface OtherHomeConfig {
+  /** Its name, as shown on screen. Keep it short: 12 characters or so. */
+  name: string
+  /** The address of its Home Assistant, reachable from here: `https://cabin.example.org`, nothing after the host. */
+  url: string
+}
+
+/** A second home, each with its own Home Assistant and Paddock. */
+export interface MultiHomeConfig {
+  /** The name of this home. */
+  name: string
+  /** The other home. Only the first entry is used. */
+  others: OtherHomeConfig[]
+}
+
 export interface PaddockConfig {
   /** Language of the interface: en, fr, es, de, it, pl, ru, zh (Simplified Chinese) or ja. */
   locale: Locale
@@ -594,6 +609,8 @@ export interface PaddockConfig {
   automations?: AutomationsConfig
   /** Minutes without a touch before going back to the Home page (tablet only); absent = stays on the page shown. */
   homeAfterMinutes?: number
+  /** A second home to switch to; absent = no switcher anywhere. */
+  multiHome?: MultiHomeConfig
   /** The tablet's menu: the screens always in the bar, the others behind ⋯. */
   navigation?: NavigationConfig
   home: {

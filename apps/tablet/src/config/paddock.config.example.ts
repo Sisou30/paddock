@@ -7,6 +7,10 @@ import type { PaddockConfig } from '@paddock/core'
  */
 export const config: PaddockConfig = {
   locale: 'en',
+
+  // a second home, with its own Home Assistant; remove the block when there is only one
+  multiHome: { name: 'Home', others: [{ name: 'Cabin', url: 'https://cabin.example.org' }] },
+
   idleMinutes: 2,
   // Schedules and modes made on the wall; `enabled: false` turns them off (tab, badges, and in Home Assistant)
   automations: {

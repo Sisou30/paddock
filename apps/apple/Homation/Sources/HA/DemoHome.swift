@@ -27,7 +27,9 @@ final class DemoHome {
     static func load() -> DemoHome? {
         guard let url = Bundle.main.url(forResource: "paddock.example", withExtension: "json"),
               let data = try? Data(contentsOf: url),
-              let config = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+              var config = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        // the example home has a second one, for the documentation: nothing answers there in the demo
+        config["multiHome"] = nil
         return DemoHome(config: config)
     }
 
