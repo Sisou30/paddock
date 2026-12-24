@@ -101,7 +101,7 @@ struct CamerasScreen: View {
         let events = group.isEmpty ? store.camEvents : store.camEvents.filter { store.camera(ofFolder: $0.dir).map(shown.contains) ?? false }
         let dirs = Array(Set(events.map(\.dir))).sorted()
         // the camera filter is remembered: one of another group would leave the list empty
-        let camera = dirs.contains(filter) ? filter : "all"
+        let camera = groups.isEmpty || dirs.contains(filter) ? filter : "all"
         let list = events.filter { camera == "all" || $0.dir == camera }
         return VStack(alignment: .leading, spacing: 10) {
             ScrollView(.horizontal) {

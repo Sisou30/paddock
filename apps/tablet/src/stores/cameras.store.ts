@@ -166,6 +166,8 @@ export const cameras = {
   },
 
   setGroup(group: string | null) {
+    // no group was touched: there is nothing to forget, the camera filtered on the events stays
+    if (group === null && useCameras.getState().group === null) return
     // a camera filtered in one group does not exist in another
     useCameras.setState({ group, filter: 'all' })
     if (group !== null) resolveThumbs()
