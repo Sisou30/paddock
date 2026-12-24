@@ -103,6 +103,28 @@ supports for talkback, a live picture and the microphone permission of the iPhon
 meanwhile, 60 seconds at most) or a *conversation* started and stopped by a tap. The conversation mode has not
 been tried on a device yet.
 
+**Camera groups** (several places, or many cameras). Give each camera a `group` and the Cameras screen offers one
+filter per group, above the live pictures and the events. Groups appear in the order of the list, and so do the
+cameras inside them: move the lines to change either. `defaultGroup` names the one shown first, each time the screen is
+opened; only its pictures are then fetched. Without it every camera is shown, and without any `group` there is no
+filter at all.
+
+```yaml
+cameras:
+  defaultGroup: House
+  list:
+    - entity: camera.front_door
+      name: Front door
+      group: House
+    - entity: camera.cabin_gate
+      name: Gate
+      group: Cabin
+```
+
+A filter changes what is shown only: the security modes (`cameras.security`) still set every camera they list. An
+event folder follows the group of the camera whose name or entity it carries; one that matches no camera is under
+*All* only. The iPhone app has the same filters; the Mac and Apple TV apps show every camera.
+
 **Camera events.** The *Events* tab of the Cameras screen shows the detections of the last seven days, camera by
 camera: the picture, and the video when there is one. Paddock records nothing itself: it reads a media folder of
 Home Assistant, the one `cameras.eventsRoot` names. **Without that setting the tab stays empty** ("No event in the last 7 days"),
