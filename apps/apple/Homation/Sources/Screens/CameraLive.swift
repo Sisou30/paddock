@@ -395,12 +395,16 @@ struct EventPlayer: View {
             .overlay(alignment: .topTrailing) {
                 if wide {
                     Button { dismiss() } label: {
-                        Image(systemName: "xmark").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
-                            .frame(width: 44, height: 44).background(.black.opacity(0.55), in: Circle())
+                        // the size of the video's own buttons, on a grey that still shows over the black bars
+                        Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                            .frame(width: 38, height: 38).background(Color(hex: 0x332E29).opacity(0.9), in: Circle())
+                            .frame(width: 44, height: 44).contentShape(Circle())
                     }
-                    .buttonStyle(PressStyle()).padding(12).accessibilityLabel("Fermer")
-                    // below the video's own controls, which sit in the top corners
-                    .padding(.top, player == nil ? 0 : 52)
+                    .buttonStyle(PressStyle()).accessibilityLabel("Fermer")
+                    // over a video: right of its top right button, in the margin of the rounded screen;
+                    // without such a margin (no notch), just below that button
+                    .padding(.top, player == nil ? 12 : geo.safeAreaInsets.trailing >= 50 ? 5 : 52)
+                    .padding(.trailing, player == nil ? 12 : geo.safeAreaInsets.trailing >= 50 ? 18 - geo.safeAreaInsets.trailing : 5)
                 }
             }
         }
