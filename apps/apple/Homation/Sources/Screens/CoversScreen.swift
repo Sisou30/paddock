@@ -64,8 +64,9 @@ struct CoversScreen: View {
     }
 }
 
-/// One shutter: its window, its state, up / stop / down, and a bar to slide to a position. `half`: one of two in a row,
-/// the buttons go under the name.
+/// One shutter, as a light's tile: slide sideways anywhere on it to choose a position, the figure follows in the corner.
+/// Its ground is the window: the light rises from the bottom as the shutter goes up. `half`: one of two in a row, the
+/// buttons go under the name.
 struct CoverTile: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
@@ -76,42 +77,62 @@ struct CoverTile: View {
     var body: some View {
         let e = store.e(cover.entity)
         let avail = e?.available ?? false
-        let p = dragPos.map { Int($0) } ?? e?.int("current_position") ?? (e?.state == "open" ? 100 : 0)
+        let p = !avail ? 0 : dragPos.map { Int($0) } ?? e?.int("current_position") ?? (e?.state == "open" ? 100 : 0)
+        let open = p > 0
         let status: String = {
-            if !avail { return "Indisponible" }
-            switch e?.state { case "opening": return "Ouverture…"; case "closing": return "Fermeture…"; default: break }
-            return p >= 100 ? "Ouvert" : p <= 0 ? "Fermé" : "Ouvert à \(p) %"
+            if !avail { return "Hors ligne" }
+            if dragPos == nil {
+                switch e?.state { case "opening": return "Ouverture…"; case "closing": return "Fermeture…"; default: break }
+            }
+            return p >= 100 ? "Ouvert" : p <= 0 ? "Fermé" : "Entrouvert"
         }()
-        VStack(spacing: 12) {
-            HStack(spacing: 10) {
-                ShutterIcon(open: avail ? Double(p) / 100 : 0)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(cover.name).font(.m(16, .bold)).foregroundStyle(pal.text)
-                    Text(status).font(.m(13, .medium)).foregroundStyle(avail ? pal.text2 : pal.coralText).tnum()
-                }
-                .lineLimit(1).minimumScaleFactor(0.75)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 8) {
+                IconCircle(symbol: open ? "blinds.horizontal.open" : "blinds.horizontal.closed", size: 44,
+                           bg: open ? pal.accent : pal.iconOff, fg: open ? pal.onAccent : avail ? pal.text2 : pal.text3)
+                AutoBadge(entity: cover.entity).padding(.top, 7)
                 Spacer(minLength: 0)
-                AutoBadge(entity: cover.entity)
-                if !half { HStack(spacing: 8) { buttons } }
+                if open || dragPos != nil {
+                    Text("\(p) %").font(.m(22, .regular)).foregroundStyle(pal.accentText).tnum().lineLimit(1).fixedSize()
+                }
             }
-            .frame(minHeight: 42)
-            if half { HStack(spacing: 6) { buttons } }
-            GeometryReader { g in
-                Bar(value: Double(p) / 100)
-                    .frame(maxHeight: .infinity)
-                    .contentShape(Rectangle())
-                    .gesture(DragGesture(minimumDistance: 0)
-                        .onChanged { v in dragPos = max(0, min(100, (Double(v.location.x / g.size.width) * 100).rounded())) }
-                        .onEnded { _ in
-                            if let d = dragPos { store.coverPosition(cover.entity, Int(d)) }
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { dragPos = nil }
-                        })
+            if half {
+                name(status, avail: avail, open: open)
+                HStack(spacing: 6) { buttons }
+            } else {
+                HStack(spacing: 8) { name(status, avail: avail, open: open); Spacer(minLength: 0); buttons }
             }
-            .frame(height: 18)
         }
-        .padding(.horizontal, half ? 12 : 14).padding(.top, 14).padding(.bottom, 6)
-        .background(pal.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .opacity(avail ? 1 : 0.6)
+        .padding(12)
+        .background { ShutterGround(open: Double(p) / 100, avail: avail) }
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .contentShape(Rectangle())
+        .slideAcross(enabled: avail) { x in
+            let to = (x * 100).rounded()
+            // the ends are easy to reach: nobody aims for 2 %
+            dragPos = to < 4 ? 0 : to > 96 ? 100 : to
+        } ended: {
+            guard let d = dragPos else { return }
+            store.coverPosition(cover.entity, Int(d))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { dragPos = nil }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(cover.name)
+    }
+
+    private func name(_ status: String, avail: Bool, open: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(cover.name).font(.m(15, .bold)).foregroundStyle(avail ? pal.text : pal.text3)
+            Text(status).font(.m(13, .medium)).foregroundStyle(!avail ? pal.coralText : open ? pal.onSub : pal.text2)
+        }
+        .lineLimit(1).minimumScaleFactor(0.8)
+        // the slide, for VoiceOver: up and down by ten
+        .accessibilityElement(children: .combine)
+        .accessibilityAdjustableAction { way in
+            guard avail else { return }
+            let now = store.e(cover.entity)?.int("current_position") ?? (open ? 100 : 0)
+            store.coverPosition(cover.entity, max(0, min(100, now + (way == .increment ? 10 : -10))))
+        }
     }
 
     @ViewBuilder private var buttons: some View {
@@ -123,39 +144,40 @@ struct CoverTile: View {
     private func button(_ symbol: String, _ label: String, _ action: String) -> some View {
         Button { store.cover([cover.entity], action) } label: {
             Image(systemName: symbol).font(.system(size: 15, weight: .bold)).foregroundStyle(pal.text)
-                .frame(width: half ? nil : 42, height: 42).frame(maxWidth: half ? .infinity : nil)
+                .frame(width: half ? nil : 46, height: 40).frame(maxWidth: half ? .infinity : nil)
                 .background(pal.control, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
-        .buttonStyle(PressStyle(scale: 0.9))
+        .buttonStyle(TapStyle())
         .accessibilityLabel("\(label) \(cover.name)")
     }
 }
 
-/// A window with its shutter let down as far as the real one: seen before it is read.
-private struct ShutterIcon: View {
+/// The ground of a shutter's tile: slats from the top down to where the shutter is, the light below.
+private struct ShutterGround: View {
     @Environment(\.pal) private var pal
     /// 0 closed … 1 open
     let open: Double
-    private let size = CGSize(width: 36, height: 42)
+    let avail: Bool
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
-        ZStack(alignment: .top) {
-            // closed: nothing of the light at the corners
-            pal.accent.opacity(open > 0 ? 0.85 : 0)
-            // the frame of the panes
-            Rectangle().fill(.black.opacity(0.2)).frame(width: 2)
-            Rectangle().fill(.black.opacity(0.2)).frame(height: 2).offset(y: size.height / 2 - 1)
-            // the slats, sliding up out of the window
-            VStack(spacing: 2) { ForEach(0..<6, id: \.self) { _ in Rectangle().fill(pal.isDark ? Color(hex: 0x6B625A) : Color(hex: 0xB9AFA3)) } }
-                .padding(.bottom, 2)
-                .background(pal.isDark ? Color(hex: 0x463F38) : Color(hex: 0x988D81))
-                .frame(height: size.height)
-                .offset(y: -size.height * min(1, max(0, open)))
+        GeometryReader { g in
+            let light = g.size.height * min(1, max(0, open))
+            ZStack(alignment: .bottom) {
+                open > 0 ? pal.on : avail ? pal.surface : pal.surfaceOff
+                Slats().stroke(pal.text.opacity(0.055), lineWidth: 1.5)
+                    .frame(height: g.size.height).offset(y: -light)
+                Rectangle().fill(pal.onFill).frame(height: light)
+            }
         }
-        .frame(width: size.width, height: size.height, alignment: .top)
-        .clipShape(shape)
         .animation(.easeOut(duration: 0.3), value: open)
         .accessibilityHidden(true)
+    }
+
+    private struct Slats: Shape {
+        func path(in r: CGRect) -> Path {
+            Path { p in
+                for y in stride(from: r.maxY - 1, to: r.minY, by: -9) { p.move(to: CGPoint(x: r.minX, y: y)); p.addLine(to: CGPoint(x: r.maxX, y: y)) }
+            }
+        }
     }
 }

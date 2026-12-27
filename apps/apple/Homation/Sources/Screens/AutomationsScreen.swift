@@ -167,7 +167,7 @@ struct AutoBadge: View {
                 // zone de toucher plus large que la pastille
                 .padding(6).contentShape(Rectangle())
             }
-            .buttonStyle(PressStyle(scale: 0.9))
+            .buttonStyle(TapStyle())
             .padding(-6)
             .accessibilityLabel("Automatisations : " + mine.map(\.name).joined(separator: ", "))
         }

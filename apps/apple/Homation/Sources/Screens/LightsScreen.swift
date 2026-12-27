@@ -143,16 +143,15 @@ struct LightTile: View {
             .contentShape(Rectangle())
             .modifier(StillTouch(enabled: avail, changed: touchChanged, fallbackHold: openSettings))
             .onTapGesture { if avail && !held { store.toggleLight(light.entity) } }
-            .simultaneousGesture(DragGesture(minimumDistance: 12)
-                .onChanged { v in
-                    guard avail, dimmable, !held, abs(v.translation.width) > abs(v.translation.height) else { return }
-                    cancelHold()
-                    dragPct = max(1, min(100, Double(v.location.x / g.size.width) * 100))
-                }
-                .onEnded { _ in
-                    if let p = dragPct { store.setBrightness(light.entity, pct: p) }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { dragPct = nil }
-                })
+            .slideAcross(enabled: avail && dimmable) { x in
+                guard !held else { return }
+                cancelHold()
+                dragPct = max(1, min(100, x * 100))
+            } ended: {
+                guard let p = dragPct else { return }
+                store.setBrightness(light.entity, pct: p)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { dragPct = nil }
+            }
         }
         .frame(height: 124)
         .overlay(alignment: .topLeading) { AutoBadge(entity: light.entity).padding(.top, 19).padding(.leading, 12 + 44 + 8) }
