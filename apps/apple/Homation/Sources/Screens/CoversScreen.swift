@@ -5,7 +5,8 @@ struct CoversScreen: View {
     @Environment(\.pal) private var pal
 
     var body: some View {
-        Columns {
+        // the tiles go by two inside a column: it takes a wider window to have two columns of them
+        Columns(two: 720) {
             let all = HomeConfig.allCovers.map(\.entity)
             let openAll = all.filter { pos($0) > 0 }.count
             VStack(spacing: 12) {
@@ -36,7 +37,11 @@ struct CoversScreen: View {
                         }
                     }
                 }
-                ForEach(grp.covers) { CoverRow(cover: $0) }
+                // two a row; the last of an odd number takes the whole width, so no hole is left
+                let rows = stride(from: 0, to: grp.covers.count, by: 2).map { Array(grp.covers[$0..<min($0 + 2, grp.covers.count)]) }
+                ForEach(rows, id: \.first?.id) { row in
+                    HStack(spacing: 10) { ForEach(row) { CoverTile(cover: $0, half: row.count > 1) } }
+                }
                 }
             }
         }
@@ -59,10 +64,13 @@ struct CoversScreen: View {
     }
 }
 
-struct CoverRow: View {
+/// One shutter: its window, its state, up / stop / down, and a bar to slide to a position. `half`: one of two in a row,
+/// the buttons go under the name.
+struct CoverTile: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
     let cover: HomeConfig.Cover
+    let half: Bool
     @State private var dragPos: Double?
 
     var body: some View {
@@ -72,22 +80,22 @@ struct CoverRow: View {
         let status: String = {
             if !avail { return "Indisponible" }
             switch e?.state { case "opening": return "Ouverture…"; case "closing": return "Fermeture…"; default: break }
-            return p >= 100 ? "Ouvert" : p <= 0 ? "Fermé" : "Entrouvert"
+            return p >= 100 ? "Ouvert" : p <= 0 ? "Fermé" : "Ouvert à \(p) %"
         }()
         VStack(spacing: 12) {
-            HStack(spacing: 8) {
+            HStack(spacing: 10) {
+                ShutterIcon(open: avail ? Double(p) / 100 : 0)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(cover.name).font(.m(16, .bold)).foregroundStyle(pal.text)
-                    // the position beside the state: on its own it had no room left and broke in two
-                    Text(avail ? "\(status) · \(p) %" : status).font(.m(13, .medium)).foregroundStyle(avail ? pal.text2 : pal.coralText).tnum()
+                    Text(status).font(.m(13, .medium)).foregroundStyle(avail ? pal.text2 : pal.coralText).tnum()
                 }
-                .lineLimit(1).minimumScaleFactor(0.8)
-                AutoBadge(entity: cover.entity)
+                .lineLimit(1).minimumScaleFactor(0.75)
                 Spacer(minLength: 0)
-                SquareButton(symbol: "chevron.up", size: 42) { store.cover([cover.entity], "up") }
-                SquareButton(symbol: "stop.fill", size: 42) { store.cover([cover.entity], "stop") }
-                SquareButton(symbol: "chevron.down", size: 42) { store.cover([cover.entity], "down") }
+                AutoBadge(entity: cover.entity)
+                if !half { HStack(spacing: 8) { buttons } }
             }
+            .frame(minHeight: 42)
+            if half { HStack(spacing: 6) { buttons } }
             GeometryReader { g in
                 Bar(value: Double(p) / 100)
                     .frame(maxHeight: .infinity)
@@ -101,8 +109,53 @@ struct CoverRow: View {
             }
             .frame(height: 18)
         }
-        .padding(.horizontal, 14).padding(.top, 14).padding(.bottom, 6)
-        .background(pal.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .padding(.horizontal, half ? 12 : 14).padding(.top, 14).padding(.bottom, 6)
+        .background(pal.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .opacity(avail ? 1 : 0.6)
+    }
+
+    @ViewBuilder private var buttons: some View {
+        button("chevron.up", "Ouvrir", "up")
+        button("stop.fill", "Arrêter", "stop")
+        button("chevron.down", "Fermer", "down")
+    }
+
+    private func button(_ symbol: String, _ label: String, _ action: String) -> some View {
+        Button { store.cover([cover.entity], action) } label: {
+            Image(systemName: symbol).font(.system(size: 15, weight: .bold)).foregroundStyle(pal.text)
+                .frame(width: half ? nil : 42, height: 42).frame(maxWidth: half ? .infinity : nil)
+                .background(pal.control, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(PressStyle(scale: 0.9))
+        .accessibilityLabel("\(label) \(cover.name)")
+    }
+}
+
+/// A window with its shutter let down as far as the real one: seen before it is read.
+private struct ShutterIcon: View {
+    @Environment(\.pal) private var pal
+    /// 0 closed … 1 open
+    let open: Double
+    private let size = CGSize(width: 36, height: 42)
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        ZStack(alignment: .top) {
+            // closed: nothing of the light at the corners
+            pal.accent.opacity(open > 0 ? 0.85 : 0)
+            // the frame of the panes
+            Rectangle().fill(.black.opacity(0.2)).frame(width: 2)
+            Rectangle().fill(.black.opacity(0.2)).frame(height: 2).offset(y: size.height / 2 - 1)
+            // the slats, sliding up out of the window
+            VStack(spacing: 2) { ForEach(0..<6, id: \.self) { _ in Rectangle().fill(pal.isDark ? Color(hex: 0x6B625A) : Color(hex: 0xB9AFA3)) } }
+                .padding(.bottom, 2)
+                .background(pal.isDark ? Color(hex: 0x463F38) : Color(hex: 0x988D81))
+                .frame(height: size.height)
+                .offset(y: -size.height * min(1, max(0, open)))
+        }
+        .frame(width: size.width, height: size.height, alignment: .top)
+        .clipShape(shape)
+        .animation(.easeOut(duration: 0.3), value: open)
+        .accessibilityHidden(true)
     }
 }

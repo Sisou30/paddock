@@ -160,6 +160,9 @@ struct Avatar: View {
     var photo: URL? = nil
     var size: CGFloat = 30
     var ring: Bool = true
+    /// Home Assistant does not know where this person is. Only the face fades: the disc stays solid, or the one behind
+    /// it would show through where they overlap.
+    var faint = false
     var body: some View {
         ZStack {
             Text(initial).font(.m(size * 0.43, .bold))
@@ -168,8 +171,10 @@ struct Avatar: View {
                 RemoteImage(url: photo).saturation(home ? 1 : 0)
             }
         }
+        .opacity(faint ? 0.45 : 1)
         .frame(width: size, height: size)
-        .background(home ? pal.avatar : pal.control)
+        // a solid colour with glass too, where `control` is see-through
+        .background(home ? pal.avatar : pal.isDark ? Palette.dark.control : Palette.light.control)
         .clipShape(Circle())
         .overlay(Circle().stroke(pal.bg, lineWidth: ring ? 2 : 0))
     }

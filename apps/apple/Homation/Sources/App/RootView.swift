@@ -193,8 +193,8 @@ struct Header: View {
                     ForEach(HomeConfig.people, id: \.entity) { p in
                         let st = store.e(p.entity)
                         Avatar(initial: String(p.name.prefix(1)), home: st?.state == "home",
-                               photo: p.photo ? store.imageURL(st?.string("entity_picture")) : nil)
-                            .opacity(st == nil || st?.available == false ? 0.45 : 1)
+                               photo: p.photo ? store.imageURL(st?.string("entity_picture")) : nil,
+                               faint: st == nil || st?.available == false)
                     }
                 }
                 .padding(.vertical, 6).padding(.horizontal, pal.glass ? 6 : 0).contentShape(Rectangle())
@@ -208,8 +208,11 @@ struct Header: View {
                 Button { sheet = .settings } label: { Label("Réglages Home Assistant", systemImage: "gearshape") }
             } label: {
                 Image(systemName: "circle.lefthalf.filled").font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(pal.text).frame(width: 42, height: 42).floating(pal, pal.surface, in: Circle())
+                    .foregroundStyle(pal.text).frame(width: 42, height: 42).contentShape(Circle())
             }
+            // the glass around the menu, not in its label: a menu stretches the glass of its label, a little oval
+            .buttonStyle(.plain).frame(width: 42, height: 42).fixedSize()
+            .floating(pal, pal.surface, in: Circle())
         }
         .padding(.horizontal, wide ? 26 : 20)
         .padding(.top, wide ? 14 : 6)

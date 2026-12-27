@@ -30,8 +30,10 @@ extension Set where Element == PresentationDetent {
 struct Columns: Layout {
     var spacing: CGFloat = 10
     var most = 3
+    /// The width from which there are two columns.
+    var two: CGFloat = 580
 
-    private func count(_ width: CGFloat) -> Int { min(most, width >= 1000 ? 3 : width >= 580 ? 2 : 1) }
+    private func count(_ width: CGFloat) -> Int { min(most, width >= 1000 ? 3 : width >= two ? 2 : 1) }
 
     private func frames(_ width: CGFloat, _ subviews: Subviews) -> (frames: [CGRect], height: CGFloat) {
         let n = count(width)
