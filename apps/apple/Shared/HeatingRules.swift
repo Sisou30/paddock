@@ -87,6 +87,14 @@ enum HeatingRules {
         return shown.isEmpty ? ["heat", "off", "auto"] : shown
     }
 
+    /// Ce que dit le thermostat (`hvac_action`) ; s'il n'en dit rien, sous la consigne c'est qu'il chauffe, comme sur la tablette.
+    static func isHeating(mode: String, action: String?, current: Double?, target: Double?) -> Bool {
+        if mode == "off" || mode == "unavailable" || mode == "unknown" { return false }
+        if let action { return action == "heating" }
+        guard mode != "cool", let current, let target else { return false }
+        return current < target - 0.05
+    }
+
     /// La seule ligne sous le thermostat de l'accueil : l'absence de la maison passe avant une dérogation.
     enum HomeNotice: Equatable { case absence, override }
     static func homeNotice(absent: Bool, forced: Bool) -> HomeNotice? { absent ? .absence : forced ? .override : nil }
