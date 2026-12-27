@@ -41,9 +41,10 @@ struct ThermostatCard: View {
                             let a = c.state == m.0
                             Button { store.climate(hvac: m.0) } label: {
                                 HStack(spacing: 6) { Image(systemName: m.2).font(.system(size: 12, weight: .bold)); Text(m.1).font(.m(15, .bold)) }
-                                    .foregroundStyle(a ? pal.onAccent : pal.text2)
+                                    // as on the tablet: the mode that costs has the colour of the fire, Off stays neutral
+                                    .foregroundStyle(!a ? pal.text2 : m.0 == "heat" ? Color(hex: 0x2A1206) : m.0 == "off" ? pal.text : pal.onAccent)
                                     .frame(maxWidth: .infinity).frame(height: 40)
-                                    .background(a ? pal.accent : .clear, in: Capsule())
+                                    .background(!a ? .clear : m.0 == "heat" ? pal.coral : m.0 == "off" ? pal.track : pal.accent, in: Capsule())
                             }.buttonStyle(PressStyle())
                         }
                     }
