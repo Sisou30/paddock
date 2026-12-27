@@ -150,7 +150,7 @@ struct LightTile: View {
         .animation(.easeOut(duration: 0.2), value: on)
         .sheet(isPresented: $showSheet) {
             LightSheet(light: light).environment(\.pal, pal).environment(store)
-                .presentationDetents([.medium, .large]).presentationBackground(pal.bg).presentationCornerRadius(32)
+                .presentationDetents([.medium, .large]).sheetGround(pal)
         }
     }
 

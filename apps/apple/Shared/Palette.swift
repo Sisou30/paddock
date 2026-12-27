@@ -13,6 +13,8 @@ struct Palette {
     /// encre posée sur l'accent jaune (identique dans les deux thèmes)
     var onAccent: Color = Color(hex: 0x2A2008)
     var isDark: Bool
+    /// See-through surfaces over a backdrop (the iPhone app's Liquid Glass look).
+    var glass = false
 
     static let dark = Palette(
         page: Color(hex: 0x0B0A08), bg: Color(hex: 0x1C1916), sunk: Color(hex: 0x100E0C), seg: Color(hex: 0x171512),
@@ -43,7 +45,7 @@ struct Palette {
 
 extension Palette {
     /// Carte du chauffage pendant qu'il chauffe (coûteux) : fond chaud et contour, comme sur la tablette.
-    var heat: Color { isDark ? Color(hex: 0x4A2416) : Color(hex: 0xFDE0CF) }
+    var heat: Color { glass ? coral.opacity(isDark ? 0.3 : 0.26) : isDark ? Color(hex: 0x4A2416) : Color(hex: 0xFDE0CF) }
     var heatLine: Color { isDark ? Color(hex: 0x8C3E1F) : Color(hex: 0xF2A27F) }
     /// Lignes d'un graphique à ne pas confondre avec les autres couleurs (`--pd-brick`, `--pd-caramel` sur la tablette).
     var brick: Color { isDark ? Color(hex: 0xC0503F) : Color(hex: 0xA83A2B) }

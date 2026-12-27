@@ -7,6 +7,8 @@ struct RootView: View {
     /// the screen shown: one of the four tabs, or one opened from Plus
     @AppStorage("screen") private var screen: Screen = .home
     @AppStorage("theme") private var theme: ThemeChoice = .dark
+    @AppStorage(LiquidGlass.key) private var glass = false
+    @Environment(\.accessibilityReduceTransparency) private var opaque
     @State private var sheet: Sheet?
 
     // what is shown: the choice kept on the device, or Home when this home has no such screen
@@ -14,13 +16,12 @@ struct RootView: View {
 
     var body: some View {
         TimelineView(.everyMinute) { ctx in
-            let pal = theme.resolved(at: ctx.date)
+            let plain = theme.resolved(at: ctx.date)
+            let pal = glass && LiquidGlass.available && !opaque ? plain.liquid : plain
             let screen = shown
             ZStack(alignment: .bottom) {
-                pal.bg.ignoresSafeArea()
-                VStack(spacing: 0) {
-                    // chauffage seul (sans énergie) : l'onglet porte son nom
-                    Header(title: screen.title, theme: $theme, now: ctx.date, sheet: $sheet)
+                if pal.glass { Backdrop(pal: pal).ignoresSafeArea() } else { pal.bg.ignoresSafeArea() }
+                Group {
                     ScrollView {
                         Group {
                             if let blocker = store.blocker { FirstRun(blocker: blocker, sheet: $sheet) } else {
@@ -48,15 +49,17 @@ struct RootView: View {
                     .scrollIndicators(.hidden)
                     .defaultScrollAnchor(UserDefaults.standard.bool(forKey: "scrollBottom") ? .bottom : UserDefaults.standard.bool(forKey: "scrollMiddle") ? .center : .top)
                     .id(screen.rawValue)
+                    // chauffage seul (sans énergie) : l'onglet porte son nom
+                    .header(pal) { Header(title: screen.title, theme: $theme, now: ctx.date, sheet: $sheet) }
                 }
-                // fondu sous la barre d'onglets, jusqu'en bas de l'écran
-                VStack(spacing: 0) {
+                // fondu sous la barre d'onglets, jusqu'en bas de l'écran (le verre laisse voir la page)
+                if !pal.glass { VStack(spacing: 0) {
                     Spacer()
                     LinearGradient(stops: [.init(color: pal.bg.opacity(0), location: 0), .init(color: pal.bg, location: 0.4)], startPoint: .top, endPoint: .bottom)
                         .frame(height: 140)
                 }
                 .ignoresSafeArea(edges: .bottom)
-                .allowsHitTesting(false)
+                .allowsHitTesting(false) }
                 if store.blocker == nil { TabBar(screen: Binding(get: { screen }, set: { self.screen = $0 })) }
                 // une détection ou l'alarme : par-dessus tout, jusqu'à ce qu'on la masque ou la désarme
                 if let alarm = store.alarm, alarm.asksForCode, store.alarmDismissed != alarm.since {
@@ -86,8 +89,7 @@ struct RootView: View {
                 .environment(\.pal, pal)
                 .environment(store)
                 .presentationDetents(s == .settings ? [.large] : [.medium, .large])
-                .presentationBackground(pal.bg)
-                .presentationCornerRadius(32)
+                .sheetGround(pal)
             }
             // l'éditeur d'automatisation, ouvert depuis Maison › Auto ou depuis la pastille d'un appareil
             .sheet(item: Binding(get: { store.autoEditing }, set: { store.autoEditing = $0 })) { automation in
@@ -95,38 +97,37 @@ struct RootView: View {
                     .environment(\.pal, pal)
                     .environment(store)
                     .presentationDetents([.large])
-                    .presentationBackground(pal.bg)
-                    .presentationCornerRadius(32)
+                    .sheetGround(pal)
             }
             // Plus : les autres écrans, et le choix des quatre onglets
             .sheet(isPresented: Binding(get: { store.plusOpen }, set: { store.plusOpen = $0 })) {
                 PlusSheet(screen: Binding(get: { screen }, set: { self.screen = $0 }))
                     .environment(\.pal, pal).environment(store)
-                    .presentationDetents([.medium, .large]).presentationBackground(pal.bg).presentationCornerRadius(32)
+                    .presentationDetents([.medium, .large]).sheetGround(pal)
             }
             .sheet(isPresented: Binding(get: { store.noticesOpen }, set: { store.noticesOpen = $0 })) {
                 NoticesSheet().environment(\.pal, pal).environment(store)
-                    .presentationDetents([.large]).presentationBackground(pal.bg).presentationCornerRadius(32)
+                    .presentationDetents([.large]).sheetGround(pal)
             }
             // les réglages de l'alarme, et le clavier pour la désarmer depuis sa carte
             .sheet(isPresented: Binding(get: { store.alarmSettingsOpen && store.alarm != nil }, set: { store.alarmSettingsOpen = $0 })) {
                 if let alarm = store.alarm {
                     AlarmSettingsSheet(alarm: alarm)
                         .environment(\.pal, pal).environment(store)
-                        .presentationDetents([.large]).presentationBackground(pal.bg).presentationCornerRadius(32)
+                        .presentationDetents([.large]).sheetGround(pal)
                 }
             }
             .background {
                 Color.clear.sheet(isPresented: Binding(get: { store.alarmDisarming && store.alarm?.status != .disarmed }, set: { store.alarmDisarming = $0 })) {
                     DisarmSheet().environment(\.pal, pal).environment(store)
-                        .presentationDetents([.large]).presentationBackground(pal.bg).presentationCornerRadius(32)
+                        .presentationDetents([.large]).sheetGround(pal)
                 }
             }
             // the detection a notification was tapped for
             .background {
                 Color.clear.sheet(item: Binding(get: { store.eventRequest }, set: { store.eventRequest = $0 })) { request in
                     NotifiedEventView(request: request).environment(\.pal, pal).environment(store)
-                        .presentationDetents([.large]).presentationBackground(pal.bg).presentationCornerRadius(32)
+                        .presentationDetents([.large]).sheetGround(pal)
                 }
             }
             .fullScreenCover(item: Binding(get: { store.liveCamera.map(LiveID.init) }, set: { store.liveCamera = $0?.id })) { live in
@@ -163,6 +164,7 @@ struct Header: View {
     @Binding var theme: ThemeChoice
     let now: Date
     @Binding var sheet: Sheet?
+    @AppStorage(LiquidGlass.key) private var glass = false
 
     var body: some View {
         HStack(alignment: .bottom) {
@@ -186,16 +188,18 @@ struct Header: View {
                             .opacity(st == nil || st?.available == false ? 0.45 : 1)
                     }
                 }
-                .padding(.vertical, 6).contentShape(Rectangle())
+                .padding(.vertical, 6).padding(.horizontal, pal.glass ? 6 : 0).contentShape(Rectangle())
+                .floating(pal, .clear, in: Capsule())
             }
             .buttonStyle(PressStyle(scale: 0.94))
             .padding(.trailing, 8)
             Menu {
                 Picker("Thème", selection: $theme) { ForEach(ThemeChoice.allCases) { Text($0.label).tag($0) } }
+                if LiquidGlass.available { Toggle("Liquid Glass", systemImage: "drop.halffull", isOn: $glass) }
                 Button { sheet = .settings } label: { Label("Réglages Home Assistant", systemImage: "gearshape") }
             } label: {
                 Image(systemName: "circle.lefthalf.filled").font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(pal.text).frame(width: 42, height: 42).background(pal.surface, in: Circle())
+                    .foregroundStyle(pal.text).frame(width: 42, height: 42).floating(pal, pal.surface, in: Circle())
             }
         }
         .padding(.horizontal, 20)
@@ -245,7 +249,7 @@ struct TabBar: View {
             }
         }
         .padding(6)
-        .background(pal.surface, in: Capsule())
+        .floating(pal, pal.surface, in: Capsule())
         .padding(.horizontal, 16)
         .padding(.bottom, 4)
         .sensoryFeedback(.selection, trigger: screen)

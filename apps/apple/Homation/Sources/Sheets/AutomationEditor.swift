@@ -403,7 +403,7 @@ struct AutomationEditor: View {
             }
         }
         .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 8)
-        .background(pal.bg)
+        .barGround(pal)
     }
 
     private func save() {

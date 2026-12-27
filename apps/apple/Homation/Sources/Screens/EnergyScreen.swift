@@ -232,7 +232,7 @@ struct EnergyScreen: View {
         }
         .font(.m(12, .semibold)).foregroundStyle(pal.text2)
         .padding(.horizontal, 10).padding(.vertical, 7)
-        .background(pal.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .floating(pal, pal.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous), interactive: false)
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(pal.line, lineWidth: 1))
     }
 }

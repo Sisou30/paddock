@@ -112,7 +112,7 @@ struct MoviesLibrary: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { remoteTV = tv }
             }
             .environment(\.pal, pal).environment(store)
-            .presentationDetents([.large]).presentationBackground(pal.bg).presentationCornerRadius(32)
+            .presentationDetents([.large]).sheetGround(pal)
         }
         .sheet(item: Binding(get: { remoteTV.map(TVBox.init) }, set: { remoteTV = $0?.tv })) { box in
             VStack(spacing: 14) {
@@ -123,7 +123,7 @@ struct MoviesLibrary: View {
             }
             .padding(.horizontal, 20).padding(.top, 8)
             .environment(\.pal, pal).environment(store)
-            .presentationDetents([.large]).presentationBackground(pal.bg).presentationCornerRadius(32)
+            .presentationDetents([.large]).sheetGround(pal)
         }
     }
 
