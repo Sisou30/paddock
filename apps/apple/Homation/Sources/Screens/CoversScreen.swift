@@ -5,7 +5,7 @@ struct CoversScreen: View {
     @Environment(\.pal) private var pal
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        Columns {
             let all = HomeConfig.allCovers.map(\.entity)
             let openAll = all.filter { pos($0) > 0 }.count
             VStack(spacing: 12) {
@@ -22,9 +22,11 @@ struct CoversScreen: View {
             .padding(14)
             .background(pal.sunk, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
             .padding(.bottom, 8)
+            .fullWidth()
             ForEach(HomeConfig.coverGroups, id: \.name) { grp in
                 let ids = grp.covers.map(\.entity)
                 let open = ids.filter { pos($0) > 0 }.count
+                VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: grp.name, sub: grp.covers.count == 1 ? nil : open == ids.count ? "Tous ouverts" : open == 0 ? "Tous fermés" : "\(open) sur \(ids.count) ouverts") {
                     if grp.covers.count > 1 {
                         HStack(spacing: 8) {
@@ -35,6 +37,7 @@ struct CoversScreen: View {
                     }
                 }
                 ForEach(grp.covers) { CoverRow(cover: $0) }
+                }
             }
         }
     }

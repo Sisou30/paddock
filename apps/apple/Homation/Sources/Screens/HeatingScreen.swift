@@ -8,16 +8,19 @@ struct HeatingScreen: View {
     @Environment(\.pal) private var pal
     @State private var panel: Int?
     @State private var machinePanel = false
+    @Environment(\.wide) private var wide
 
     var body: some View {
         let cfg = HomeConfig.heating
-        VStack(alignment: .leading, spacing: 10) {
+        Columns {
             if let cfg {
-                if let machine = cfg.machine { MachineTile(cfg: machine) { machinePanel = true } }
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10, alignment: .top), GridItem(.flexible(), spacing: 10, alignment: .top)], spacing: 10) {
+                if let machine = cfg.machine { MachineTile(cfg: machine) { machinePanel = true }.fullWidth() }
+                LazyVGrid(columns: wide ? [GridItem(.adaptive(minimum: 190), spacing: 10, alignment: .top)] : [GridItem(.flexible(), spacing: 10, alignment: .top), GridItem(.flexible(), spacing: 10, alignment: .top)], spacing: 10) {
                     ForEach(Array(cfg.zones.enumerated()), id: \.offset) { i, z in ZoneTile(cfg: z) { panel = i } }
                 }
+                .fullWidth()
                 if let mode = cfg.mode, let e = store.e(mode.entity), !e.strings("options").isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
                     SectionHeader(title: mode.name) { EmptyView() }
                     let options = e.strings("options")
                     FlowLayout {
@@ -33,12 +36,16 @@ struct HeatingScreen: View {
                             }.buttonStyle(PressStyle()).disabled(!e.available)
                         }
                     }
+                    }
                 }
                 if !cfg.actions.isEmpty {
-                    SectionHeader(title: "Boutons") { EmptyView() }
-                    ForEach(cfg.actions, id: \.entity) { HeatingActionRow(cfg: $0) }
+                    VStack(alignment: .leading, spacing: 10) {
+                        SectionHeader(title: "Boutons") { EmptyView() }
+                        ForEach(cfg.actions, id: \.entity) { HeatingActionRow(cfg: $0) }
+                    }
                 }
                 if !cfg.readings.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
                     SectionHeader(title: "Relevés") { EmptyView() }
                     VStack(spacing: 0) {
                         ForEach(Array(cfg.readings.enumerated()), id: \.offset) { i, r in
@@ -54,19 +61,20 @@ struct HeatingScreen: View {
                     }
                     .padding(.horizontal, 14)
                     .background(pal.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    }
                 }
             }
         }
         .sheet(isPresented: $machinePanel) {
             if let machine = cfg?.machine {
                 MachineSheet(cfg: machine).environment(\.pal, pal).environment(store)
-                    .presentationDetents([.medium, .large]).sheetGround(pal)
+                    .presentationDetents(.page).sheetGround(pal)
             }
         }
         .sheet(item: Binding(get: { panel.map(PanelID.init) }, set: { panel = $0?.id })) { p in
             if let z = cfg?.zones[safe: p.id] {
                 ZonePanel(cfg: z).environment(\.pal, pal).environment(store)
-                    .presentationDetents([.medium, .large]).sheetGround(pal)
+                    .presentationDetents(.page).sheetGround(pal)
             }
         }
     }

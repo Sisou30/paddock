@@ -3,6 +3,7 @@ import SwiftUI
 struct MusicScreen: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
+    @Environment(\.wide) private var wide
     @State private var vol: Double = 0
     @State private var seek: Double?
 
@@ -13,7 +14,7 @@ struct MusicScreen: View {
         let on = !["off", "unavailable", "unknown", "standby"].contains(st)
         let playing = st == "playing"
         let spName = HomeConfig.speakers.first { $0.entity == id }?.name ?? e?.name ?? "Enceinte"
-        VStack(spacing: 10) {
+        Columns(most: 2) {
             // lecteur
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
@@ -30,7 +31,8 @@ struct MusicScreen: View {
                     return ("", f.title)
                 }
                 Artwork(url: store.imageURL(e?.string("entity_picture")) ?? first?.thumb.flatMap(URL.init(string:)), radius: 22)
-                    .frame(maxWidth: .infinity)
+                    // on an iPad on its side, the controls stay on screen
+                    .frame(maxWidth: wide ? 220 : .infinity).frame(maxWidth: .infinity)
                 VStack(alignment: .leading, spacing: 4) {
                     let launching = store.pendingTrack.map { p in !(e?.mediaTitle.map { p.title.localizedCaseInsensitiveContains($0) } ?? false) } ?? false
                     HStack(spacing: 6) {

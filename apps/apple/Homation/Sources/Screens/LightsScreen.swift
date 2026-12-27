@@ -6,7 +6,7 @@ struct LightsScreen: View {
     private let cols = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        Columns {
             let on = HomeConfig.lights.filter { store.isOn($0.entity) }.count
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 1) {
@@ -19,9 +19,11 @@ struct LightsScreen: View {
             .padding(14)
             .background(pal.sunk, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
             .padding(.bottom, 8)
+            .fullWidth()
             ForEach(HomeConfig.lightRooms, id: \.self) { room in
                 let ls = HomeConfig.lights.filter { $0.room == room }
                 let n = ls.filter { store.isOn($0.entity) }.count
+                VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: room, sub: n == 0 ? "Tout éteint" : Fmt.plural(n, "allumée", "allumées")) {
                     // one lamp alone already has its own switch
                     if ls.count > 1 { OffButton(title: "Éteindre") { store.lightsOff(ls.map(\.entity)) } }
@@ -29,8 +31,10 @@ struct LightsScreen: View {
                 LazyVGrid(columns: cols, spacing: 10) {
                     ForEach(ls) { LightTile(light: $0) }
                 }
+                }
             }
             if !HomeConfig.scenes.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "Ambiances")
                 LazyVGrid(columns: cols, spacing: 10) {
                     ForEach(HomeConfig.scenes, id: \.entity) { s in
@@ -46,6 +50,7 @@ struct LightsScreen: View {
                             .background(pal.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                         }.buttonStyle(PressStyle())
                     }
+                }
                 }
             }
         }
@@ -154,7 +159,7 @@ struct LightTile: View {
         .animation(.easeOut(duration: 0.2), value: on)
         .sheet(isPresented: $showSheet) {
             LightSheet(light: light).environment(\.pal, pal).environment(store)
-                .presentationDetents([.medium, .large]).sheetGround(pal)
+                .presentationDetents(.page).sheetGround(pal)
         }
     }
 

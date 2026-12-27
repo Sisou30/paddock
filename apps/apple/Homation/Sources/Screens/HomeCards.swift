@@ -3,6 +3,7 @@ import SwiftUI
 struct ThermostatCard: View {
     @Environment(HomeStore.self) private var store
     @Environment(\.pal) private var pal
+    @Environment(\.wide) private var wide
     @State private var pendingTarget: Double?
     @State private var commit: Task<Void, Never>?
     @State private var machinePanel = false
@@ -52,13 +53,14 @@ struct ThermostatCard: View {
 
                     if usesTemp {
                         HStack(alignment: .center) {
-                            BigNumber(value: current, size: 62)
-                            Spacer()
-                            HStack(spacing: 10) {
+                            // a column of the iPad is narrower than a phone
+                            BigNumber(value: current, size: wide ? 50 : 62)
+                            Spacer(minLength: 4)
+                            HStack(spacing: wide ? 6 : 10) {
                                 SquareButton(symbol: "minus", size: 46, bg: pal.control) { bump(-0.5, from: target) }.clipShape(Circle())
                                 VStack(spacing: 0) {
                                     Text(target.map { Fmt.n($0) + "°" } ?? "—").font(.m(22, .bold)).foregroundStyle(pal.text).tnum().lineLimit(1).fixedSize()
-                                    Text("consigne").font(.m(12, .medium)).foregroundStyle(pal.text3)
+                                    Text("consigne").font(.m(12, .medium)).foregroundStyle(pal.text3).lineLimit(1).fixedSize()
                                     // la température en cours, sur sa ligne : la tuile n'est pas assez large pour les deux
                                     if c.state != "off", let inUse {
                                         Text(inUse).font(.m(12, .bold)).foregroundStyle(pal.accentText).lineLimit(1)

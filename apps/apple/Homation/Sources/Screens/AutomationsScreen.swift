@@ -10,7 +10,7 @@ struct AutomationsScreen: View {
         // arrivé depuis la pastille d'un appareil : seulement les siennes
         let shown = store.autoFilter.map { store.automations(for: $0.entity) } ?? store.automations
         let modes = shown.filter(\.isMode), schedules = shown.filter { !$0.isMode }
-        VStack(alignment: .leading, spacing: 10) {
+        Columns {
             if store.autoStatus == .unsupported {
                 note("Les automatisations demandent la dernière version de l'intégration Paddock : mettez-la à jour puis redémarrez Home Assistant.")
             } else {
@@ -21,21 +21,25 @@ struct AutomationsScreen: View {
                             Image(systemName: "xmark").font(.system(size: 11, weight: .bold))
                         }
                         .foregroundStyle(pal.onAccent).padding(.horizontal, 14).frame(height: 38).background(pal.accent, in: Capsule())
-                    }.buttonStyle(PressStyle())
+                    }.buttonStyle(PressStyle()).frame(maxWidth: .infinity, alignment: .leading).fullWidth()
                 }
                 // l'alarme est celle de la maison, pas d'un appareil : absente quand on regarde celles d'un appareil
                 if store.autoFilter == nil { AlarmSection() }
+                VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "Modes") { add("Mode") { store.autoEditing = .new(mode: true) } }
                 if modes.isEmpty {
                     note(store.autoStatus == .loading ? "Chargement…" : "Un mode règle plusieurs appareils d'un seul appui : « Départ », « Bonne nuit »…")
                 } else {
                     LazyVGrid(columns: cols, spacing: 10) { ForEach(modes) { ModeTile(mode: $0) } }
                 }
+                }
+                VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "Horaires et déclencheurs") { add("Horaire") { store.autoEditing = .new(mode: false) } }
                 if schedules.isEmpty {
                     note(store.autoStatus == .loading ? "Chargement…" : "Un horaire agit tout seul : à heure fixe, au coucher du soleil, ou quand la maison se vide.")
                 } else {
                     ForEach(schedules) { ScheduleRow(schedule: $0) }
+                }
                 }
             }
         }

@@ -7,7 +7,7 @@ struct RootView: View {
     /// the screen shown: one of the four tabs, or one opened from Plus
     @AppStorage("screen") private var screen: Screen = .home
     @AppStorage("theme") private var theme: ThemeChoice = .dark
-    @AppStorage(LiquidGlass.key) private var glass = false
+    @AppStorage(LiquidGlass.key) private var glass = LiquidGlass.standard
     @Environment(\.accessibilityReduceTransparency) private var opaque
     @State private var sheet: Sheet?
 
@@ -15,16 +15,23 @@ struct RootView: View {
     private var shown: Screen { Screen.available.contains(screen) ? screen : .home }
 
     var body: some View {
+        GeometryReader { window in page(WindowSize(width: window.size.width)) }
+    }
+
+    private func page(_ size: WindowSize) -> some View {
         TimelineView(.everyMinute) { ctx in
             let plain = theme.resolved(at: ctx.date)
             let pal = glass && LiquidGlass.available && !opaque ? plain.liquid : plain
             let screen = shown
             ZStack(alignment: .bottom) {
                 if pal.glass { Backdrop(pal: pal).ignoresSafeArea() } else { pal.bg.ignoresSafeArea() }
-                Group {
+                HStack(spacing: 0) {
+                    if size.wide && store.blocker == nil {
+                        SideBar(screen: Binding(get: { screen }, set: { self.screen = $0 }), rail: size == .rail)
+                    }
                     ScrollView {
                         Group {
-                            if let blocker = store.blocker { FirstRun(blocker: blocker, sheet: $sheet) } else {
+                            if let blocker = store.blocker { FirstRun(blocker: blocker, sheet: $sheet).frame(maxWidth: 560).frame(maxWidth: .infinity) } else {
                             if store.demo { DemoBanner() } else if let warning = store.warning { StatusBanner(warning: warning, sheet: $sheet) }
                             switch screen {
                             case .home: HomeScreen(sheet: $sheet, screen: $screen)
@@ -42,9 +49,9 @@ struct RootView: View {
                             }
                             }
                         }
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, size.wide ? 24 : 16)
                         .padding(.top, 6)
-                        .padding(.bottom, 110)
+                        .padding(.bottom, size.wide ? 24 : 110)
                     }
                     .scrollIndicators(.hidden)
                     .defaultScrollAnchor(UserDefaults.standard.bool(forKey: "scrollBottom") ? .bottom : UserDefaults.standard.bool(forKey: "scrollMiddle") ? .center : .top)
@@ -53,14 +60,14 @@ struct RootView: View {
                     .header(pal) { Header(title: screen.title, theme: $theme, now: ctx.date, sheet: $sheet) }
                 }
                 // fondu sous la barre d'onglets, jusqu'en bas de l'écran (le verre laisse voir la page)
-                if !pal.glass { VStack(spacing: 0) {
+                if !pal.glass && !size.wide { VStack(spacing: 0) {
                     Spacer()
                     LinearGradient(stops: [.init(color: pal.bg.opacity(0), location: 0), .init(color: pal.bg, location: 0.4)], startPoint: .top, endPoint: .bottom)
                         .frame(height: 140)
                 }
                 .ignoresSafeArea(edges: .bottom)
                 .allowsHitTesting(false) }
-                if store.blocker == nil { TabBar(screen: Binding(get: { screen }, set: { self.screen = $0 })) }
+                if store.blocker == nil && !size.wide { TabBar(screen: Binding(get: { screen }, set: { self.screen = $0 })) }
                 // une détection ou l'alarme : par-dessus tout, jusqu'à ce qu'on la masque ou la désarme
                 if let alarm = store.alarm, alarm.asksForCode, store.alarmDismissed != alarm.since {
                     AlarmAlert(alarm: alarm).transition(.opacity).zIndex(10)
@@ -73,6 +80,7 @@ struct RootView: View {
                 sheet = nil; store.autoEditing = nil; store.alarmSettingsOpen = false; store.noticesOpen = false; store.alarmDisarming = false; store.liveCamera = nil; store.eventRequest = nil
             }
             .environment(\.pal, pal)
+            .environment(\.wide, size.wide)
             .preferredColorScheme(pal.isDark ? .dark : .light)
             .sheet(item: $sheet) { s in
                 Group {
@@ -88,7 +96,7 @@ struct RootView: View {
                 }
                 .environment(\.pal, pal)
                 .environment(store)
-                .presentationDetents(s == .settings ? [.large] : [.medium, .large])
+                .presentationDetents(s == .settings ? [.large] : .page)
                 .sheetGround(pal)
             }
             // l'éditeur d'automatisation, ouvert depuis Maison › Auto ou depuis la pastille d'un appareil
@@ -103,7 +111,7 @@ struct RootView: View {
             .sheet(isPresented: Binding(get: { store.plusOpen }, set: { store.plusOpen = $0 })) {
                 PlusSheet(screen: Binding(get: { screen }, set: { self.screen = $0 }))
                     .environment(\.pal, pal).environment(store)
-                    .presentationDetents([.medium, .large]).sheetGround(pal)
+                    .presentationDetents(.page).sheetGround(pal)
             }
             .sheet(isPresented: Binding(get: { store.noticesOpen }, set: { store.noticesOpen = $0 })) {
                 NoticesSheet().environment(\.pal, pal).environment(store)
@@ -164,7 +172,8 @@ struct Header: View {
     @Binding var theme: ThemeChoice
     let now: Date
     @Binding var sheet: Sheet?
-    @AppStorage(LiquidGlass.key) private var glass = false
+    @AppStorage(LiquidGlass.key) private var glass = LiquidGlass.standard
+    @Environment(\.wide) private var wide
 
     var body: some View {
         HStack(alignment: .bottom) {
@@ -202,9 +211,9 @@ struct Header: View {
                     .foregroundStyle(pal.text).frame(width: 42, height: 42).floating(pal, pal.surface, in: Circle())
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 6)
-        .padding(.bottom, 10)
+        .padding(.horizontal, wide ? 26 : 20)
+        .padding(.top, wide ? 14 : 6)
+        .padding(.bottom, wide ? 14 : 10)
     }
 
     private var dotColor: Color {

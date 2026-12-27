@@ -18,7 +18,7 @@ struct EnergyScreen: View {
 
     var body: some View {
         let en = store.energy
-        VStack(spacing: 10) {
+        Columns {
             // seulement ce que la maison a : sans panneaux ni batterie, pas une page de zéros (comme la tablette)
             if !HomeConfig.solar.isEmpty || !HomeConfig.energyAuto.isEmpty || !HomeConfig.energySelf.isEmpty {
                 HStack(spacing: 10) {
@@ -38,7 +38,7 @@ struct EnergyScreen: View {
                 tile("flame.fill", pal.accent, "Gaz", store.gasDay?.0,
                      sub: store.gasDay.map { "consommés le \(Fmt.dayLong($0.1).lowercased())" } ?? "Pas encore de relevé")
             }
-            if !(HomeConfig.solar + HomeConfig.grid + HomeConfig.green + HomeConfig.discharge + HomeConfig.charge).isEmpty || !HomeConfig.consumers.isEmpty { chart(en) }
+            if !(HomeConfig.solar + HomeConfig.grid + HomeConfig.green + HomeConfig.discharge + HomeConfig.charge).isEmpty || !HomeConfig.consumers.isEmpty { chart(en).fullWidth() }
         }
         .task { await store.loadEnergy() }
     }

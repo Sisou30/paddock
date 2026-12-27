@@ -10,12 +10,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     static var openEvent: ((String, Date) -> Void)?
     private static var pendingEvent: (String, Date)?
     /// Orientations allowed right now: upright everywhere, except in the live camera and a recorded event, which widen it.
-    static var orientations: UIInterfaceOrientationMask = .portrait
+    /// An iPad turns freely.
+    static var orientations: UIInterfaceOrientationMask = UIDevice.current.userInterfaceIdiom == .pad ? .all : .portrait
 
     func application(_ app: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask { Self.orientations }
 
     /// Allows (or forbids) turning the phone, and turns the screen to a fitting orientation now.
     @MainActor static func allowRotation(_ on: Bool) {
+        guard UIDevice.current.userInterfaceIdiom != .pad else { return }
         orientations = on ? .allButUpsideDown : .portrait
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
         scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()

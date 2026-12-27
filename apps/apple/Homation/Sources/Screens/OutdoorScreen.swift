@@ -6,7 +6,8 @@ struct OutdoorScreen: View {
     @Binding var sheet: Sheet?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        Columns {
+            VStack(alignment: .leading, spacing: 10) {
             if !HomeConfig.tempPool.isEmpty {
             SectionHeader(title: "Piscine")
             Button { sheet = .pool } label: {
@@ -39,8 +40,10 @@ struct OutdoorScreen: View {
             }
             if let device = HomeConfig.poolDevice { PoolPumpTile(device: device) }
             ForEach(HomeConfig.poolDevices) { d in row(d) }
+            }
 
             if !HomeConfig.outdoorDevices.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
                 SectionHeader(title: "Extérieur")
                 // two tiles a row
                 let rows = stride(from: 0, to: HomeConfig.outdoorDevices.count, by: 2).map { Array(HomeConfig.outdoorDevices[$0..<min($0 + 2, HomeConfig.outdoorDevices.count)]) }
@@ -49,6 +52,7 @@ struct OutdoorScreen: View {
                         ForEach(row) { d in sw(d.icon, d.name, d.entity, on: d.on, off: d.off) }
                         if row.count == 1 { Color.clear.frame(maxWidth: .infinity) }
                     }
+                }
                 }
             }
         }

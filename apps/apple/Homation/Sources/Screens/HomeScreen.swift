@@ -5,11 +5,12 @@ struct HomeScreen: View {
     @Environment(\.pal) private var pal
     @Binding var sheet: Sheet?
     @Binding var screen: Screen
+    @Environment(\.wide) private var wide
     @State private var done: Set<String> = []
 
     var body: some View {
-        VStack(spacing: 12) {
-            AlertsRow()
+        Columns(spacing: 12) {
+            AlertsRow().fullWidth()
             weatherCard
             // toutes les sondes intérieures de paddock.yaml, trois par ligne au plus
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: min(3, max(1, HomeConfig.indoor.count + (HomeConfig.tempPool.isEmpty ? 0 : 1)))), spacing: 10) {
@@ -71,10 +72,10 @@ struct HomeScreen: View {
                     BigNumber(value: out, size: 40)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(WeatherIcon.label(w?.state ?? "—")).font(.m(16, .bold)).foregroundStyle(pal.text).lineLimit(2).minimumScaleFactor(0.8)
-                        if let hum { Text("\(Int(hum)) % hum.").font(.m(13, .medium)).foregroundStyle(pal.text2) }
+                        if let hum { Text("\(Int(hum)) % hum.").font(.m(13, .medium)).foregroundStyle(pal.text2).lineLimit(1) }
                     }
                     Spacer(minLength: 4)
-                    HStack(spacing: 4) { Text("15 jours"); Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)) }
+                    HStack(spacing: 4) { if !wide { Text("15 jours") }; Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)) }
                         .font(.m(13, .semibold)).foregroundStyle(pal.text2).lineLimit(1).fixedSize()
                 }
             }

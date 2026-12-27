@@ -57,7 +57,8 @@ struct MoviesLibrary: View {
     @Environment(\.pal) private var pal
     @State private var open: Movie?
     @State private var remoteTV: MoviesCfg.TV?
-    private let cols = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+    @Environment(\.wide) private var wide
+    private var cols: [GridItem] { wide ? [GridItem(.adaptive(minimum: 130), spacing: 12)] : Array(repeating: GridItem(.flexible(), spacing: 10), count: 3) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {

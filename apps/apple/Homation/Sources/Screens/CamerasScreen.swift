@@ -9,7 +9,10 @@ struct CamerasScreen: View {
     @State private var openEvent: CamEvent?
     /// Group touched on the screen, nil while none was: the screen opens on the default one each time.
     @State private var picked: String?
-    private let cols = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+    @Environment(\.wide) private var wide
+    private func cols(_ least: CGFloat) -> [GridItem] {
+        wide ? [GridItem(.adaptive(minimum: least), spacing: 10)] : [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -85,7 +88,7 @@ struct CamerasScreen: View {
 
     private var grid: some View {
         TimelineView(.periodic(from: .now, by: 30)) { ctx in
-            LazyVGrid(columns: cols, spacing: 10) {
+            LazyVGrid(columns: cols(300), spacing: 10) {
                 ForEach(cameras) { cam in
                     CameraTile(cam: cam, bucket: Int(ctx.date.timeIntervalSince1970 / 30))
                 }
@@ -118,7 +121,7 @@ struct CamerasScreen: View {
                 Text(store.camEventsLoading ? "Chargement…" : "Aucun événement ces 7 derniers jours")
                     .font(.m(15, .medium)).foregroundStyle(pal.text2).frame(maxWidth: .infinity).padding(.vertical, 40)
             }
-            LazyVGrid(columns: cols, spacing: 10) {
+            LazyVGrid(columns: cols(220), spacing: 10) {
                 ForEach(list) { ev in
                     Button { openEvent = ev } label: { EventTile(event: ev) }.buttonStyle(PressStyle())
                 }

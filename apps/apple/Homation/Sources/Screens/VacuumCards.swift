@@ -40,7 +40,7 @@ enum VacuumMode {
 /// Onglet Maison › Ménage : le robot de la maison, et le second s'il y en a un.
 struct CleaningScreen: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        Columns(spacing: 24, most: 2) {
             HouseVacuumCard()
             if !HomeConfig.vacuum.isEmpty { OfficeVacuumCard() }
         }

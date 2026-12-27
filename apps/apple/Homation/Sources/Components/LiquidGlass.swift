@@ -7,6 +7,8 @@ import SwiftUI
 enum LiquidGlass {
     /// `@AppStorage` key; a launch argument too (`-glass YES`).
     static let key = "glass"
+    /// Until the person chooses: on for the iPad, off for the iPhone.
+    static var standard: Bool { UIDevice.current.userInterfaceIdiom == .pad }
     static var available: Bool { if #available(iOS 26, *) { true } else { false } }
 }
 

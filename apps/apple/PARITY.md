@@ -34,7 +34,10 @@ a field it does not show must not be lost.
 
 ## Known gaps
 
-- Liquid Glass: a look of the iPhone app only (theme menu, iOS 26 and later, `LiquidGlass.swift`); off by default.
+- Liquid Glass: a look of the iPhone and iPad app only (theme menu, iOS 26 and later, `LiquidGlass.swift`); off by
+  default on the iPhone, on by default on the iPad.
+- iPad: the same app. From 700 points wide a side bar replaces the tabs and the pages take two or three columns
+  (`Wide.swift`); a narrower window is the phone's layout.
 - Languages: the iPhone app is in French only (the tablet follows `locale`).
 - Button widgets: built from `paddock.yaml` ("Edit widget"). Siri and Shortcuts actions: still a fixed list.
 - The alarm's full-screen alert with the keypad is only shown while the app is open; closed, the phone gets a

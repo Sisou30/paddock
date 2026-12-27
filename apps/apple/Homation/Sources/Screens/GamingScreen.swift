@@ -11,8 +11,10 @@ struct GamingScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ModeBar(game: true)
-            ConsoleCard { showConsole = true }
+            Columns(most: 2) {
+                ModeBar(game: true)
+                ConsoleCard { showConsole = true }
+            }
             if store.hasRawgKey {
                 let now = Date()
                 ShelfRow(title: "Bientôt sur PS5", games: Games.pickUpcoming(store.shelves?.upcoming ?? [], now: now), empty: shelfEmpty,
