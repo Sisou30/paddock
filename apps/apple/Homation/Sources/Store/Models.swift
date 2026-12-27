@@ -31,6 +31,8 @@ struct EnergyDay {
     /// the end of the last measure, in seconds since midnight
     var upTo: TimeInterval
     var consumers: [String: [Double]] = [:]   // par entité de energy.consumers, 48 demi-heures, kWh
+    /// les zones de « Provenance » : vide sans aucun capteur de soleil utilisé ou de batterie
+    var sources: [EnergySources.Band] = []
 }
 
 struct PlaylistItem: Identifiable, Hashable {

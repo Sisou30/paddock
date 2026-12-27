@@ -641,7 +641,9 @@ final class HomeStore {
                            autonomy: used > 0.05 ? (S(green) + S(dis)) / used * 100 : nil,
                            selfUse: S(sol) > 0.05 ? min(100, (S(green) + S(chg)) / S(sol) * 100) : nil,
                            upTo: houseUpTo > 0 ? houseUpTo : upTo,
-                           consumers: consumed)
+                           consumers: consumed,
+                           sources: EnergySources.bands(green: HomeConfig.green.isEmpty ? nil : green, discharge: HomeConfig.discharge.isEmpty ? nil : dis,
+                                                        charge: HomeConfig.charge.isEmpty ? nil : chg, grid: grid))
     }
 
     /// Gaz : statistiques journalières de la semaine ; le dernier jour consommé (un compteur de gaz remonte souvent en retard).

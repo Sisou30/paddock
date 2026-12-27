@@ -206,7 +206,7 @@ l'a pas touché, et chaque appareil retient le choix. Le bouton apparaît quand 
 
 Sans le capteur, la zone n'apparaît pas : une maison avec des panneaux et sans batterie voit le soleil et le réseau.
 Cela vaut pour une batterie physique comme virtuelle. Quand c'est activé, les courbes des consommateurs sont masquées
-au départ (un appui sur leur nom dans la légende les affiche). Tablette et navigateur seulement.
+au départ (un appui sur leur nom dans la légende les affiche). Sur la tablette, dans un navigateur et dans l’app iPhone.
 
 ## Consommateurs d'énergie
 
