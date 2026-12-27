@@ -161,24 +161,72 @@ export async function finishSignIn(flow: SignInFlow, code: string, name: string,
   }
 }
 
+/** Why this device went to sign in: to open its home, or to watch the other one. */
+export type SignInPurpose = 'home' | 'other'
+
+/** What this device asked for, kept in the tab while Home Assistant's page is shown. */
+const ASKED = 'paddock_signin'
+
+// getRandomValues, not randomUUID: a wall tablet on http has no secure context
+const nonce = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
+
 /** Leaves for Home Assistant's own sign-in page; it sends the browser back here with `?auth_callback=1`. */
-export function signInElsewhere(url: string): void {
-  getAuth({ hassUrl: clean(url) }).catch((error) => console.warn('[paddock] sign-in', error))
+export function signInElsewhere(url: string, purpose: SignInPurpose = 'home'): void {
+  const asked = { nonce: nonce(), url: clean(url), purpose }
+  const query = new URLSearchParams(location.search)
+  query.set('pd', asked.nonce)
+  try {
+    sessionStorage.setItem(ASKED, JSON.stringify(asked))
+  } catch {
+    /* storage blocked: the return will not be accepted */
+  }
+  const redirectUrl = `${location.protocol}//${location.host}${location.pathname}?${query}`
+  getAuth({ hassUrl: asked.url, redirectUrl }).catch((error) => console.warn('[paddock] sign-in', error))
 }
 
 /** True when the browser has just come back from Home Assistant's sign-in page. */
 export const backFromSignIn = () => new URLSearchParams(location.search).has('auth_callback')
 
 /**
- * Back from Home Assistant's page: finishes the sign-in and returns this device's credentials,
- * or null when the answer could not be used (page reloaded, link opened twice).
+ * What this device asked for, when the return in the address is the answer to it; null otherwise.
+ * Anyone can write a link that looks like a return: only the value put in our own request tells them apart.
  */
-export async function returnFromSignIn(name: string): Promise<{ url: string; token: string } | null> {
-  const query = new URLSearchParams(location.search)
+export function expectedReturn(search: string, stored: string | null): { url: string; purpose: SignInPurpose } | null {
+  let asked: { nonce?: unknown; url?: unknown; purpose?: unknown } | null = null
   try {
-    const auth = await getAuth()
+    asked = JSON.parse(stored || 'null')
+  } catch {
+    return null
+  }
+  if (!asked || typeof asked.nonce !== 'string' || !asked.nonce || typeof asked.url !== 'string') return null
+  if (new URLSearchParams(search).get('pd') !== asked.nonce) return null
+  return { url: asked.url, purpose: asked.purpose === 'other' ? 'other' : 'home' }
+}
+
+/** Reads what was asked, once. */
+function takeAsked(): string | null {
+  try {
+    const stored = sessionStorage.getItem(ASKED)
+    sessionStorage.removeItem(ASKED)
+    return stored
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Back from Home Assistant's page: finishes the sign-in and returns this device's credentials,
+ * or null when the answer could not be used (not asked by this device, page reloaded, link opened twice).
+ */
+export async function returnFromSignIn(name: string): Promise<{ url: string; token: string; purpose: SignInPurpose } | null> {
+  const query = new URLSearchParams(location.search)
+  const expected = expectedReturn(location.search, takeAsked())
+  try {
+    if (!expected) return null
+    // limitHassInstance: the address carried back has to be the one asked
+    const auth = await getAuth({ hassUrl: expected.url, limitHassInstance: true })
     try {
-      return { url: auth.data.hassUrl, token: await deviceToken(auth.data.hassUrl, auth.accessToken, name) }
+      return { url: auth.data.hassUrl, token: await deviceToken(auth.data.hassUrl, auth.accessToken, name), purpose: expected.purpose }
     } finally {
       auth.revoke().catch(() => {})
     }
@@ -187,7 +235,7 @@ export async function returnFromSignIn(name: string): Promise<{ url: string; tok
     return null
   } finally {
     // the code only works once: it does not stay in the address
-    for (const key of ['auth_callback', 'code', 'state']) query.delete(key)
+    for (const key of ['auth_callback', 'code', 'state', 'pd']) query.delete(key)
     const rest = query.toString()
     history.replaceState(null, '', location.pathname + (rest ? `?${rest}` : '') + location.hash)
   }

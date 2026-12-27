@@ -13,7 +13,8 @@ async function boot() {
   // back from Home Assistant's own sign-in page (see the setup screen): this device gets its token
   if (backFromSignIn()) {
     const signedIn = await returnFromSignIn(deviceName())
-    if (signedIn) saveCredentials(signedIn)
+    // a sign-in to the other home never replaces the credentials of this one
+    if (signedIn?.purpose === 'home') saveCredentials(signedIn)
   }
   const credentials = loadCredentials()
   const forced = ['#reglages', '#settings'].includes(location.hash)
