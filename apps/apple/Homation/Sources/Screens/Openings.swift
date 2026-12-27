@@ -43,7 +43,7 @@ struct OpeningsButton: View {
                 .font(.m(15, .bold))
                 .foregroundStyle(pal.text)
                 .padding(.horizontal, 12).frame(height: 42)
-                .background(pal.surface, in: Capsule())
+                .floating(pal, pal.surface, in: Capsule())
                 .overlay(Capsule().stroke(pal.accent, lineWidth: 2))
             }
             .buttonStyle(PressStyle(scale: 0.94))

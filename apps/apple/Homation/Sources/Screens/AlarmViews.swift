@@ -446,7 +446,7 @@ struct AlarmSettingsSheet: View {
                     }
                     .buttonStyle(PressStyle(scale: 0.98)).disabled(armed).opacity(armed ? 0.5 : 1)
                 }
-                .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 8).background(pal.bg)
+                .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 8).barGround(pal)
             }
         }
         .onAppear { if !loaded { draft = alarm.settings; loaded = true } }

@@ -51,13 +51,13 @@ struct CameraLiveView: View {
                         Circle().fill(playing ? pal.coral : pal.text3).frame(width: 9, height: 9)
                         Text(name).font(.m(16, .bold)).foregroundStyle(.white)
                     }
-                    .padding(.horizontal, 14).frame(height: 36).background(.black.opacity(0.45), in: Capsule()).padding(12)
+                    .padding(.horizontal, 14).frame(height: 36).floating(pal, .black.opacity(0.45), in: Capsule()).padding(12)
                 }
                 .overlay(alignment: .top) {
                     TimelineView(.periodic(from: .now, by: 1)) { t in
                         if let line = talk.line(at: t.date) {
                             Text(line).font(.m(13, .semibold)).foregroundStyle(.white)
-                                .padding(.horizontal, 14).frame(minHeight: 36).background(.black.opacity(0.6), in: Capsule()).padding(.top, 62)
+                                .padding(.horizontal, 14).frame(minHeight: 36).floating(pal, .black.opacity(0.6), in: Capsule()).padding(.top, 62)
                         }
                     }
                 }
@@ -177,7 +177,7 @@ struct CameraLiveView: View {
                 Text(a.name).font(.m(15, .bold)).lineLimit(1).fixedSize()
             }
             .foregroundStyle(on ? pal.onAccent : .white).padding(.horizontal, 18).frame(height: 48)
-            .background(on ? pal.accent : Color(hex: 0x332E29), in: Capsule())
+            .floating(pal, on ? pal.accent : Color(hex: 0x332E29), in: Capsule(), tint: on ? pal.accent : nil)
             .opacity(off ? 0.5 : 1)
         }
         .buttonStyle(PressStyle())
@@ -397,7 +397,7 @@ struct EventPlayer: View {
                     Button { dismiss() } label: {
                         // the size of the video's own buttons, on a grey that still shows over the black bars
                         Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
-                            .frame(width: 38, height: 38).background(Color(hex: 0x332E29).opacity(0.9), in: Circle())
+                            .frame(width: 38, height: 38).floating(pal, Color(hex: 0x332E29).opacity(0.9), in: Circle())
                             .frame(width: 44, height: 44).contentShape(Circle())
                     }
                     .buttonStyle(PressStyle()).accessibilityLabel("Fermer")

@@ -58,7 +58,7 @@ struct GamingScreen: View {
 
     private func styled<V: View>(_ v: V) -> some View {
         v.environment(\.pal, pal).environment(store)
-            .presentationDetents([.large]).presentationBackground(pal.bg).presentationCornerRadius(32)
+            .presentationDetents([.large]).sheetGround(pal)
     }
 }
 

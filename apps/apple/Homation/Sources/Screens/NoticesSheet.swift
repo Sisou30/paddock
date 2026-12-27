@@ -88,7 +88,7 @@ struct NoticesSheet: View {
                             .frame(maxWidth: .infinity).frame(height: 54).background(pal.accent, in: Capsule())
                     }.buttonStyle(PressStyle(scale: 0.98))
                 }
-                .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 8).background(pal.bg)
+                .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 8).barGround(pal)
             }
         }
         .task {

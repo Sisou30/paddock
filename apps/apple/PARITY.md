@@ -34,6 +34,7 @@ a field it does not show must not be lost.
 
 ## Known gaps
 
+- Liquid Glass: a look of the iPhone app only (theme menu, iOS 26 and later, `LiquidGlass.swift`); off by default.
 - Languages: the iPhone app is in French only (the tablet follows `locale`).
 - Button widgets: built from `paddock.yaml` ("Edit widget"). Siri and Shortcuts actions: still a fixed list.
 - The alarm's full-screen alert with the keypad is only shown while the app is open; closed, the phone gets a

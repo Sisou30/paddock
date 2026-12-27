@@ -60,13 +60,13 @@ struct HeatingScreen: View {
         .sheet(isPresented: $machinePanel) {
             if let machine = cfg?.machine {
                 MachineSheet(cfg: machine).environment(\.pal, pal).environment(store)
-                    .presentationDetents([.medium, .large]).presentationBackground(pal.bg).presentationCornerRadius(32)
+                    .presentationDetents([.medium, .large]).sheetGround(pal)
             }
         }
         .sheet(item: Binding(get: { panel.map(PanelID.init) }, set: { panel = $0?.id })) { p in
             if let z = cfg?.zones[safe: p.id] {
                 ZonePanel(cfg: z).environment(\.pal, pal).environment(store)
-                    .presentationDetents([.medium, .large]).presentationBackground(pal.bg).presentationCornerRadius(32)
+                    .presentationDetents([.medium, .large]).sheetGround(pal)
             }
         }
     }
