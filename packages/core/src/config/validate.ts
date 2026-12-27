@@ -270,9 +270,11 @@ const SHAPE: Shape = {
           name: str,
           person: opt(ent('binary_sensor')),
           live: opt(bool),
+          group: opt(str),
           actions: opt(list(obj({ entity: ent('cover', 'light', 'switch', 'input_boolean', 'fan', 'script', 'scene', 'button', 'input_button'), name: str, icon: str }))),
         }),
       ),
+      defaultGroup: opt(str),
       doorbell: opt(obj({ event: ent('event'), camera: ent('camera') })),
       security: opt(list(ent('select'))),
       eventsRoot: opt(str),
@@ -362,6 +364,10 @@ function references(config: Record<string, unknown>, problems: ConfigProblem[]) 
   const ids = new Set(lights.map((l) => l.id))
   const rooms = new Set(lights.map((l) => l.room))
   const missing = (path: string, expected: string) => problems.push({ path, kind: 'reference', expected, level: 'warning' })
+
+  const cameras = isRecord(config.cameras) ? config.cameras : {}
+  const list = Array.isArray(cameras.list) ? cameras.list.filter(isRecord) : []
+  if (typeof cameras.defaultGroup === 'string' && !list.some((c) => c.group === cameras.defaultGroup)) missing('cameras.defaultGroup', 'group of cameras.list')
 
   const cinema = isRecord(config.home) && isRecord(config.home.cinema) ? config.home.cinema : null
   if (cinema) {

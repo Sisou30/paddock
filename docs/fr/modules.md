@@ -106,6 +106,29 @@ ajouter à `paddock.yaml`. L'appareil décide du fonctionnement, comme dans l'ap
 parler* (le son de la caméra est coupé pendant ce temps, 60 secondes au maximum) ou une *conversation* commencée
 et arrêtée d'un appui. Le mode conversation n'a pas encore été essayé sur un appareil.
 
+**Groupes de caméras** (plusieurs lieux, ou beaucoup de caméras). Donnez un `group` à chaque caméra et l'écran
+Caméras propose un filtre par groupe, au-dessus du direct et des événements. Les groupes apparaissent dans l'ordre de la
+liste, et les caméras aussi à l'intérieur : déplacez les lignes pour changer l'un ou l'autre. `defaultGroup` désigne
+celui affiché en premier, à chaque ouverture de l'écran ; seules ses images sont alors chargées. Sans lui, toutes les
+caméras sont affichées, et sans aucun `group` il n'y a pas de filtre.
+
+```yaml
+cameras:
+  defaultGroup: Maison
+  list:
+    - entity: camera.front_door
+      name: Porte d'entrée
+      group: Maison
+    - entity: camera.cabin_gate
+      name: Portail
+      group: Chalet
+```
+
+Un filtre ne change que l'affichage : les modes de sécurité (`cameras.security`) règlent toujours toutes les caméras
+qu'ils listent. Un dossier d'événements suit le groupe de la caméra dont il porte le nom ou l'entité ; s'il ne
+correspond à aucune, il n'apparaît que sous *Toutes*. L'app iPhone a les mêmes filtres ; les apps Mac et Apple TV
+affichent toutes les caméras.
+
 **Événements des caméras.** L'onglet *Événements* de l'écran Caméras montre les détections des sept derniers jours,
 caméra par caméra : l'image, et la vidéo quand il y en a une. Paddock n'enregistre rien lui-même : il lit un dossier
 de médias de Home Assistant, celui que désigne `cameras.eventsRoot`. **Sans ce réglage, l'onglet reste vide**

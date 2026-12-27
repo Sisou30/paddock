@@ -118,3 +118,15 @@ describe('configEntities', () => {
     ])
   })
 })
+
+describe('camera groups', () => {
+  const cameras = (defaultGroup: string) => ({ ...minimal(), cameras: { defaultGroup, list: [{ entity: 'camera.front_door', name: 'Front door', group: 'Home' }] } })
+
+  it('accepts a group per camera and one of them as default', () => {
+    expect(validateConfig(cameras('Home'))).toEqual([])
+  })
+
+  it('warns about a default group no camera carries', () => {
+    expect(validateConfig(cameras('Cabin'))).toEqual([{ path: 'cameras.defaultGroup', kind: 'reference', expected: 'group of cameras.list', level: 'warning' }])
+  })
+})

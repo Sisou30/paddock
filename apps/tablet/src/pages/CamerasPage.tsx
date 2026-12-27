@@ -1,11 +1,11 @@
 import { useEffect } from 'react'
 import { CameraTile, EventTile, Icon, Segmented } from '@paddock/ui'
-import { cameraColumns, loadCredentials, prettyFolder, SECURITY_MODES, snapshotUrl, type CameraEvent } from '@paddock/core'
+import { cameraColumns, inGroup, loadCredentials, prettyFolder, SECURITY_MODES, snapshotUrl, type CameraEvent } from '@paddock/core'
 import { config } from '../config'
 import { t } from '../i18n'
 import type { MessageKey } from '../i18n'
 import { useClock } from '../stores/clock.store'
-import { cameras, markBroken, probeSnapshots, useCameraList, useCameras, visibleEvents } from '../stores/cameras.store'
+import { cameras, groupEventDirs, markBroken, probeSnapshots, useCameraGroup, useCameraList, useCameras, visibleEvents } from '../stores/cameras.store'
 import { useEntity } from '../stores/hass.store'
 import { eventTitle, eventWhen } from '../widgets/CameraOverlays'
 import styles from './CamerasPage.module.css'
@@ -41,8 +41,25 @@ function SecurityControl() {
   )
 }
 
+/** One filter per group of cameras; nothing when the configuration has no group. */
+function Groups() {
+  const { groups, group } = useCameraGroup()
+  if (!groups.length) return null
+  const all = config.cameras?.list ?? []
+  return (
+    <div className={styles.filters}>
+      {['', ...groups].map((g) => (
+        <button key={g} className={group === g ? `${styles.filter} ${styles.groupOn}` : styles.filter} aria-pressed={group === g} onClick={() => cameras.setGroup(g)}>
+          {g ? `${g} · ${inGroup(all, g).length}` : t('cameras.allGroups', { n: all.length })}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 function LiveGrid() {
-  const list = useCameraList()
+  const { group } = useCameraGroup()
+  const list = inGroup(useCameraList(), group)
   const broken = useCameras((s) => s.broken)
   const refreshed = useCameras((s) => s.refreshed)
   const now = useClock((s) => s.now)
@@ -86,7 +103,7 @@ function Recordings() {
   const state = useCameras()
   const now = useClock((s) => s.now)
   const list = visibleEvents(state).slice(0, 40)
-  const folders = [...new Set(state.events.map((e) => e.dir))].sort()
+  const folders = [...new Set(groupEventDirs(state).map((e) => e.dir))].sort()
   const url = (id: string | null) => (id && state.urls[id] ? state.urls[id].url : '')
   return (
     <div className={styles.events}>
@@ -109,6 +126,8 @@ function Recordings() {
 
 export function CamerasPage() {
   const tab = useCameras((s) => s.tab)
+  // the next visit opens on the default group again
+  useEffect(() => () => cameras.setGroup(null), [])
   return (
     <div className={styles.page}>
       <div className={styles.header}>
@@ -122,6 +141,7 @@ export function CamerasPage() {
         />
         <SecurityControl />
       </div>
+      <Groups />
       {tab === 'live' ? <LiveGrid /> : <Recordings />}
     </div>
   )

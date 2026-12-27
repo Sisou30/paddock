@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
-import { groupEvents, securityCalls, toCamera, type Camera, type CameraEvent, type EventFile } from '@paddock/core'
+import { cameraGroups, folderGroup, groupEvents, inGroup, securityCalls, shownGroup, toCamera, type Camera, type CameraEvent, type EventFile } from '@paddock/core'
 import { config } from '../config'
 import { ha, haImage } from '../ha'
 import { useHass } from './hass.store'
@@ -24,6 +24,8 @@ interface CamerasState {
   eventsLoading: boolean
   eventsLoadedAt: number
   filter: string
+  /** Group touched on the screen ('' = every camera), null while none was: the default applies */
+  group: string | null
   urls: Record<string, { url: string; expires: number }>
   openEvent: CameraEvent | null
 }
@@ -43,6 +45,7 @@ export const useCameras = create<CamerasState>()(() => ({
   eventsLoading: false,
   eventsLoadedAt: 0,
   filter: 'all',
+  group: null,
   urls: {},
   openEvent: null,
 }))
@@ -51,6 +54,13 @@ export function useCameraList(): Camera[] {
   const list = config.cameras?.list ?? []
   const entities = useHass(useShallow((s) => list.flatMap((c) => [s.entities[c.entity], c.person ? s.entities[c.person] : undefined])))
   return list.map((cfg, i) => toCamera(cfg, entities[2 * i], entities[2 * i + 1]))
+}
+
+/** The groups of the configuration and the one on screen ('' = every camera). */
+export function useCameraGroup() {
+  const picked = useCameras((s) => s.group)
+  const groups = cameraGroups(config.cameras?.list ?? [])
+  return { groups, group: shownGroup(groups, picked, config.cameras?.defaultGroup) }
 }
 
 export function markBroken(entity: string, bad: boolean) {
@@ -79,7 +89,14 @@ async function resolveUrl(id: string): Promise<string> {
   return url
 }
 
-export const visibleEvents = (s: CamerasState) => s.events.filter((e) => s.filter === 'all' || e.dir === s.filter)
+/** The folders of recordings of the group on screen. */
+export function groupEventDirs(s: CamerasState): CameraEvent[] {
+  const list = config.cameras?.list ?? []
+  const group = shownGroup(cameraGroups(list), s.group, config.cameras?.defaultGroup)
+  return group ? s.events.filter((e) => folderGroup(e.dir, list) === group) : s.events
+}
+
+export const visibleEvents = (s: CamerasState) => groupEventDirs(s).filter((e) => s.filter === 'all' || e.dir === s.filter)
 
 async function resolveThumbs() {
   for (const e of visibleEvents(useCameras.getState()).slice(0, 40)) {
@@ -146,6 +163,14 @@ export const cameras = {
   setFilter(filter: string) {
     useCameras.setState({ filter })
     resolveThumbs()
+  },
+
+  setGroup(group: string | null) {
+    // no group was touched: there is nothing to forget, the camera filtered on the events stays
+    if (group === null && useCameras.getState().group === null) return
+    // a camera filtered in one group does not exist in another
+    useCameras.setState({ group, filter: 'all' })
+    if (group !== null) resolveThumbs()
   },
 
   openRecording: (e: CameraEvent) => {

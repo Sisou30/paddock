@@ -171,7 +171,7 @@ enum HomeConfig {
     private(set) static var openings: [(entity: String, name: String)] = []
 
     // MARK: cameras
-    struct Camera: Identifiable { let id: String; let name: String; let person: String; var actions: [PaddockConfig.Cameras.Action] = [] }
+    struct Camera: Identifiable { let id: String; let name: String; let person: String; var actions: [PaddockConfig.Cameras.Action] = []; var group = "" }
 
     /// What a camera button does, same rules as the tablet (`cameraActionCall`): a cover opens when closed and closes when open,
     /// nothing while it moves; script, scene and button start; the rest is switched on and off.
@@ -188,6 +188,7 @@ enum HomeConfig {
         }
     }
     private(set) static var cameras: [Camera] = []
+    private(set) static var defaultCameraGroup = ""
     private(set) static var doorbellEvent = ""
     private(set) static var doorbellCamera = ""
     private(set) static var securityMain = ""
@@ -324,7 +325,8 @@ enum HomeConfig {
         calendars = c.calendars.map(\.entity)
 
         let cams = c.cameras
-        cameras = (cams?.list ?? []).map { Camera(id: $0.entity, name: $0.name, person: $0.person ?? "", actions: $0.actions) }
+        cameras = (cams?.list ?? []).map { Camera(id: $0.entity, name: $0.name, person: $0.person ?? "", actions: $0.actions, group: $0.group ?? "") }
+        defaultCameraGroup = cams?.defaultGroup ?? ""
         doorbellEvent = cams?.doorbell?.event ?? ""; doorbellCamera = cams?.doorbell?.camera ?? ""
         securityAll = cams?.security ?? []; securityMain = securityAll.first ?? ""
         eventsRoot = cams?.eventsRoot ?? ""
@@ -413,5 +415,19 @@ enum HomeConfig {
     /// Nothing loaded, or the app has kept something else since. The demo home, never kept, stays until it is left.
     static func isStale(loaded: Bool, unkept: Bool, applied: String?, kept: String) -> Bool {
         !loaded || (!unkept && applied != kept)
+    }
+}
+
+/// Groups of cameras, same rules as the tablet (`cameraGroups`, `shownGroup`).
+enum CameraGroups {
+    /// Each group once, in the order it first appears.
+    static func names(_ groups: [String]) -> [String] {
+        groups.reduce(into: [String]()) { if !$1.isEmpty && !$0.contains($1) { $0.append($1) } }
+    }
+
+    /// The group on screen ("" = every camera): what was touched, else the default when a camera carries it.
+    static func shown(_ names: [String], picked: String?, fallback: String) -> String {
+        let wanted = picked ?? fallback
+        return names.contains(wanted) ? wanted : ""
     }
 }

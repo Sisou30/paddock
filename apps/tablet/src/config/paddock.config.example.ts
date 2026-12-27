@@ -244,9 +244,11 @@ export const config: PaddockConfig = {
     trailerSound: { player: 'media_player.wall_tablet', volume: 50, restore: 0 },
   },
   cameras: {
+    // Cameras sharing a group get a filter on the Cameras screen; this one is shown first
+    defaultGroup: 'House',
     list: [
-      { entity: 'camera.front_door', name: 'Front door', person: 'binary_sensor.front_door_person' },
-      { entity: 'camera.garden', name: 'Garden', actions: [{ entity: 'cover.garden_gate', name: 'Gate', icon: 'garage_door' }, { entity: 'light.garden', name: 'Light', icon: 'lightbulb' }] },
+      { entity: 'camera.front_door', name: 'Front door', person: 'binary_sensor.front_door_person', group: 'House' },
+      { entity: 'camera.garden', name: 'Garden', group: 'Garden', actions: [{ entity: 'cover.garden_gate', name: 'Gate', icon: 'garage_door' }, { entity: 'light.garden', name: 'Light', icon: 'lightbulb' }] },
     ],
     doorbell: { event: 'event.front_door_ring', camera: 'camera.front_door' },
     // Where the detections are recorded (here by the Anker eufy Home Security integration): fills the Events tab

@@ -7,12 +7,15 @@ struct CamerasScreen: View {
     @AppStorage("camTab") private var camTab = "live"
     @AppStorage("evFilter") private var filter = "all"
     @State private var openEvent: CamEvent?
+    /// Group touched on the screen, nil while none was: the screen opens on the default one each time.
+    @State private var picked: String?
     private let cols = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             security
             Segmented(items: [("live", "Caméras", "video.fill"), ("events", "Événements", "photo.on.rectangle")], selection: $camTab)
+            if !groups.isEmpty { groupBar }
             if camTab == "events" { events } else { grid }
         }
         .task(id: "\(camTab)|\(store.conn == .connected)") {
@@ -57,12 +60,33 @@ struct CamerasScreen: View {
         switch mode { case "Home": pal.green; case "Away": pal.coral; default: pal.text3 }
     }
 
+    // MARK: groupes
+
+    private var groups: [String] { CameraGroups.names(HomeConfig.cameras.map(\.group)) }
+    private var group: String { CameraGroups.shown(groups, picked: picked, fallback: HomeConfig.defaultCameraGroup) }
+    private var cameras: [HomeConfig.Camera] { group.isEmpty ? HomeConfig.cameras : HomeConfig.cameras.filter { $0.group == group } }
+
+    private var groupBar: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 6) {
+                ForEach([""] + groups, id: \.self) { g in
+                    let a = g == group
+                    let count = g.isEmpty ? HomeConfig.cameras.count : HomeConfig.cameras.filter { $0.group == g }.count
+                    Button { picked = g; filter = "all" } label: {
+                        Text("\(g.isEmpty ? "Toutes" : g) · \(count)").font(.m(14, .bold)).foregroundStyle(a ? pal.onAccent : pal.text2)
+                            .padding(.horizontal, 14).frame(height: 36).background(a ? pal.accent : pal.surface, in: Capsule())
+                    }.buttonStyle(PressStyle())
+                }
+            }
+        }.scrollIndicators(.hidden)
+    }
+
     // MARK: grille
 
     private var grid: some View {
         TimelineView(.periodic(from: .now, by: 30)) { ctx in
             LazyVGrid(columns: cols, spacing: 10) {
-                ForEach(HomeConfig.cameras) { cam in
+                ForEach(cameras) { cam in
                     CameraTile(cam: cam, bucket: Int(ctx.date.timeIntervalSince1970 / 30))
                 }
             }
@@ -72,13 +96,18 @@ struct CamerasScreen: View {
     // MARK: événements
 
     private var events: some View {
-        let dirs = Array(Set(store.camEvents.map(\.dir))).sorted()
-        let list = store.camEvents.filter { filter == "all" || $0.dir == filter }
+        // a folder of recordings belongs to the group of its camera
+        let shown = Set(cameras.map(\.id))
+        let events = group.isEmpty ? store.camEvents : store.camEvents.filter { store.camera(ofFolder: $0.dir).map(shown.contains) ?? false }
+        let dirs = Array(Set(events.map(\.dir))).sorted()
+        // the camera filter is remembered: one of another group would leave the list empty
+        let camera = groups.isEmpty || dirs.contains(filter) ? filter : "all"
+        let list = events.filter { camera == "all" || $0.dir == camera }
         return VStack(alignment: .leading, spacing: 10) {
             ScrollView(.horizontal) {
                 HStack(spacing: 6) {
-                    chip("all", "Toutes")
-                    ForEach(dirs, id: \.self) { d in chip(d, CamEvent(dir: d, date: .now, end: .now, kind: "").cameraName) }
+                    chip("all", "Toutes", selected: camera)
+                    ForEach(dirs, id: \.self) { d in chip(d, CamEvent(dir: d, date: .now, end: .now, kind: "").cameraName, selected: camera) }
                     Button { Task { await store.loadCamEvents(force: true) } } label: {
                         Image(systemName: "arrow.clockwise").font(.system(size: 13, weight: .bold)).foregroundStyle(pal.text)
                             .frame(width: 36, height: 36).background(pal.surface, in: Circle())
@@ -97,8 +126,8 @@ struct CamerasScreen: View {
         }
     }
 
-    private func chip(_ key: String, _ label: String) -> some View {
-        let a = filter == key
+    private func chip(_ key: String, _ label: String, selected: String) -> some View {
+        let a = selected == key
         return Button { filter = key } label: {
             Text(label).font(.m(14, .bold)).foregroundStyle(a ? pal.onAccent : pal.text)
                 .padding(.horizontal, 14).frame(height: 36).background(a ? pal.accent : pal.surface, in: Capsule())

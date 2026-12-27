@@ -208,8 +208,12 @@ struct PaddockConfig: Decodable, Equatable {
         var doorbell: Doorbell?
         @OrEmpty var security: [String]
         var eventsRoot: String?
+        /// The group the cameras screen opens on, written as in `list[].group`. Without it, every camera.
+        var defaultGroup: String?
         struct Camera: Decodable, Equatable {
             var entity: String; var name: String; var person: String?; var live: Bool?
+            /// Cameras of one place: the cameras screen then offers one filter per group.
+            var group: String?
             /// Buttons under the live picture (a gate, a light…).
             @OrEmpty var actions: [Action]
         }

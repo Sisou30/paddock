@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cameraActionCall, groupEvents, toCameraAction } from './cameras'
+import { cameraActionCall, groupEvents, toCameraAction, cameraGroups, folderGroup, inGroup, shownGroup } from './cameras'
 
 const f = (dir: string, name: string) => ({ dir, name, id: `${dir}/${name}` })
 
@@ -55,5 +55,43 @@ describe('camera buttons', () => {
   it('switches a light on and off', () => {
     expect(cameraActionCall(lamp, toCameraAction(lamp, entity(lamp.entity, 'off')))).toMatchObject({ service: 'turn_on' })
     expect(cameraActionCall(lamp, toCameraAction(lamp, entity(lamp.entity, 'on')))).toMatchObject({ service: 'turn_off' })
+  })
+})
+
+describe('camera groups', () => {
+  const list = [
+    { entity: 'camera.front_door', name: 'Front door', group: 'Home' },
+    { entity: 'camera.back_terrace', name: 'Back terrace', group: 'Home' },
+    { entity: 'camera.cabin_gate', name: 'Gate', group: 'Cabin' },
+    { entity: 'camera.shed', name: 'Shed' },
+  ]
+
+  it('names the groups once, in the order of the list', () => {
+    expect(cameraGroups(list)).toEqual(['Home', 'Cabin'])
+    expect(cameraGroups([list[3]])).toEqual([])
+  })
+
+  it('opens on the default group, on every camera without one or with one nobody carries', () => {
+    expect(shownGroup(['Home', 'Cabin'], null, 'Cabin')).toBe('Cabin')
+    expect(shownGroup(['Home', 'Cabin'], null)).toBe('')
+    expect(shownGroup(['Home', 'Cabin'], null, 'Office')).toBe('')
+    expect(shownGroup([], null, 'Home')).toBe('')
+  })
+
+  it('keeps what was touched, "every camera" included', () => {
+    expect(shownGroup(['Home', 'Cabin'], 'Home', 'Cabin')).toBe('Home')
+    expect(shownGroup(['Home', 'Cabin'], '', 'Cabin')).toBe('')
+  })
+
+  it('keeps only the cameras of the group, all of them without one', () => {
+    expect(inGroup(list, 'Cabin').map((c) => c.name)).toEqual(['Gate'])
+    expect(inGroup(list, '')).toHaveLength(4)
+  })
+
+  it('finds the group of a folder of recordings by the camera name or entity', () => {
+    expect(folderGroup('Back_terrace', list)).toBe('Home')
+    expect(folderGroup('cabin_gate', list)).toBe('Cabin')
+    expect(folderGroup('Porte_d_entrée', [{ entity: 'camera.a', name: 'Porte d’entrée', group: 'Home' }])).toBe('Home')
+    expect(folderGroup('Somewhere', list)).toBeUndefined()
   })
 })

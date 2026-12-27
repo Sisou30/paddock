@@ -397,6 +397,8 @@ export interface CameraConfig {
   person?: string
   /** Refresh the snapshot every few seconds in the grid */
   live?: boolean
+  /** Cameras of one place ("Home", "Cabin"…): the Cameras screen then offers one filter per group. */
+  group?: string
   /** Buttons shown under the live picture of this camera (a gate, a light…). None: no buttons. */
   actions?: CameraActionConfig[]
 }
@@ -415,6 +417,8 @@ export interface CameraActionConfig {
 
 export interface CamerasConfig {
   list: CameraConfig[]
+  /** The group the Cameras screen opens on, written as in `list[].group`. Without it, every camera is shown. */
+  defaultGroup?: string
   doorbell?: { event: string; camera: string }
   /** select entities of the security system; the first one is read, all are set */
   security?: string[]

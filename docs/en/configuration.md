@@ -82,7 +82,8 @@
 
 | Setting | | |
 |---|---|---|
-| `cameras.list[]` | required | `entity` (`camera`), `name`; optional `person` (binary sensor), `live: true` (refresh the picture every few seconds in the grid) and `actions`: buttons under the live picture, each `{ entity, name, icon }` (a `cover` opens or closes, a `light` / `switch` / `input_boolean` switches, a `script` / `scene` / `button` starts). Without `actions`, no buttons. |
+| `cameras.list[]` | required | `entity` (`camera`), `name`; optional `group` (see `cameras.defaultGroup`), `person` (binary sensor), `live: true` (refresh the picture every few seconds in the grid) and `actions`: buttons under the live picture, each `{ entity, name, icon }` (a `cover` opens or closes, a `light` / `switch` / `input_boolean` switches, a `script` / `scene` / `button` starts). Without `actions`, no buttons. |
+| `cameras.defaultGroup` | optional | Cameras sharing a `group` (a home, a relative's place) get a filter on the Cameras screen. This names the one shown first, which also spares the device the other pictures. Without it, every camera is shown. |
 | `cameras.doorbell` | optional | `{ event, camera }`: the `event` entity that fires `ring`, and the camera to show. |
 | `cameras.security` | optional | `select` entities with the options `Home`, `Away`, `Disarmed`. The first is read, all are set together. |
 | `cameras.eventsRoot` | optional | Media folder of Home Assistant where detections are recorded, for instance `media-source://media_source/local/eufy_home_security` with the Anker eufy Home Security integration. Without it the *Events* tab of the Cameras screen stays empty. Expected layout and troubleshooting: [modules.md](modules.md#things-that-are-specific). |
