@@ -37,4 +37,10 @@ final class RobotRulesTests: XCTestCase {
         XCTAssertNil(RobotRules.reading("none", unit: nil))
         XCTAssertNil(RobotRules.reading(nil, unit: nil))
     }
+
+    func testARobotWithNothingWrongReportsNoError() {
+        for state in ["none", "no_error", "unknown", "unavailable", ""] { XCTAssertNil(RobotRules.error(state), state) }
+        XCTAssertNil(RobotRules.error(nil))
+        XCTAssertEqual(RobotRules.error("lidar_blocked"), "lidar_blocked")
+    }
 }

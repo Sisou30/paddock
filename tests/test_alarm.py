@@ -72,7 +72,8 @@ async def test_it_starts_disarmed_as_a_trial_and_never_shows_a_code(hass, hass_w
     view = (await client.receive_json())["event"]
     assert (await client.receive_json())["success"]
     assert view["has_code"] is True
-    assert "4321" not in str(view) and "hash" not in str(view)
+    # quoted: the four digits alone turn up by chance in a time written to the microsecond
+    assert "'4321'" not in str(view) and "hash" not in str(view)
 
 
 async def test_only_sensors_of_paddock_yaml_and_nothing_to_arm_without_one(hass, hass_ws_client, home):
@@ -336,7 +337,9 @@ async def test_an_armed_alarm_survives_a_restart(hass, hass_ws_client, home, pad
     assert state(hass) == "pending"
     alarm = hass.data["paddock"]["alarm"]
     await alarm._store.async_save({"settings": alarm.settings, "code": alarm._code, "state": alarm.state, "log": alarm.log})
-    assert "4321" not in str(hass_storage["paddock.alarm"])
+    stored = hass_storage["paddock.alarm"]
+    # only its salted hash; quoted, as the digits alone turn up by chance in a hash or a time
+    assert set(stored["data"]["code"]) == {"salt", "hash"} and "'4321'" not in str(stored)
 
     assert await hass.config_entries.async_unload(paddock.entry_id)
     # Home Assistant comes back a minute later: the entry delay ran out meanwhile
