@@ -95,4 +95,12 @@ final class HomeConfigTests: XCTestCase {
         XCTAssertEqual(Symbols.sf("not_an_icon", "power"), "power")
         XCTAssertEqual(Symbols.sf(nil, "power"), "power")
     }
+
+    func testSettingsKeptSinceTheyWereReadAreReadAgain() {
+        XCTAssertTrue(HomeConfig.isStale(loaded: false, unkept: false, applied: nil, kept: "a"))
+        XCTAssertFalse(HomeConfig.isStale(loaded: true, unkept: false, applied: "a", kept: "a"))
+        XCTAssertTrue(HomeConfig.isStale(loaded: true, unkept: false, applied: "a", kept: "b"))
+        // the demo home is not replaced by the one kept on the device
+        XCTAssertFalse(HomeConfig.isStale(loaded: true, unkept: true, applied: "a", kept: "a"))
+    }
 }
