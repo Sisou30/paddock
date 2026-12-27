@@ -107,10 +107,13 @@ struct ButtonsView: View {
             let e = a.stateEntity.flatMap { entry.states[$0] }
             let on = a.isActive(e)
             // what disarms the house asks for the iPhone to be unlocked (lock screen, StandBy, CarPlay)
-            if a.needsUnlock {
-                Button(intent: RunProtectedWidgetItem(a.id)) { face(a, e, on) }.buttonStyle(.plain)
+            if case .alarm = a.kind {
+                // no button: a press on it opens the app, where the alarm is armed and disarmed
+                face(a, e, on)
+            } else if a.needsUnlock {
+                pressable(a, e, on, RunProtectedWidgetItem(a.id))
             } else {
-                Button(intent: RunWidgetItem(a.id)) { face(a, e, on) }.buttonStyle(.plain)
+                pressable(a, e, on, RunWidgetItem(a.id))
             }
         } else {
             // a home with fewer than four things to press
@@ -118,23 +121,40 @@ struct ButtonsView: View {
         }
     }
 
-    private func face(_ a: WidgetItem, _ e: HAEntity?, _ on: Bool) -> some View {
-            VStack(alignment: family == .systemSmall ? .center : .leading, spacing: family == .systemSmall ? 3 : 6) {
-                Image(systemName: a.symbol)
+    /// A toggle, not a button: iOS shows its other side as soon as it is touched, without waiting for the home.
+    /// That side says the action is on its way; the timeline that follows brings the real state back.
+    private func pressable(_ a: WidgetItem, _ e: HAEntity?, _ on: Bool, _ intent: some AppIntent) -> some View {
+        Toggle(isOn: false, intent: intent) { EmptyView() }
+            .toggleStyle(PressedFace { working in face(a, e, on, working: working) })
+            .accessibilityLabel(a.name)
+    }
+
+    private func face(_ a: WidgetItem, _ e: HAEntity?, _ on: Bool, working: Bool = false) -> some View {
+            let ink = working ? pal.text : on ? pal.onAccent : pal.text
+            return VStack(alignment: family == .systemSmall ? .center : .leading, spacing: family == .systemSmall ? 3 : 6) {
+                Image(systemName: working ? "hourglass" : a.symbol)
                     .font(.system(size: family == .systemSmall ? 17 : 15, weight: .semibold))
-                    .foregroundStyle(on ? pal.onAccent : pal.text)
+                    .foregroundStyle(ink)
                     .frame(width: family == .systemSmall ? nil : 30, height: family == .systemSmall ? nil : 30)
-                    .background { if family != .systemSmall { Circle().fill(on ? pal.onAccent.opacity(0.12) : pal.control) } }
-                Text(a.name).font(.m(family == .systemSmall ? 10 : 12, .bold)).foregroundStyle(on ? pal.onAccent : pal.text)
+                    .background { if family != .systemSmall { Circle().fill(on && !working ? pal.onAccent.opacity(0.12) : pal.control) } }
+                // the small widget has no second line: the alarm says its state instead of its name
+                Text(family == .systemSmall && a.id == "alarm" ? a.status(e) : a.name).font(.m(family == .systemSmall ? 10 : 12, .bold)).foregroundStyle(ink)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 if family != .systemSmall {
-                    Text(a.status(e)).font(.m(10, .semibold)).foregroundStyle(on ? pal.onAccent.opacity(0.7) : pal.text3).lineLimit(1)
+                    Text(working ? "En cours…" : a.status(e)).font(.m(10, .semibold)).foregroundStyle(working ? pal.accentText : on ? pal.onAccent.opacity(0.7) : pal.text3).lineLimit(1)
                 }
             }
             .padding(family == .systemSmall ? 4 : 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: family == .systemSmall ? .center : .topLeading)
-            .background(on ? pal.accent : pal.surface, in: RoundedRectangle(cornerRadius: family == .systemSmall ? 16 : 18, style: .continuous))
+            .background(working ? pal.onFill : on ? pal.accent : pal.surface, in: RoundedRectangle(cornerRadius: family == .systemSmall ? 16 : 18, style: .continuous))
+            .overlay { if working { RoundedRectangle(cornerRadius: family == .systemSmall ? 16 : 18, style: .continuous).strokeBorder(pal.accent, lineWidth: 2) } }
     }
+}
+
+/// Draws the whole button from the toggle's side: `true` from the touch until the widget is drawn again.
+private struct PressedFace<Face: View>: ToggleStyle {
+    let face: (Bool) -> Face
+    func makeBody(configuration: Configuration) -> some View { face(configuration.isOn) }
 }
 
 // MARK: - Voiture (CarPlay)
