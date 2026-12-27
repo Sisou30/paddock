@@ -14,9 +14,11 @@ struct LightsScreen: View {
                     Text(on == 0 ? "Tout est éteint" : Fmt.plural(on, "allumée", "allumées")).font(.m(13, .semibold)).foregroundStyle(pal.text2)
                 }
                 Spacer()
-                OffButton(title: "Tout éteindre") { store.allLightsOff() }
+                OffButton(title: "Tout éteindre", fill: pal.surface) { store.allLightsOff() }
             }
-            .padding(12).background(pal.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .padding(14)
+            .background(pal.sunk, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .padding(.bottom, 8)
             ForEach(HomeConfig.lightRooms, id: \.self) { room in
                 let ls = HomeConfig.lights.filter { $0.room == room }
                 let n = ls.filter { store.isOn($0.entity) }.count
@@ -53,12 +55,14 @@ struct LightsScreen: View {
 private struct OffButton: View {
     @Environment(\.pal) private var pal
     let title: String
+    /// the whole-home block is sunk: its button takes the light surface, as on the covers page
+    var fill: Color?
     let action: () -> Void
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: "power").font(.m(14, .bold)).foregroundStyle(pal.text)
                 .padding(.horizontal, 14).frame(height: 40)
-                .background(pal.control, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(fill ?? pal.control, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }.buttonStyle(PressStyle(scale: 0.97))
     }
 }
