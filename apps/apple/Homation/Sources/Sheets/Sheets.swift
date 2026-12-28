@@ -111,6 +111,9 @@ struct ClimateSheet: View {
     }
 
     var body: some View {
+        // read here, not inside the chart's closures, so that the history's arrival redraws the sheet
+        let curves = series.map { (id: $0.0, label: $0.1, color: $0.2, points: store.climSeries[$0.0 + range.rawValue]) }
+        let waiting = curves.allSatisfy { $0.points == nil }
         VStack(spacing: 0) {
             SheetHeader(title: initial == .pool ? "Piscine" : "Températures", sub: "Historique")
             ScrollView {
@@ -135,10 +138,10 @@ struct ClimateSheet: View {
                     }
                     Card(padding: 14) {
                         Chart {
-                            ForEach(series, id: \.0) { s in
-                                ForEach(store.climSeries[s.0 + range.rawValue] ?? []) { p in
-                                    LineMark(x: .value("t", p.date), y: .value("°C", p.value), series: .value("s", s.1))
-                                        .foregroundStyle(s.2).interpolationMethod(.monotone).lineStyle(StrokeStyle(lineWidth: 2.2))
+                            ForEach(curves, id: \.id) { s in
+                                ForEach(s.points ?? []) { p in
+                                    LineMark(x: .value("t", p.date), y: .value("°C", p.value), series: .value("s", s.label))
+                                        .foregroundStyle(s.color).interpolationMethod(.monotone).lineStyle(StrokeStyle(lineWidth: 2.2))
                                 }
                             }
                         }
@@ -146,6 +149,7 @@ struct ClimateSheet: View {
                         .chartXAxis { AxisMarks(values: .automatic(desiredCount: 5)) { _ in AxisValueLabel().font(.m(11, .semibold)).foregroundStyle(pal.text3); AxisGridLine().foregroundStyle(pal.line) } }
                         .chartYAxis { AxisMarks(position: .leading) { _ in AxisValueLabel().font(.m(11, .semibold)).foregroundStyle(pal.text3); AxisGridLine().foregroundStyle(pal.line) } }
                         .frame(height: 240)
+                        .overlay { if waiting { ProgressView() } }
                     }
                 }
                 .padding(.horizontal, 16).padding(.bottom, 30)
@@ -153,7 +157,11 @@ struct ClimateSheet: View {
         }
         // recharge quand la plage change ou quand la connexion arrive
         .task(id: "\(range.rawValue)|\(store.conn == .connected)") {
-            if store.conn == .connected { await store.loadClimate(series.map(\.0), range: range) }
+            guard store.conn == .connected else { return }
+            // a request that fails is asked again as long as the sheet shows this range
+            while !Task.isCancelled, !(await store.loadClimate(series.map(\.0), range: range)) {
+                try? await Task.sleep(for: .seconds(2))
+            }
         }
     }
 }

@@ -690,11 +690,12 @@ final class HomeStore {
         } catch { }
     }
 
-    func loadClimate(_ ids: [String], range: ClimRange) async {
+    /// False when Home Assistant did not answer: the caller asks again.
+    func loadClimate(_ ids: [String], range: ClimRange) async -> Bool {
         let start = Date().addingTimeInterval(-range.hours * 3600)
         if range == .day {
             guard let r = try? await client.send(["type": "history/history_during_period", "start_time": HADate.iso(start), "entity_ids": ids,
-                                                  "minimal_response": true, "no_attributes": true, "significant_changes_only": false]) as? [String: Any] else { return }
+                                                  "minimal_response": true, "no_attributes": true, "significant_changes_only": false]) as? [String: Any] else { return false }
             for id in ids {
                 climSeries[id + range.rawValue] = ((r[id] as? [[String: Any]]) ?? []).compactMap { p in
                     let t = (p["lu"] as? NSNumber)?.doubleValue ?? (p["lc"] as? NSNumber)?.doubleValue ?? 0
@@ -704,7 +705,7 @@ final class HomeStore {
             }
         } else {
             guard let r = try? await client.send(["type": "recorder/statistics_during_period", "start_time": HADate.iso(start), "statistic_ids": ids,
-                                                  "period": range == .week ? "hour" : "day", "types": ["mean"]]) as? [String: Any] else { return }
+                                                  "period": range == .week ? "hour" : "day", "types": ["mean"]]) as? [String: Any] else { return false }
             for id in ids {
                 climSeries[id + range.rawValue] = ((r[id] as? [[String: Any]]) ?? []).compactMap { p in
                     guard let s = (p["start"] as? NSNumber)?.doubleValue, let v = (p["mean"] as? NSNumber)?.doubleValue else { return nil }
@@ -712,5 +713,6 @@ final class HomeStore {
                 }
             }
         }
+        return true
     }
 }
