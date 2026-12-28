@@ -64,8 +64,8 @@ struct CoversScreen: View {
     }
 }
 
-/// One shutter, as a light's tile: slide sideways anywhere on it to choose a position, the figure follows in the corner.
-/// Its ground is the window: the light rises from the bottom as the shutter goes up. `half`: one of two in a row, the
+/// One shutter. Rest a finger on it, then slide up to open or down to close: the figure follows in the corner and the
+/// ground is the window, its light rising from the bottom as the shutter goes up. `half`: one of two in a row, the
 /// buttons go under the name.
 struct CoverTile: View {
     @Environment(HomeStore.self) private var store
@@ -73,6 +73,8 @@ struct CoverTile: View {
     let cover: HomeConfig.Cover
     let half: Bool
     @State private var dragPos: Double?
+    /// where the shutter was when the finger took the tile; set while it holds it
+    @State private var takenAt: Double?
 
     var body: some View {
         let e = store.e(cover.entity)
@@ -104,18 +106,25 @@ struct CoverTile: View {
             }
         }
         .padding(12)
-        .background { ShutterGround(open: Double(p) / 100, avail: avail) }
+        .background { ShutterGround(open: Double(p) / 100, avail: avail, held: takenAt != nil) }
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .contentShape(Rectangle())
-        .slideAcross(enabled: avail) { x in
-            let to = (x * 100).rounded()
+        .holdAndSlide(enabled: avail) {
+            takenAt = Double(p)
+            dragPos = Double(p)
+        } changed: { up in
+            let to = ((takenAt ?? 0) + up * 100).rounded()
             // the ends are easy to reach: nobody aims for 2 %
             dragPos = to < 4 ? 0 : to > 96 ? 100 : to
-        } ended: {
-            guard let d = dragPos else { return }
+        } ended: { slid in
+            takenAt = nil
+            guard slid, let d = dragPos else { dragPos = nil; return }
             store.coverPosition(cover.entity, Int(d))
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { dragPos = nil }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { if takenAt == nil { dragPos = nil } }
         }
+        .scaleEffect(takenAt == nil ? 1 : 1.03)
+        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: takenAt == nil)
+        .zIndex(takenAt == nil ? 0 : 1)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(cover.name)
     }
@@ -158,6 +167,8 @@ private struct ShutterGround: View {
     /// 0 closed … 1 open
     let open: Double
     let avail: Bool
+    /// under the finger: it follows at once
+    let held: Bool
 
     var body: some View {
         GeometryReader { g in
@@ -169,7 +180,7 @@ private struct ShutterGround: View {
                 Rectangle().fill(pal.onFill).frame(height: light)
             }
         }
-        .animation(.easeOut(duration: 0.3), value: open)
+        .animation(held ? nil : .easeOut(duration: 0.3), value: open)
         .accessibilityHidden(true)
     }
 
