@@ -89,14 +89,13 @@ struct CoverTile: View {
             return p >= 100 ? "Ouvert" : p <= 0 ? "Fermé" : "Entrouvert"
         }()
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 8) {
+            HStack(alignment: .top, spacing: 6) {
                 IconCircle(symbol: open ? "blinds.horizontal.open" : "blinds.horizontal.closed", size: 44,
                            bg: open ? pal.accent : pal.iconOff, fg: open ? pal.onAccent : avail ? pal.text2 : pal.text3)
                 AutoBadge(entity: cover.entity).padding(.top, 7)
-                Spacer(minLength: 0)
-                if open || dragPos != nil {
-                    Text("\(p) %").font(.m(22, .regular)).foregroundStyle(pal.accentText).tnum().lineLimit(1).fixedSize()
-                }
+                // the figure takes what is left and shrinks: a fixed size pushed half a tile off the screen at 100 %
+                Text(open || dragPos != nil ? "\(p) %" : "").font(.m(22, .regular)).foregroundStyle(pal.accentText).tnum()
+                    .lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity, alignment: .trailing)
             }
             if half {
                 name(status, avail: avail, open: open)
